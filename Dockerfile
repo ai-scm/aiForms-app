@@ -1,0 +1,1 @@
+FROM 874641912777.dkr.ecr.us-east-1.amazonaws.com/jhpyle/docassemble:1.6.2
