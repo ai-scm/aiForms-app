@@ -28,5 +28,5 @@ phases:
       - ECR_REPOSITORY_URI_TAG=$ECR_REPOSITORY_URI:$IMAGE_TAG
       - echo ${ECR_REPOSITORY_URI_TAG}
       - echo "Uploading to CHANGELOG ...."
-      - aws s3 cp CHANGELOG.md s3://houndoc-changelog/MD/AIGenBotOrquestator.md
+      - aws s3 cp CHANGELOG.md s3://houndoc-changelog/MD/AIForms.md
       - aws cloudfront create-invalidation --distribution-id EIRU1D5WYXMJD --paths "/*"
