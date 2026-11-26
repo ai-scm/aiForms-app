@@ -48,7 +48,7 @@ bash -c \
 && chmod ogu+r /usr/share/docassemble/config/config.yml.dist \
 && chmod 755 /etc/ssl/docassemble \
 && cd /tmp \
-&& /usr/bin/pip3 install --break-system-packages unoconv \
+&& /usr/bin/pip3 install --break-system-packages unoconv boto3==1.42.17 \
 && cp /usr/local/bin/unoconv /usr/bin/unoconv \
 && python3 -m venv --copies /usr/share/docassemble/local3.12 \
 && source /usr/share/docassemble/local3.12/bin/activate \
@@ -156,6 +156,6 @@ RABBITMQ="" \
 DASUPERVISORUSERNAME="" \
 DASUPERVISORPASSWORD=""
 
-CMD ["/usr/bin/supervisord", "-n", "-c", "/etc/supervisor/supervisord.conf"]
+CMD ["/bin/bash", "/usr/share/docassemble/webapp/aiforms-start.sh"]
 COPY config.template.yml /tmp/config.template.yml
 COPY build_config.py /tmp/build_config.py

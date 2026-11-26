@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.3.0] - 2026-11-26
+### Changed
+- **Safer handling of passwords and keys:** Sensitive information (the database password, the login secret, the application key and the initial administrator password) is no longer written in the configuration files or stored inside the application image. It is now kept in AWS Secrets Manager and read only when the application starts.
+- **Safer startup:** If a required secret is missing or cannot be read, the application now refuses to start instead of starting with a placeholder password.
+- **Safer backups:** The daily backup no longer saves a copy of the configuration, which contains credentials, in the shared storage. Copies saved by earlier versions are deleted when the application starts.
+- **Update required:** Updating from 1.2.x needs three secrets and one permission to be created before deploying. Follow the "Update to v1.3" guide in the Houndoc Migration / Update Manual.
+
+### Fixed
+- **Invalid default setting:** The default value for the allowed external domains was not valid and could stop the application from starting when no value was set.
+
+### Removed
+- A leftover configuration file that contained a login secret.
+
+### Added
+- An example configuration file and clearer setup instructions in the README.
+
 ## [1.2.4] - 2026-06-03
 ### Changed
 - **Device ID cookie configuration:** Removed the device ID cookie days configuration in favor of a simplified setup.

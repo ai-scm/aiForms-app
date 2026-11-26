@@ -76,8 +76,9 @@ elif [ "${DAREADONLYFILESYSTEM:-false}" == "false" ]; then
 	rsync -auq --delete "${LOGDIRECTORY}" "${DA_ROOT}/backup/"
     fi
     if [[ $CONTAINERROLE =~ .*:(all|cron):.* ]]; then
+	# AIForms: config.yml contiene credenciales; no se respalda en el volumen compartido.
+	# Se elimina cualquier respaldo previo para que initialize.sh no lo restaure al arrancar.
 	rm -f "${DA_ROOT}/backup/config.yml"
-	cp "${DA_CONFIG_FILE}" "${DA_ROOT}/backup/config.yml"
 	rsync -auq --delete "${DA_ROOT}/files" "${DA_ROOT}/backup/"
     fi
 fi

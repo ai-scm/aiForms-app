@@ -65,3 +65,11 @@ en
 auto/
 .mypy_cache/*
 .vscode
+# Secretos y configuración local: nunca deben entrar en la imagen
+.env
+.env.*
+!.env.example
+docker-config/
+/config.yml
+*.pem
+*.key

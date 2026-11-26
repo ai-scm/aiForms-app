@@ -15,21 +15,21 @@ celery processes: null
 collect statistics: false
 config from: null
 cross site domains:
-  - {{CROSS_SITE_DOMAINS|*}}
+  - "{{CROSS_SITE_DOMAINS|*}}"
 csrf protection: false
 db:
   backup: true
   host: {{DB_HOST|null}}
   name: {{DB_NAME|docassemble}}
-  password: {{DB_PASSWORD|docassemble}}
+  password: {{DB_PASSWORD}}
   port: {{DB_PORT|null}}
   prefix: postgresql+psycopg2://
-  user: {{DB_USER|docassemble}}
+  user: {{DB_USER}}
 
 debug: true
 default admin account:
   email: {{ADMIN_EMAIL|admin@example.com}}
-  password: {{ADMIN_PASSWORD|changeme}}
+  password: {{ADMIN_PASSWORD}}
 default icons: font awesome
 default interview: docassemble.base:data/questions/default-interview.yml
 default short title: doc
@@ -80,12 +80,12 @@ oauth:
     enable: true
     display name: "Iniciar sesión con Houndoc"
     id: "{{KEYCLOAK_CLIENT_ID|docassemble}}"
-    secret: "{{KEYCLOAK_CLIENT_SECRET|changeme}}"
+    secret: {{KEYCLOAK_CLIENT_SECRET}}
     client_id: "{{KEYCLOAK_CLIENT_ID|docassemble}}"
     client id: "{{KEYCLOAK_CLIENT_ID|docassemble}}"
     key: "{{KEYCLOAK_CLIENT_ID|docassemble}}"
-    client_secret: "{{KEYCLOAK_CLIENT_SECRET|changeme}}"
-    client secret: "{{KEYCLOAK_CLIENT_SECRET|changeme}}"
+    client_secret: {{KEYCLOAK_CLIENT_SECRET}}
+    client secret: {{KEYCLOAK_CLIENT_SECRET}}
     domain: "{{KEYCLOAK_DOMAIN|auth.example.com}}"
     realm: "{{KEYCLOAK_REALM|master}}"
     authorization_url: "https://{{KEYCLOAK_DOMAIN|auth.example.com}}/realms/{{KEYCLOAK_REALM|master}}/protocol/openid-connect/auth"
@@ -122,7 +122,7 @@ s3:
     algorithm: null
     customer algorithm: null
     customer key: null
-secretkey: {{SECRET_KEY|change-me-in-production}}
+secretkey: {{SECRET_KEY}}
 server administrator email: webmaster@localhost
 sql ping: false
 stable version: false
