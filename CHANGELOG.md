@@ -1,19 +1,20 @@
 # Changelog
 
-## [1.3.0-dev.1] - 2026-11-26
+## [1.3.0] - 2026-11-26
 ### Changed
-- **Secrets in AWS Secrets Manager:** `build_config.py` now reads sensitive values (database credentials, Keycloak client secret, app secret key and initial admin password) from three Secrets Manager secrets, referenced by ARN in the `.env`. It no longer exports the `.env` to the process environment, fails if a sensitive value is missing instead of falling back to `changeme`, validates the generated YAML and writes `config.yml` with `0600` permissions.
-- **Template:** removed insecure defaults from sensitive placeholders; quoted the `CROSS_SITE_DOMAINS` default (`*` was invalid YAML).
-- **Docker image:** `boto3` installed in the system Python; `.dockerignore` and `.gitignore` now exclude `.env*`, `docker-config/` and key files.
-- **Container startup:** the image `CMD` is now `Docker/aiforms-start.sh`. When `/tmp/.env` exists it generates `config.yml` at startup (owner `www-data`, mode `0600`) from Secrets Manager, removes any stale `backup/config.yml` and then starts `supervisord`. If a secret is missing the container does not start.
-- **Backups:** the daily cron no longer copies `config.yml` to the backup volume, so credentials are not persisted there.
-- **`build_config.py`:** new optional `CONFIG_OUTPUT` and `CONFIG_OWNER` environment variables.
+- **Safer handling of passwords and keys:** Sensitive information (the database password, the login secret, the application key and the initial administrator password) is no longer written in the configuration files or stored inside the application image. It is now kept in AWS Secrets Manager and read only when the application starts.
+- **Safer startup:** If a required secret is missing or cannot be read, the application now refuses to start instead of starting with a placeholder password.
+- **Safer backups:** The daily backup no longer saves a copy of the configuration, which contains credentials, in the shared storage. Copies saved by earlier versions are deleted when the application starts.
+- **Update required:** Updating from 1.2.x needs three secrets and one permission to be created before deploying. Follow the "Update to v1.3" guide in the Houndoc Migration / Update Manual.
+
+### Fixed
+- **Invalid default setting:** The default value for the allowed external domains was not valid and could stop the application from starting when no value was set.
 
 ### Removed
-- `docker-config/config.yml`, which contained a Keycloak client secret.
+- A leftover configuration file that contained a login secret.
 
 ### Added
-- `.env.example` and configuration documentation in the README.
+- An example configuration file and clearer setup instructions in the README.
 
 ## [1.2.4] - 2026-06-03
 ### Changed
