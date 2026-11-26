@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.3.0-dev.1] - 2026-11-26
+### Changed
+- **Secrets in AWS Secrets Manager:** `build_config.py` now reads sensitive values (database credentials, Keycloak client secret, app secret key and initial admin password) from three Secrets Manager secrets, referenced by ARN in the `.env`. It no longer exports the `.env` to the process environment, fails if a sensitive value is missing instead of falling back to `changeme`, validates the generated YAML and writes `config.yml` with `0600` permissions.
+- **Template:** removed insecure defaults from sensitive placeholders; quoted the `CROSS_SITE_DOMAINS` default (`*` was invalid YAML).
+- **Docker image:** `boto3` installed in the system Python; `.dockerignore` and `.gitignore` now exclude `.env*`, `docker-config/` and key files.
+- **Container startup:** the image `CMD` is now `Docker/aiforms-start.sh`. When `/tmp/.env` exists it generates `config.yml` at startup (owner `www-data`, mode `0600`) from Secrets Manager, removes any stale `backup/config.yml` and then starts `supervisord`. If a secret is missing the container does not start.
+- **Backups:** the daily cron no longer copies `config.yml` to the backup volume, so credentials are not persisted there.
+- **`build_config.py`:** new optional `CONFIG_OUTPUT` and `CONFIG_OWNER` environment variables.
+
+### Removed
+- `docker-config/config.yml`, which contained a Keycloak client secret.
+
+### Added
+- `.env.example` and configuration documentation in the README.
+
 ## [1.2.4] - 2026-06-03
 ### Changed
 - **Device ID cookie configuration:** Removed the device ID cookie days configuration in favor of a simplified setup.
