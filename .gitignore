@@ -67,3 +67,8 @@ mypy.ini
 stylelint.config.js
 .stylelintrc.json
 .sass-cache/
+
+# Variables de entorno locales (los secretos viven en AWS Secrets Manager)
+.env
+.env.*
+!.env.example
