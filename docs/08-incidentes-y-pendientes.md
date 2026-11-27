@@ -43,7 +43,7 @@
 - [ ] **Repositorio ECR de las versiones estables.** La guía de instalación (4.2) y la de `user-persistence` dicen `base-aiforms-prod-ecr`; los repos de infra y la carpeta de referencia usan `base-aiforms-ecr`. Confirmar cuál es y alinear las tres cosas.
 - [ ] La estructura de 4.1 de la guía de instalación lista `appConfig.json` dentro de `AIForms/`, pero la carpeta de referencia solo trae cuatro archivos. Verificar.
 - [ ] El paso 3 de la guía de instalación usa `[client]-[env]-aiforms` como namespace de `cdk_config.json`, pero el rol resultante se llamaría `…-aiforms-aiforms-task-role` y en 4.4 el `externalRole` es `[client]-[env]-aiforms-task-role`. Probablemente el namespace correcto es `[client]-[env]`.
-- [ ] La página de versiones se llama `products.houndoc.ai` en la guía de instalación y `product.houndoc.ai` en la de actualización.
+- [x] Dirección de la página de versiones: confirmada como `https://products.houndoc.ai/`. Las tres guías la usan (la de actualización decía antes `product.houndoc.ai`).
 - [ ] El HTML de [`html/`](html/) refleja el estado de `1.3.0`: no incluye `1.3.1` ni el análisis de los clientes.
 
 ### Infraestructura
