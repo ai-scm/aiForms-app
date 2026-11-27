@@ -46,6 +46,8 @@
 - [x] Dirección de la página de versiones: confirmada como `https://products.houndoc.ai/`. Las tres guías la usan (la de actualización decía antes `product.houndoc.ai`).
 - [ ] El HTML de [`html/`](html/) refleja el estado de `1.3.0`: no incluye `1.3.1` ni el análisis de los clientes.
 
+- [ ] **`CROSS_SITE_DOMAINS` admite una sola dirección.** La plantilla tiene un único elemento de lista para esa variable, así que no se pueden configurar varios dominios con el `.env`; y esa propiedad no se puede poner en el `config.yml` parcial (es una de las 25 gestionadas). La guía de instalación decía "agrega todos los dominios", lo cual era incorrecto; ahora dice "un solo sitio". Decidir cómo soportar varios (por ejemplo, aceptar una lista separada por comas en `build_config.py`, o permitir esa propiedad en el parcial).
+
 ### Infraestructura
 
 - [ ] `HoundocCDKResources` (`iam-stack.ts`): extender el rol de AIForms para darle permiso sobre los tres secretos al crearse. El mecanismo actual (un solo secreto `<namespace>-secret-aiforms-credentials`, consultado con un callback asíncrono durante la síntesis) puede ni siquiera aplicarse. Con eso, el paso manual de IAM desaparece de la guía.
