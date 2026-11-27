@@ -14,6 +14,12 @@ Variables de entorno opcionales (no contienen secretos):
 - CONFIG_OWNER:  usuario dueño del archivo generado (ej. www-data). El archivo se
                  escribe siempre con permisos 600; docassemble lo lee como www-data,
                  así que en el contenedor debe ser de ese usuario.
+- CONFIG_OVERRIDES: ruta de un config.yml PARCIAL, opcional, con ajustes propios de
+                 cada despliegue (dispatch, auto login, session lifetime, timezone...).
+                 Se combina encima del config.yml generado. No puede contener
+                 propiedades que ya controlan las variables o los secretos (las que
+                 tienen un {{...}} en la plantilla): en ese caso el script termina con
+                 error. Por defecto: config.overrides.yml junto a este script.
 
 Los placeholders de la plantilla tienen la forma {{ VAR_NAME }} o
 {{ VAR_NAME | valor_por_defecto }}. Los valores sensibles NO admiten
@@ -37,6 +43,7 @@ ENV_FILE = BASE_DIR / ".env"
 CONFIG_TEMPLATE = BASE_DIR / "config.template.yml"
 CONFIG_OUTPUT = Path(os.environ.get("CONFIG_OUTPUT") or BASE_DIR / "config.yml")
 CONFIG_OWNER = os.environ.get("CONFIG_OWNER") or None
+CONFIG_OVERRIDES = Path(os.environ.get("CONFIG_OVERRIDES") or BASE_DIR / "config.overrides.yml")
 
 # variable del .env con el ARN -> {clave JSON del secreto: placeholder de la plantilla}
 # Para agregar un concepto nuevo basta una entrada aquí y su placeholder en la plantilla.
@@ -190,6 +197,97 @@ def validate_yaml(rendered: str) -> None:
         raise ConfigError(f"El config.yml generado no es YAML válido{where}") from None
 
 
+def managed_keys(template_text: str) -> set[tuple[str, ...]]:
+    """Rutas de las propiedades que controlan las variables: las que llevan un {{...}}
+    en la plantilla. Un elemento de lista cuenta para la propiedad que lo contiene."""
+    managed: set[tuple[str, ...]] = set()
+    stack: list[tuple[int, str]] = []  # (indentación, clave)
+    for raw in template_text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("- "):
+            if "{{" in line and stack:
+                managed.add(tuple(key for _, key in stack))
+            continue
+        if ":" not in line:
+            continue
+        indent = len(raw) - len(raw.lstrip())
+        key, _, value = line.partition(":")
+        key = key.strip().strip('"').strip("'")
+        while stack and stack[-1][0] >= indent:
+            stack.pop()
+        stack.append((indent, key))
+        if "{{" in value:
+            managed.add(tuple(k for _, k in stack))
+    return managed
+
+
+def load_overrides(path: Path) -> dict | None:
+    """Lee el config.yml parcial. Devuelve None si no existe."""
+    if not path.exists():
+        return None
+    try:
+        import yaml
+    except ImportError:
+        raise ConfigError("PyYAML no está instalado; es necesario para usar " + path.name) from None
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        mark = getattr(exc, "problem_mark", None)
+        where = f" (línea {mark.line + 1})" if mark else ""
+        raise ConfigError(f"{path.name} no es YAML válido{where}") from None
+    if data is None:
+        return {}
+    if not isinstance(data, dict):
+        raise ConfigError(f"{path.name} debe ser un objeto YAML (clave: valor) en el nivel superior")
+    return data
+
+
+def check_overrides(overrides: dict, managed: set[tuple[str, ...]], name: str) -> None:
+    """Rechaza el archivo si toca propiedades que ya controlan las variables o los secretos.
+    El mensaje nombra las propiedades, nunca sus valores."""
+    conflicts = set()
+    for path in managed:
+        node = overrides
+        for depth, part in enumerate(path):
+            if not isinstance(node, dict) or part not in node:
+                break
+            node = node[part]
+            if depth == len(path) - 1:
+                conflicts.add("/".join(path))
+            elif not isinstance(node, dict):
+                conflicts.add("/".join(path[: depth + 1]) + " (reemplaza propiedades gestionadas)")
+                break
+    if conflicts:
+        raise ConfigError(
+            f"{name} contiene propiedades que ya se configuran con variables de entorno o "
+            "secretos: " + ", ".join(sorted(conflicts)) + ". Quítalas del archivo."
+        )
+
+
+def merge_overrides(base: dict, extra: dict) -> dict:
+    """Fusión recursiva: los diccionarios se combinan; listas y valores simples se reemplazan."""
+    for key, value in extra.items():
+        if isinstance(value, dict) and isinstance(base.get(key), dict):
+            merge_overrides(base[key], value)
+        else:
+            base[key] = value
+    return base
+
+
+def apply_overrides(rendered: str, overrides: dict) -> str:
+    """Combina el config.yml parcial con el generado y devuelve el YAML resultante."""
+    import yaml
+
+    try:
+        base = yaml.safe_load(rendered)
+    except yaml.YAMLError:
+        raise ConfigError("El config.yml generado no es YAML válido") from None
+    merge_overrides(base, overrides)
+    return yaml.safe_dump(base, allow_unicode=True, sort_keys=False, width=1000)
+
+
 def resolve_owner(name: str | None) -> tuple[int, int] | None:
     """Devuelve (uid, gid) del usuario indicado en CONFIG_OWNER, o None si no se pidió."""
     if not name:
@@ -245,6 +343,20 @@ def main() -> None:
 
     # 4. Renderizar, validar y escribir.
     rendered = render_config(CONFIG_TEMPLATE, merged)
+
+    # 4b. config.yml parcial del despliegue (opcional), combinado encima del generado.
+    overrides = load_overrides(CONFIG_OVERRIDES)
+    if overrides:
+        check_overrides(
+            overrides, managed_keys(CONFIG_TEMPLATE.read_text(encoding="utf-8")), CONFIG_OVERRIDES.name
+        )
+        rendered = apply_overrides(rendered, overrides)
+        print(
+            f"[INFO] overrides: {len(overrides)} propiedades de nivel superior desde "
+            f"{CONFIG_OVERRIDES.name}: {sorted(overrides)}"
+        )
+    elif overrides is None:
+        print(f"[INFO] overrides: sin {CONFIG_OVERRIDES.name}")
     validate_yaml(rendered)
     write_private(CONFIG_OUTPUT, rendered, owner)
     print(f"[OK] config.yml generado en: {CONFIG_OUTPUT}" + (f" (dueño: {CONFIG_OWNER})" if owner else ""))
