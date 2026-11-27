@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1] - 2026-11-27
+### Added
+- **Your own settings in a `config.yml` file:** Each deployment can now keep its own settings in a `config.yml` file in its infrastructure repository, for example how people sign in, how long a session lasts, the time zone, or the short links of its forms. The file only needs the settings that are not already controlled by variables, so nothing has to be repeated.
+
+### Changed
+- **Clear errors for that file:** If it contains a setting that is already controlled by a variable or a secret, the application refuses to start and says which one, so that passwords do not end up in the repository by mistake.
+
 ## [1.3.0] - 2026-11-26
 ### Changed
 - **Safer handling of passwords and keys:** Sensitive information (the database password, the login secret, the application key and the initial administrator password) is no longer written in the configuration files or stored inside the application image. It is now kept in AWS Secrets Manager and read only when the application starts.
