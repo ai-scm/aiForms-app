@@ -1,0 +1,474 @@
+<title>Mapa de AIForms</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: una columna de lectura (max 860px) con navegación superior que hace scroll horizontal; secciones separadas por espacio, no por tarjetas. */
+:root {
+  --bg: #f6f8fa;
+  --surface: #ffffff;
+  --surface-2: #eef2f6;
+  --fg: #16202b;
+  --muted: #546273;
+  --line: #d6dde5;
+  --accent: #0b6e8a;
+  --accent-soft: #dcf0f6;
+  --bad: #b3261e;
+  --bad-soft: #fbe6e4;
+  --good: #1b7a43;
+  --good-soft: #def3e6;
+  --warn: #8a5a00;
+  --warn-soft: #fbefd0;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1620; --surface: #15202c; --surface-2: #1b2836; --fg: #e5ecf3; --muted: #93a3b4; --line: #2a3a4a;
+    --accent: #5cc3df; --accent-soft: #123644;
+    --bad: #ff8a80; --bad-soft: #3a1d1c; --good: #6fd29a; --good-soft: #15321f; --warn: #f2c35b; --warn-soft: #3a2d10;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1620; --surface: #15202c; --surface-2: #1b2836; --fg: #e5ecf3; --muted: #93a3b4; --line: #2a3a4a;
+  --accent: #5cc3df; --accent-soft: #123644;
+  --bad: #ff8a80; --bad-soft: #3a1d1c; --good: #6fd29a; --good-soft: #15321f; --warn: #f2c35b; --warn-soft: #3a2d10;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 4rem;
+}
+.wrap { max-width: 860px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 6vw, 3rem); letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; }
+p { margin: 0; max-width: 68ch; }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+code { background: var(--surface-2); padding: 0.1em 0.4em; border-radius: 4px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+header.top { padding-block: 3rem 1.5rem; display: grid; gap: 1rem; }
+.kicker { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lead { font-size: 1.15rem; color: var(--muted); }
+
+nav.toc {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  padding-inline: max(16px, env(safe-area-inset-left, 0px));
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+nav.toc ul { list-style: none; display: flex; gap: 1.25rem; margin: 0 auto; max-width: 860px; padding: 0.7rem 0; overflow-x: auto; white-space: nowrap; }
+nav.toc a { text-decoration: none; color: var(--muted); font-size: 0.9rem; font-weight: 500; }
+nav.toc a:hover { color: var(--accent); }
+
+section { padding-top: 3.5rem; display: grid; gap: 1.25rem; scroll-margin-top: 3rem; }
+.sec-tag { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+
+.grid3 { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.grid2 { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem 1.2rem; display: grid; gap: 0.5rem; align-content: start; min-width: 0; }
+.box.bad { border-color: var(--bad); background: var(--bad-soft); }
+.box.good { border-color: var(--good); background: var(--good-soft); }
+.box h3 { font-size: 1rem; }
+.box p, .box li { font-size: 0.95rem; }
+.box ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; }
+.muted { color: var(--muted); }
+
+/* flujos */
+.flow { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.flow li { display: grid; grid-template-columns: 2.2rem 1fr; gap: 0.9rem; padding-bottom: 1.1rem; position: relative; }
+.flow li::before { content: ""; position: absolute; left: 1.05rem; top: 2.2rem; bottom: 0; width: 2px; background: var(--line); }
+.flow li:last-child::before { display: none; }
+.flow .dot { width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-family: var(--font-mono); font-size: 0.8rem; font-weight: 500; border: 1px solid var(--accent); }
+.flow .body { display: grid; gap: 0.25rem; min-width: 0; padding-top: 0.15rem; }
+.flow .body strong { font-weight: 600; }
+.flow .body span { color: var(--muted); font-size: 0.93rem; }
+.flow.new .dot { background: var(--good-soft); color: var(--good); border-color: var(--good); }
+.flow li.hl .dot { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
+
+/* capas */
+.layers { display: grid; gap: 0.75rem; }
+.layer { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 1rem 1.2rem; display: grid; gap: 0.4rem; border-left: 5px solid var(--accent); }
+.layer:nth-child(2) { border-left-color: var(--warn); }
+.layer:nth-child(3) { border-left-color: var(--good); }
+.layer .who { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.arrow { text-align: center; color: var(--muted); font-family: var(--font-mono); font-size: 0.85rem; }
+
+/* tablas */
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 0.92rem; }
+th, td { text-align: left; padding: 0.6rem 0.85rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--surface-2); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { white-space: nowrap; }
+.tag { display: inline-block; font-size: 0.72rem; padding: 0.05rem 0.5rem; border-radius: 99px; font-weight: 600; font-family: var(--font-body); }
+.tag.s { background: var(--bad-soft); color: var(--bad); }
+.tag.n { background: var(--good-soft); color: var(--good); }
+.tag.x { background: var(--warn-soft); color: var(--warn); }
+
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+details > summary { cursor: pointer; padding: 0.8rem 1.1rem; font-weight: 600; font-family: var(--font-display); list-style-position: inside; }
+details[open] > summary { border-bottom: 1px solid var(--line); }
+details .inner { padding: 0.9rem 1.1rem 1.1rem; display: grid; gap: 0.7rem; }
+details .scroll { border: 0; border-radius: 0; }
+
+pre { margin: 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 0.85rem 1rem; overflow-x: auto; font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.55; }
+
+/* problemas */
+.issues { display: grid; gap: 0.75rem; }
+.issue { display: grid; grid-template-columns: auto 1fr; gap: 0.9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 0.95rem 1.1rem; }
+.issue .sev { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 500; padding: 0.15rem 0.5rem; border-radius: 4px; height: fit-content; text-transform: uppercase; letter-spacing: 0.05em; }
+.sev.alta { background: var(--bad-soft); color: var(--bad); }
+.sev.media { background: var(--warn-soft); color: var(--warn); }
+.sev.baja { background: var(--surface-2); color: var(--muted); }
+.issue div { display: grid; gap: 0.2rem; min-width: 0; }
+.issue p { font-size: 0.93rem; }
+
+/* antes / despues */
+.vs { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.vs .box h3 { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.q { font-size: 0.9rem; color: var(--muted); }
+.yes::before { content: "✓ "; color: var(--good); font-weight: 700; }
+.no::before { content: "✕ "; color: var(--bad); font-weight: 700; }
+.vs ul { list-style: none; padding: 0; }
+
+.note { border-left: 4px solid var(--warn); background: var(--warn-soft); padding: 0.8rem 1rem; border-radius: 0 8px 8px 0; font-size: 0.93rem; }
+.note.ok { border-left-color: var(--good); background: var(--good-soft); }
+.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 1.8rem 1fr; gap: 0.7rem; font-size: 0.95rem; }
+.steps li::before { content: counter(s); width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; font-family: var(--font-mono); font-size: 0.78rem; }
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.88rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+
+<div class="wrap">
+<header class="top">
+  <div class="kicker">AIForms · configuración y secretos</div>
+  <h1>Cómo funciona AIForms y cómo quedaron sus secretos</h1>
+  <p class="lead">Una guía en lenguaje sencillo: qué es el sistema, cómo llega al ambiente devs, de dónde saca sus variables de entorno, qué se cambió para que quien baje la imagen del contenedor no encuentre ninguna credencial, por qué se decidió así y qué falta para desplegarlo.</p>
+</header>
+</div>
+
+<nav class="toc" aria-label="Secciones">
+  <ul>
+    <li><a href="#que-es">Qué es</a></li>
+    <li><a href="#flujo">Flujo actual</a></li>
+    <li><a href="#capas">Capas de config</a></li>
+    <li><a href="#variables">Variables</a></li>
+    <li><a href="#problemas">Problemas</a></li>
+    <li><a href="#propuesta">Cómo quedó</a></li>
+    <li><a href="#porque">Por qué</a></li>
+    <li><a href="#pruebas">Pruebas</a></li>
+    <li><a href="#notas">Pendiente</a></li>
+  </ul>
+</nav>
+
+<div class="wrap">
+
+<section id="que-es">
+  <div class="sec-tag">1 · El sistema</div>
+  <h2>Qué es AIForms</h2>
+  <p>AIForms es un fork de <strong>docassemble</strong>, una plataforma de código abierto para crear entrevistas guiadas que terminan en documentos (contratos, formularios, PDFs). Aquí se usa dentro de Houndoc: los usuarios entran con su cuenta de Houndoc a través de <strong>Keycloak</strong> (el botón dice «Iniciar sesión con Houndoc»).</p>
+  <p>Todo el sistema corre en <strong>un solo contenedor</strong>. Dentro hay varios programas que <code>supervisord</code> arranca y vigila:</p>
+  <div class="grid3">
+    <div class="box"><h3>Servidor web</h3><p><code>nginx</code> recibe las peticiones y las pasa a <code>uwsgi</code>, que ejecuta la aplicación Flask. También hay un servicio de websockets.</p></div>
+    <div class="box"><h3>Tareas en segundo plano</h3><p><code>Celery</code> procesa trabajos pesados (conversión de documentos, OCR). <code>RabbitMQ</code> es su cola de mensajes y <code>cron</code> programa tareas periódicas.</p></div>
+    <div class="box"><h3>Datos</h3><p><code>PostgreSQL</code> guarda usuarios y sesiones. <code>Redis</code> es la caché. Las bases pueden estar dentro del contenedor o fuera, según <code>CONTAINERROLE</code> y las variables de conexión.</p></div>
+    <div class="box"><h3>Documentos</h3><p><code>unoconv</code> y LibreOffice convierten a PDF y Word. <code>pandoc</code> y LaTeX generan documentos desde plantillas.</p></div>
+    <div class="box"><h3>Arranque</h3><p><code>initialize.sh</code> prepara todo al iniciar: lee el <code>config.yml</code>, crea tablas, configura servicios y certificados.</p></div>
+    <div class="box"><h3>Personalización del equipo</h3><p>El login con Keycloak, el cierre de sesión remoto (<em>backchannel logout</em>, versión 1.2.1) y la plantilla de configuración <code>config.template.yml</code>.</p></div>
+  </div>
+</section>
+
+<section id="flujo">
+  <div class="sec-tag">2 · De código a producción</div>
+  <h2>El flujo, de punta a punta</h2>
+  <p>Intervienen <strong>dos repositorios</strong>: <code>aiForms-app</code> (el código y la imagen base) y <code>bnd-houndoc-infra</code> (qué versión se despliega y cómo, rama <code>develop</code> = ambiente <code>devs</code>).</p>
+  <ol class="flow">
+    <li><div class="dot">1</div><div class="body"><strong>Código en <code>aiForms-app</code></strong><span>La versión vive en <code>version.txt</code>. Las versiones <code>-dev.N</code> son de desarrollo.</span></div></li>
+    <li><div class="dot">2</div><div class="body"><strong>CodeBuild de <code>aiForms-app</code> ejecuta <code>buildspec.yml</code></strong><span>Construye la imagen con el <code>Dockerfile</code> y la publica en ECR (<code>base-aiforms-ecr</code>) con tres tags: <code>latest</code>, el hash del commit y la versión. Solo si la versión no es <code>-dev.N</code> actualiza DynamoDB, sube el CHANGELOG a S3 e invalida CloudFront.</span></div></li>
+    <li><div class="dot">3</div><div class="body"><strong>El repo de infra elige la versión</strong><span><code>AIForms/AIForms/version_config.json</code> indica el tag de <code>base-aiforms-ecr</code> que se usa (hoy <code>1.2.0</code>).</span></div></li>
+    <li class="hl"><div class="dot">4</div><div class="body"><strong>CodeBuild de infra construye una imagen derivada</strong><span>Asume un rol de la cuenta de ECR, descarga la imagen base, la etiqueta <code>aiforms:latest</code> y ejecuta el <code>Dockerfile</code> de infra: <code>FROM aiforms:latest</code>, <code>COPY .env /tmp/.env</code> y, <strong>antes del cambio, <code>python3 build_config.py</code> en tiempo de build</strong>. Eso dejaba el <code>config.yml</code> con todas las credenciales <em>dentro de la imagen que se despliega</em>.</span></div></li>
+    <li><div class="dot">5</div><div class="body"><strong>CDK despliega en ECS Fargate</strong><span>El pipeline <code>fargate</code> de tipo <code>create</code> crea el servicio (2 vCPU, 4 GB) con un rol de tarea <em>externo</em> (<code>bnd-devs-aiforms-task-role</code>), volúmenes EFS para <code>backup</code>, <code>files</code> y <code>redis</code>, y un Redis de ElastiCache. <strong>Cada push a <code>develop</code> despliega.</strong></span></div></li>
+    <li><div class="dot">6</div><div class="body"><strong><code>supervisord</code> arranca <code>initialize.sh</code></strong><span>Si ya hay un <code>config.yml</code> en <code>/usr/share/docassemble/config/</code>, lo usa. Si hay un respaldo en <code>backup/config.yml</code> (el EFS), lo restaura encima.</span></div></li>
+    <li><div class="dot">7</div><div class="body"><strong>La aplicación lee <code>config.yml</code> como <code>www-data</code></strong><span>Python lo carga en memoria, conecta con la base de datos, activa Keycloak y atiende.</span></div></li>
+  </ol>
+</section>
+
+<section id="capas">
+  <div class="sec-tag">3 · Configuración</div>
+  <h2>Las capas de configuración</h2>
+  <p>El valor de un ajuste pasa por tres capas. Cada capa la procesa un componente distinto, y por eso cuesta saber de dónde sale un dato.</p>
+  <div class="layers">
+    <div class="layer">
+      <h3>Capa 1 · El <code>.env</code> y la plantilla (la del equipo)</h3>
+      <div class="who">build_config.py · config.template.yml</div>
+      <p><code>build_config.py</code> lee el <code>.env</code> (líneas <code>CLAVE=valor</code>) y reemplaza los marcadores <code>{{VAR|valor_por_defecto}}</code> de la plantilla. El resultado es el <code>config.yml</code> final. Un valor del <code>.env</code> que no tenga marcador en la plantilla se ignora.</p>
+    </div>
+    <div class="arrow">↓ produce config.yml</div>
+    <div class="layer">
+      <h3>Capa 2 · El arranque del contenedor (docassemble original)</h3>
+      <div class="who">Dockerfile ENV · Docker/env.list · initialize.sh · read_config.py</div>
+      <p>Si el <code>config.yml</code> ya existe, <code>initialize.sh</code> no lo regenera: solo lo lee y exporta ajustes al shell para configurar nginx, PostgreSQL, Redis, etc. Si no existe, lo crea con <code>sed</code> usando otro juego de variables (<code>DBHOST</code>, <code>DAHOSTNAME</code>, <code>S3ENABLE</code>…).</p>
+    </div>
+    <div class="arrow">↓ lo lee la app</div>
+    <div class="layer">
+      <h3>Capa 3 · La aplicación Python</h3>
+      <div class="who">docassemble/base/config.py</div>
+      <p>Carga <code>config.yml</code> en un diccionario. Algunas variables de entorno lo sobrescriben (<code>DASUPERVISORUSERNAME</code>, las de S3 si <code>ENVIRONMENT_TAKES_PRECEDENCE=true</code>). Al terminar de arrancar, <code>delete_environment()</code> borra una larga lista de variables sensibles del entorno del proceso.</p>
+    </div>
+  </div>
+
+  <h3>Dos familias de nombres, no se mezclan</h3>
+  <div class="scroll"><table>
+    <thead><tr><th></th><th>Familia del <code>.env</code> (equipo)</th><th>Familia del contenedor (docassemble)</th></tr></thead>
+    <tbody>
+      <tr><td>Ejemplo</td><td><code>DB_HOST</code>, <code>SECRET_KEY</code></td><td><code>DBHOST</code>, <code>DASECRETKEY</code></td></tr>
+      <tr><td>La lee</td><td><code>build_config.py</code></td><td><code>initialize.sh</code> y <code>config.py</code></td></tr>
+      <tr><td>Se define en</td><td>El <code>.env</code></td><td>El <code>Dockerfile</code> o <code>env.list</code></td></tr>
+      <tr><td>Cuándo importa</td><td>Siempre: genera el <code>config.yml</code></td><td>Solo si no hay <code>config.yml</code></td></tr>
+    </tbody>
+  </table></div>
+  <div class="note">Hay tres archivos <code>config.yml</code> en el repo y <strong>ninguno es el que se despliega</strong>: el de la raíz es un job de CircleCI, <code>docker-config/config.yml</code> es una prueba local con Keycloak, y <code>docassemble_base/config.yml</code> es el ejemplo original de docassemble. El real lo genera <code>build_config.py</code> al desplegar.</div>
+</section>
+
+<section id="variables">
+  <div class="sec-tag">4 · Inventario</div>
+  <h2>Las variables de entorno</h2>
+  <p>La marca <span class="tag s">sensible</span> indica los valores que no deben estar en texto plano. <span class="tag x">sobra</span> son variables sin uso.</p>
+
+  <details open>
+    <summary>El <code>.env</code> del equipo (16 variables)</summary>
+    <div class="inner"><div class="scroll"><table>
+      <thead><tr><th>Variable</th><th>Tipo</th><th>Qué hace</th></tr></thead>
+      <tbody>
+        <tr><td><code>SECRET_KEY</code></td><td><span class="tag s">sensible</span></td><td>Clave interna que cifra sesiones y datos. Valor por defecto inseguro: <code>change-me-in-production</code>.</td></tr>
+        <tr><td><code>ADMIN_PASSWORD</code></td><td><span class="tag s">sensible</span></td><td>Contraseña del administrador inicial (defecto <code>changeme</code>).</td></tr>
+        <tr><td><code>DB_USER</code></td><td><span class="tag s">sensible</span></td><td>Usuario de PostgreSQL.</td></tr>
+        <tr><td><code>DB_PASSWORD</code></td><td><span class="tag s">sensible</span></td><td>Contraseña de PostgreSQL.</td></tr>
+        <tr><td><code>KEYCLOAK_CLIENT_SECRET</code></td><td><span class="tag s">sensible</span></td><td>Secreto del cliente en Keycloak. Se repite en cuatro claves de la plantilla.</td></tr>
+        <tr><td><code>ADMIN_EMAIL</code></td><td><span class="tag n">config</span></td><td>Correo del administrador inicial.</td></tr>
+        <tr><td><code>KEYCLOAK_CLIENT_ID</code></td><td><span class="tag n">config</span></td><td>Identificador del cliente en Keycloak.</td></tr>
+        <tr><td><code>KEYCLOAK_DOMAIN</code></td><td><span class="tag n">config</span></td><td>Dominio del servidor Keycloak; con él se arman las URLs de login, token y userinfo.</td></tr>
+        <tr><td><code>KEYCLOAK_REALM</code></td><td><span class="tag n">config</span></td><td>Realm de Keycloak.</td></tr>
+        <tr><td><code>URL_ROOT</code></td><td><span class="tag n">config</span></td><td>URL pública base de la aplicación.</td></tr>
+        <tr><td><code>CROSS_SITE_DOMAINS</code></td><td><span class="tag n">config</span></td><td>Dominios que pueden embeber o llamar a la app (CORS).</td></tr>
+        <tr><td><code>DB_HOST</code> · <code>DB_PORT</code> · <code>DB_NAME</code></td><td><span class="tag n">config</span></td><td>Dónde está la base de datos y cómo se llama.</td></tr>
+        <tr><td><code>KEYCLOAK_ID</code></td><td><span class="tag x">sobra</span></td><td>Nada la lee, ni hoy ni en el historial de git.</td></tr>
+        <tr><td><code>KEYCLOAK_SECRET</code></td><td><span class="tag x">sobra</span></td><td>Nada la lee. El nombre real es <code>KEYCLOAK_CLIENT_SECRET</code>.</td></tr>
+      </tbody>
+    </table></div></div>
+  </details>
+
+  <details>
+    <summary>Variables del contenedor (docassemble original)</summary>
+    <div class="inner"><div class="scroll"><table>
+      <thead><tr><th>Grupo</th><th>Variables</th><th>Para qué</th></tr></thead>
+      <tbody>
+        <tr><td>Rol</td><td><code>CONTAINERROLE</code></td><td>Qué servicios corren en este contenedor (<code>all</code>, <code>web</code>, <code>celery</code>, <code>sql</code>…).</td></tr>
+        <tr><td>Red y HTTPS</td><td><code>DAHOSTNAME</code>, <code>USEHTTPS</code>, <code>USELETSENCRYPT</code>, <code>LETSENCRYPTEMAIL</code>, <code>BEHINDHTTPSLOADBALANCER</code></td><td>Nombre público, certificados y si hay un balanceador que termina TLS.</td></tr>
+        <tr><td>Base de datos</td><td><code>DBHOST</code>, <code>DBNAME</code>, <code>DBUSER</code>, <code>DBPASSWORD</code>, <code>DBPORT</code>, <code>DBSSL*</code></td><td>Conexión a PostgreSQL (la familia sin guion bajo).</td></tr>
+        <tr><td>Servicios</td><td><code>REDIS</code>, <code>RABBITMQ</code>, <code>LOGSERVER</code></td><td>Servicios externos opcionales.</td></tr>
+        <tr><td>Almacenamiento</td><td><code>S3*</code>, <code>AZURE*</code></td><td>S3 o Azure Blob para archivos y respaldos. Hoy desactivados.</td></tr>
+        <tr><td>Idioma</td><td><code>LOCALE</code>, <code>TIMEZONE</code>, <code>OTHERLOCALES</code></td><td>Idioma y zona horaria.</td></tr>
+        <tr><td>Supervisor</td><td><code>DASUPERVISORUSERNAME</code>, <code>DASUPERVISORPASSWORD</code></td><td>Acceso al panel de supervisord.</td></tr>
+        <tr><td>Funciones</td><td><code>DADEBUG</code>, <code>DAENABLEPLAYGROUND</code>, <code>DAALLOWUPDATES</code>, <code>DAALLOWLOGVIEWING</code>…</td><td>Activan o desactivan funciones.</td></tr>
+        <tr><td>Rendimiento</td><td><code>DAMAXCONTENTLENGTH</code>, <code>DATIMEOUT</code>, <code>DACELERYWORKERS</code></td><td>Límites de tamaño, tiempo y procesos.</td></tr>
+        <tr><td>Paquetes</td><td><code>PACKAGES</code>, <code>PYTHONPACKAGES</code>, <code>PIPINDEXURL</code></td><td>Instalación de paquetes extra.</td></tr>
+      </tbody>
+    </table></div></div>
+  </details>
+
+  <details>
+    <summary>Variables que lee el código Python</summary>
+    <div class="inner"><div class="scroll"><table>
+      <thead><tr><th>Variable</th><th>Qué hace</th></tr></thead>
+      <tbody>
+        <tr><td><code>DA_CONFIG_FILE</code></td><td>Ruta del <code>config.yml</code>. Por defecto <code>/usr/share/docassemble/config/config.yml</code>.</td></tr>
+        <tr><td><code>DA_ADMIN_EMAIL</code>, <code>DA_ADMIN_PASSWORD</code>, <code>DA_ADMIN_API_KEY</code></td><td>Crean el administrador al inicializar las tablas.</td></tr>
+        <tr><td><code>AWSACCESSKEY</code>, <code>AWSSECRETACCESSKEY</code></td><td>Credenciales AWS para S3.</td></tr>
+        <tr><td><code>SERVERHOSTNAME</code>, <code>DA_PYTHON</code></td><td>Nombre del servidor y ruta de módulos Python.</td></tr>
+      </tbody>
+    </table></div></div>
+  </details>
+
+  <details>
+    <summary>Variables del pipeline (<code>buildspec.yml</code>)</summary>
+    <div class="inner"><div class="scroll"><table>
+      <thead><tr><th>Variable</th><th>Qué hace</th></tr></thead>
+      <tbody>
+        <tr><td><code>AWS_DEFAULT_REGION</code>, <code>AWS_ACCOUNT_ID</code></td><td>Inicio de sesión en ECR.</td></tr>
+        <tr><td><code>ECR_REPOSITORY_URI</code></td><td>Repositorio donde se publica la imagen.</td></tr>
+        <tr><td><code>CODEBUILD_RESOLVED_SOURCE_VERSION</code></td><td>La pone CodeBuild; de ella sale el tag con el hash del commit.</td></tr>
+      </tbody>
+    </table></div></div>
+  </details>
+</section>
+
+<section id="problemas">
+  <div class="sec-tag">5 · Diagnóstico</div>
+  <h2>Qué problemas había</h2>
+  <p>El objetivo es que <strong>quien baje la imagen no pueda ver credenciales</strong>. Antes del cambio no se cumplía por estas razones:</p>
+  <div class="issues">
+    <div class="issue"><span class="sev alta">Alta</span><div><h3>La imagen desplegada llevaba el <code>config.yml</code> con todas las credenciales</h3><p>El <code>Dockerfile</code> del repo de infra ejecutaba <code>build_config.py</code> al construir y copiaba el resultado a <code>/usr/share/docassemble/config/</code>. Quien hiciera <code>docker pull</code> de esa imagen tenía contraseña de la base, secreto de Keycloak y clave interna. Esta es la fuga que importa; solo se ve revisando el repo de infra.</p></div></div>
+    <div class="issue"><span class="sev alta">Alta</span><div><h3>El repo completo quedaba en una capa de la imagen base</h3><p><code>COPY . /tmp/docassemble/</code> seguido de <code>rm -rf</code> no borra nada de la capa original. Ahí iba <code>docker-config/config.yml</code> con un secreto real de Keycloak.</p></div></div>
+    <div class="issue"><span class="sev alta">Alta</span><div><h3>El <code>config.yml</code> se respaldaba cada día en el EFS y se restauraba al arrancar</h3><p>El cron diario lo copiaba a <code>/usr/share/docassemble/backup/</code>, que en ECS es un volumen EFS, y <code>initialize.sh</code> lo restaura al iniciar. Las credenciales quedaban en texto plano en el EFS y, con un <code>config.yml</code> nuevo, el arranque lo pisaría con el viejo.</p></div></div>
+    <div class="issue"><span class="sev media">Media</span><div><h3><code>.dockerignore</code> no excluía <code>.env</code></h3><p>Un <code>.env</code> presente al construir la imagen base habría entrado por el <code>COPY .</code>.</p></div></div>
+    <div class="issue"><span class="sev media">Media</span><div><h3><code>build_config.py</code> copiaba todo el <code>.env</code> a las variables de entorno</h3><p>Las credenciales quedaban visibles para ese proceso y los que arrancara.</p></div></div>
+    <div class="issue"><span class="sev media">Media</span><div><h3>Valores por defecto inseguros que fallaban en silencio</h3><p>Si faltaba una variable sensible, la plantilla usaba <code>changeme</code>, <code>change-me-in-production</code> o <code>docassemble</code> y la app arrancaba igual.</p></div></div>
+    <div class="issue"><span class="sev baja">Baja</span><div><h3>Confusión de nombres</h3><p><code>KEYCLOAK_ID</code> y <code>KEYCLOAK_SECRET</code> no las leía nadie. El <code>config.yml</code> de la raíz es de CircleCI.</p></div></div>
+  </div>
+  <div class="note ok">Tener los <code>.env</code> versionados en el repo de infra es una práctica del equipo y se mantiene. Después del cambio, el de AIForms solo lleva configuración no sensible y ARN, así que versionarlo es correcto.</div>
+</section>
+
+<section id="propuesta">
+  <div class="sec-tag">6 · Cómo quedó</div>
+  <h2>El sistema nuevo</h2>
+  <p>Los valores sensibles viven solo en <strong>AWS Secrets Manager</strong>. El contenedor los pide <strong>al arrancar</strong> con el permiso de su rol en ECS. La imagen y el <code>.env</code> solo conocen <em>dónde</em> están (un ARN), no <em>qué</em> contienen. Los secretos no pasan por variables de entorno del contenedor.</p>
+
+  <h3>Un secreto por concepto, estático y sin rotación</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Secreto en la cuenta devs</th><th>Clave del JSON</th><th>Qué guarda</th><th>Reemplaza a</th></tr></thead>
+    <tbody>
+      <tr><td><code>bnd-devs-aiforms-db</code></td><td><code>username</code><br><code>password</code></td><td>Usuario y contraseña de PostgreSQL</td><td><code>DB_USER</code><br><code>DB_PASSWORD</code></td></tr>
+      <tr><td><code>bnd-devs-aiforms-keycloak</code></td><td><code>client_secret</code></td><td>Secreto del cliente en Keycloak</td><td><code>KEYCLOAK_CLIENT_SECRET</code></td></tr>
+      <tr><td><code>bnd-devs-aiforms-app</code></td><td><code>secret_key</code><br><code>admin_password</code></td><td>Clave interna de la app y contraseña del admin inicial</td><td><code>SECRET_KEY</code><br><code>ADMIN_PASSWORD</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Cómo queda el <code>.env</code> de infra</h3>
+<pre># Dónde están los secretos (ARN sin el sufijo aleatorio; GetSecretValue lo acepta)
+AIFORMS_DB_SECRET_ARN=arn:aws:secretsmanager:us-east-1:<cuenta-devs>:secret:bnd-devs-aiforms-db
+AIFORMS_KEYCLOAK_SECRET_ARN=arn:aws:secretsmanager:us-east-1:<cuenta-devs>:secret:bnd-devs-aiforms-keycloak
+AIFORMS_APP_SECRET_ARN=arn:aws:secretsmanager:us-east-1:<cuenta-devs>:secret:bnd-devs-aiforms-app
+
+# Configuración no sensible (sin cambios)
+ADMIN_EMAIL, URL_ROOT, CROSS_SITE_DOMAINS, DB_HOST, DB_PORT, DB_NAME,
+KEYCLOAK_CLIENT_ID, KEYCLOAK_DOMAIN, KEYCLOAK_REALM</pre>
+  <p class="q">Se quitaron del <code>.env</code> los 5 valores sensibles y <code>KEYCLOAK_ID</code> y <code>KEYCLOAK_SECRET</code>.</p>
+
+  <h3>El flujo nuevo</h3>
+  <ol class="flow new">
+    <li><div class="dot">1</div><div class="body"><strong>Imagen base limpia</strong><span>Sin <code>.env</code>, sin <code>docker-config/</code> y sin secretos. Lleva <code>boto3</code> para hablar con AWS y un nuevo <code>CMD</code>: <code>aiforms-start.sh</code>.</span></div></li>
+    <li><div class="dot">2</div><div class="body"><strong>Imagen derivada de infra, sin generar nada</strong><span>Su <code>Dockerfile</code> solo copia el <code>.env</code> (ya sin secretos) y hereda el <code>CMD</code>. Ya no ejecuta <code>build_config.py</code> al construir.</span></div></li>
+    <li class="hl"><div class="dot">3</div><div class="body"><strong>Al arrancar, <code>aiforms-start.sh</code> genera <code>config.yml</code></strong><span>Llama a <code>build_config.py</code>, que lee los 3 ARN, pide los secretos con el rol de la tarea, valida y escribe el archivo <strong>como <code>www-data</code>, con permisos 600</strong>. Después borra el <code>backup/config.yml</code> viejo del EFS y entrega el control a <code>supervisord</code>.</span></div></li>
+    <li><div class="dot">4</div><div class="body"><strong>Falla cerrado</strong><span>Si falta un valor o no hay permiso, el script termina con error y <strong>el contenedor no arranca</strong>. El motivo queda en CloudWatch. Se acabaron los <code>changeme</code> silenciosos.</span></div></li>
+    <li><div class="dot">5</div><div class="body"><strong>El resto no cambia</strong><span><code>initialize.sh</code> y la app leen <code>config.yml</code> como siempre. El cron diario ya no lo copia al EFS.</span></div></li>
+  </ol>
+
+  <h3>Qué ve quien baja la imagen</h3>
+  <div class="vs">
+    <div class="box bad">
+      <h3>Antes</h3>
+      <ul>
+        <li class="no">La imagen desplegada traía el <code>config.yml</code> con todas las credenciales</li>
+        <li class="no"><code>docker save</code> de la base mostraba el repo, con el secreto de <code>docker-config/</code></li>
+        <li class="no">El EFS guardaba el <code>config.yml</code> en texto plano cada día</li>
+        <li class="no">Si faltaba una variable, arrancaba con <code>changeme</code></li>
+      </ul>
+    </div>
+    <div class="box good">
+      <h3>Ahora</h3>
+      <ul>
+        <li class="yes"><code>docker inspect</code>, <code>docker history</code> y las capas no muestran ningún secreto</li>
+        <li class="yes">Sin <code>.env</code> ni <code>docker-config/</code> en ninguna capa</li>
+        <li class="yes">Solo hay ARN, que sin el rol IAM no sirven: sin credenciales falla con <code>NoCredentialsError</code></li>
+        <li class="yes">Falta un valor: el contenedor no arranca y lo dice</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Qué cambió, por repositorio</h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Repo</th><th>Archivo</th><th>Cambio</th></tr></thead>
+    <tbody>
+      <tr><td><code>aiForms-app</code></td><td><code>build_config.py</code></td><td>Lee los 3 secretos, ya no exporta al entorno, valida, escribe con permisos 600. Nuevas variables opcionales <code>CONFIG_OUTPUT</code> y <code>CONFIG_OWNER</code>.</td></tr>
+      <tr><td></td><td><code>Docker/aiforms-start.sh</code> (nuevo)</td><td>Genera el <code>config.yml</code> al arrancar y borra el respaldo viejo.</td></tr>
+      <tr><td></td><td><code>Dockerfile</code></td><td><code>boto3</code> en el Python del sistema y <code>CMD</code> nuevo.</td></tr>
+      <tr><td></td><td><code>Docker/cron/docassemble-cron-daily.sh</code></td><td>Ya no copia <code>config.yml</code> al EFS.</td></tr>
+      <tr><td></td><td><code>config.template.yml</code></td><td>Sin valores por defecto en los campos sensibles; <code>CROSS_SITE_DOMAINS</code> entre comillas.</td></tr>
+      <tr><td></td><td><code>.dockerignore</code> · <code>.gitignore</code></td><td>Excluyen <code>.env*</code>, <code>docker-config/</code> y claves.</td></tr>
+      <tr><td></td><td><code>docker-config/config.yml</code></td><td>Eliminado del repo.</td></tr>
+      <tr><td></td><td><code>.env.example</code> · <code>README.md</code> · <code>CHANGELOG.md</code> · <code>version.txt</code></td><td>Documentación y versión <code>1.3.0-dev.1</code>.</td></tr>
+      <tr><td><code>bnd-houndoc-infra</code></td><td><code>AIForms/AIForms/.env</code></td><td>Sin valores sensibles; 3 ARN nuevos.</td></tr>
+      <tr><td></td><td><code>AIForms/AIForms/Dockerfile</code></td><td>Quita la generación del <code>config.yml</code> en build.</td></tr>
+      <tr><td></td><td><code>AIForms/AIForms/version_config.json</code></td><td><code>ecrRepoTag</code>: <code>1.2.0</code> → <code>1.3.0-dev.1</code>.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="q">En infra no cambian <code>buildspec.yml</code>, <code>pipelinesConfig.json</code>, <code>appConfig.json</code> ni el CDK.</p>
+</section>
+
+<section id="porque">
+  <div class="sec-tag">7 · Decisiones</div>
+  <h2>Por qué se decidió así</h2>
+  <div class="grid2">
+    <div class="box"><h3>Secretos separados por concepto</h3><p>Base de datos, Keycloak y aplicación se rotan, auditan y autorizan por separado. Dar permiso sobre uno no abre los demás.</p></div>
+    <div class="box"><h3>Estáticos, sin rotación</h3><p>Decisión del equipo. Además <code>secret_key</code> no puede rotarse sin perder datos cifrados, y <code>admin_password</code> solo se usa al crear el admin.</p></div>
+    <div class="box"><h3>Lectura directa con boto3 y no <code>secretParams</code></h3><p>El CDK ya sabe inyectar secretos con <code>secretParams</code>, pero ECS los entrega como variables de entorno visibles en todos los procesos. Con lectura directa nunca están en el entorno del contenedor. El costo: hay que dar el permiso IAM al rol externo, porque el CDK solo lo crea con <code>secretParams</code>.</p></div>
+    <div class="box"><h3>Nombres <code>bnd-devs-aiforms-&lt;concepto&gt;</code></h3><p>Siguen la convención de los secretos que ya existen en la cuenta (por ejemplo <code>bnd-devs-aicatalog-db-credentials</code>). El nombre es libre porque el <code>.env</code> guarda el ARN.</p></div>
+    <div class="box"><h3>ARN sin sufijo aleatorio</h3><p>Secrets Manager acepta ARN parciales en <code>GetSecretValue</code> (probado). El <code>.env</code> no depende del sufijo y la política IAM usa <code>…:secret:bnd-devs-aiforms-db-??????</code>.</p></div>
+    <div class="box"><h3>Falla cerrado</h3><p>Un contenedor que no arranca por falta de un secreto es mejor que uno que arranca con <code>changeme</code>. Los logs dicen qué falta, sin mostrar valores.</p></div>
+    <div class="box"><h3>Versión <code>1.3.0-dev.1</code></h3><p>Con <code>-dev.N</code> el build no actualiza DynamoDB, S3 ni CloudFront. Se valida en devs y después se promueve a <code>1.3.0</code>.</p></div>
+    <div class="box"><h3>Errores que encontró la revisión</h3><p>Primera versión: <code>config.yml</code> quedaba de <code>root</code> con permisos 600 y docassemble lo lee como <code>www-data</code>; se corrigió con <code>CONFIG_OWNER</code>. Y el respaldo en EFS pisaba el archivo nuevo con el viejo; se corrigió desactivando el respaldo y borrándolo al arrancar.</p></div>
+  </div>
+</section>
+
+<section id="pruebas">
+  <div class="sec-tag">8 · Evidencia</div>
+  <h2>Qué se probó</h2>
+  <p>Con secretos de prueba (valores ficticios) en la cuenta BLEND-POCS y la imagen real construida sobre la base de <code>docassemble-os</code>.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Prueba</th><th>Resultado</th></tr></thead>
+    <tbody>
+      <tr><td>Sin secretos</td><td><span class="tag n">OK</span> termina con código 1, lista las 5 claves faltantes y no crea <code>config.yml</code></td></tr>
+      <tr><td>Con secretos</td><td><span class="tag n">OK</span> YAML válido, los 5 valores coinciden. Una contraseña con <code>:</code> <code>#</code> <code>"</code> <code>'</code> se escribe bien.</td></tr>
+      <tr><td>Falta una clave / ARN inexistente</td><td><span class="tag n">OK</span> el error nombra el concepto, nunca el valor</td></tr>
+      <tr><td>Validación del YAML</td><td><span class="tag n">OK</span> detectó un error que ya existía: el valor por defecto <code>*</code> de <code>CROSS_SITE_DOMAINS</code> no era YAML válido</td></tr>
+      <tr><td>Construcción real, con <code>.env</code> y <code>docker-config/</code> señuelo en el contexto</td><td><span class="tag n">OK</span> <code>boto3 1.42.17</code> convive con los paquetes apt; los señuelos no aparecen en ninguna capa (se revisó listando archivos, no con <code>grep</code> sobre capas comprimidas)</td></tr>
+      <tr><td><code>docker inspect</code> y <code>docker history</code></td><td><span class="tag n">OK</span> solo los <code>ENV</code> originales, vacíos</td></tr>
+      <tr><td>Dentro de la imagen, con credenciales de BLEND-POCS</td><td><span class="tag n">OK</span> <code>config.yml</code> generado; ningún valor aparece en <code>env</code>, <code>/proc/1/environ</code> ni <code>docker inspect</code></td></tr>
+      <tr><td>Contenedor sin credenciales AWS</td><td><span class="tag n">OK</span> falla con <code>NoCredentialsError</code> y no genera <code>config.yml</code></td></tr>
+      <tr><td>Arranque con <code>aiforms-start.sh</code> (con un <code>supervisord</code> de prueba): dueño <code>www-data</code> y respaldo borrado</td><td><span class="tag n">OK</span> <code>config.yml</code> queda <code>www-data:www-data</code> con permisos 600; <code>www-data</code> lo lee con <code>read_config</code>; el respaldo viejo desaparece; no queda copia en <code>/tmp</code>; ningún secreto en <code>env</code> ni <code>/proc/1/environ</code>; sin <code>/tmp/.env</code> arranca directo, como la imagen original</td></tr>
+      <tr><td>Despliegue en ECS devs, login con Keycloak y entrada del admin</td><td><span class="tag x">pendiente</span> lo valida quien haga el despliegue</td></tr>
+      <tr><td>Política IAM de mínimo privilegio sobre el rol real</td><td><span class="tag x">pendiente</span> no se creó ni probó</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="notas">
+  <div class="sec-tag">9 · Para desplegar</div>
+  <h2>Qué falta y en qué orden</h2>
+  <p>Cada push al repo de infra <strong>despliega</strong> en devs, así que se hace al final y con los tres archivos juntos. Los commits ya existen en ramas locales; no se hizo ningún push.</p>
+  <ul class="steps">
+    <li><span><strong>Crear los 3 secretos en la cuenta devs</strong> (<code>bnd-devs-aiforms-db</code>, <code>-keycloak</code>, <code>-app</code>) con los <strong>mismos valores</strong> que hoy están en el <code>.env</code>. <code>secret_key</code> tiene que ser idéntica, porque cifra los datos existentes. Sin rotación, con tags.</span></li>
+    <li><span><strong>Dar permiso al rol</strong> <code>bnd-devs-aiforms-task-role</code>: <code>secretsmanager:GetSecretValue</code> solo sobre <code>…:secret:bnd-devs-aiforms-db-??????</code>, <code>-keycloak-??????</code> y <code>-app-??????</code>. Hoy el rol solo tiene S3 del componente y EFS. Sin este permiso el contenedor no arranca, a propósito.</span></li>
+    <li><span><strong>Publicar la imagen <code>1.3.0-dev.1</code></strong> en <code>base-aiforms-ecr</code>: integrar la rama <code>feature/secrets-manager</code> de <code>aiForms-app</code> y dejar correr su CodeBuild.</span></li>
+    <li><span><strong>Hacer push de la rama de infra</strong> (<code>feature/aiforms-secrets-manager</code> sobre <code>develop</code>) solo cuando esa imagen exista. Mientras tanto la tarea actual (imagen <code>1.2.0</code>) sigue funcionando.</span></li>
+    <li><span><strong>Validar en ECS devs</strong>: tarea saludable, en CloudWatch la línea <code>db: 2 claves cargadas desde Secrets Manager</code>, login con Keycloak y acceso del admin.</span></li>
+  </ul>
+
+  <h3>Notas y límites</h3>
+  <div class="grid2">
+    <div class="box"><h3><code>config.yml</code> existe en ejecución</h3><p>Docassemble necesita el archivo con los valores dentro del contenedor que ya corre (<code>www-data</code>, permisos 600). No forma parte de ninguna imagen. Quien pueda ejecutar comandos en la tarea (<code>ECS Exec</code>) podría leerlo: se controla desde IAM.</p></div>
+    <div class="box"><h3>El EFS de devs ya tiene un <code>config.yml</code> viejo</h3><p>Los respaldos anteriores guardaron las credenciales en texto plano. El arranque nuevo lo borra, pero conviene revisar el contenido del EFS y las instantáneas de AWS Backup.</p></div>
+    <div class="box"><h3>Los valores anteriores siguen en el historial de git</h3><p>No es un problema versionar el <code>.env</code>, pero los commits previos conservan la contraseña de la base, el secreto de Keycloak y la contraseña del admin. Conviene rotar <code>DB_PASSWORD</code> y <code>KEYCLOAK_CLIENT_SECRET</code> (y actualizar el secreto). <code>SECRET_KEY</code> no se puede rotar sin perder datos cifrados.</p></div>
+    <div class="box"><h3>Cómo volver atrás</h3><p>Volver al commit anterior de infra, con <code>ecrRepoTag</code> <code>1.2.0</code>. No se borran los secretos hasta validar.</p></div>
+    <div class="box"><h3>Variables internas de docassemble</h3><p><code>read_config.py</code> exporta <code>DBPASSWORD</code> y <code>DBUSER</code> dentro del proceso de arranque y la app las borra al terminar. Es comportamiento original, solo en ejecución.</p></div>
+    <div class="box"><h3>S3 desactivado</h3><p>Si algún día se activa <code>S3ENABLE</code>, <code>initialize.sh</code> sube el <code>config.yml</code> a S3 con los valores dentro. Hay que revisarlo antes de activarlo.</p></div>
+  </div>
+</section>
+
+<footer>
+  Basado en <code>ai-scm/aiForms-app</code> (rama <code>feature/secrets-manager</code>, commit local, versión 1.3.0-dev.1) y <code>bnd-houndoc-infra</code> (rama <code>feature/aiforms-secrets-manager</code> sobre <code>develop</code>). Los secretos mostrados aquí son nombres y formatos, nunca valores reales.
+</footer>
+</div>

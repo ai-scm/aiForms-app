@@ -73,3 +73,5 @@ docker-config/
 /config.yml
 *.pem
 *.key
+# Documentación del proyecto: no forma parte de la imagen
+docs

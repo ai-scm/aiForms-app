@@ -2,6 +2,8 @@
 
 AIForms es el fork de [docassemble](https://docassemble.org) que usa Houndoc para formularios y documentos guiados, con inicio de sesión mediante Keycloak.
 
+La documentación del cambio a secretos en AWS Secrets Manager (qué se hizo, por qué, pruebas y pendientes) está en [`docs/`](docs/README.md).
+
 ## Configuración y secretos
 
 La configuración de la aplicación (`config.yml`) **se genera al arrancar el contenedor** y **la imagen Docker no contiene ningún secreto**. Los valores sensibles viven en AWS Secrets Manager y se leen en tiempo de ejecución con el rol IAM de la tarea.
