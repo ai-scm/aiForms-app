@@ -7,7 +7,7 @@ Script: [`pruebas/test_config_overrides.py`](pruebas/test_config_overrides.py) (
 | Grupo | Qué comprueba |
 |---|---|
 | Equivalencia | Sin el archivo parcial, la salida es **idéntica byte a byte** a la de 1.3.0. Archivo vacío o solo con comentarios: igual. |
-| Claves gestionadas | Las 25 propiedades deducidas de la plantilla coinciden con las esperadas. |
+| Claves gestionadas | Las 26 propiedades deducidas de la plantilla coinciden con las esperadas. |
 | Archivo parcial válido | Se aplican las propiedades nuevas, se reemplazan las existentes, la fusión de grupos conserva el resto, las variables y los secretos quedan intactos, permisos 600, el log lista nombres y no valores. |
 | Errores | Rechaza `db.password`, `secretkey`, `oauth.keycloak.secret`, `url root`, `cross site domains`, un padre reemplazado (`db: null`, `oauth: x`) y un `config.yml` completo heredado. Rechaza YAML inválido y raíz que no es un objeto. En todos: código 1, no se escribe `config.yml`, el mensaje no muestra valores. |
 | Casos límite | Listas que reemplazan, `null`, caracteres especiales (`:` `#` comillas), Unicode, bloques literales, `CONFIG_OVERRIDES` con ruta propia. |
