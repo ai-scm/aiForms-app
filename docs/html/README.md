@@ -3,6 +3,7 @@
 | Archivo | Qué es |
 |---|---|
 | [`aiforms-mapa.html`](aiforms-mapa.html) | Explicación visual, en lenguaje sencillo, de cómo funciona AIForms, sus variables de entorno, las capas de configuración, los problemas encontrados y el sistema nuevo con los secretos. Es el mismo artifact publicado: `https://claude.ai/artifact/6fGSypRcCw1632ZiHrtNBs`. |
+| [`informe-redis-compartido.html`](informe-redis-compartido.html) | Informe del 16 de diciembre de 2026 sobre la versión 1.3.2: por qué las 3 réplicas no compartían estado (un Redis por tarea), qué se cambió para usar el ElastiCache, la arquitectura antes y después, las 6 pruebas funcionales con sus resultados y lo que queda pendiente. No está publicado como artifact. |
 
 Se abre directamente en el navegador. Es una sola página con estilos y diagramas incluidos, sin recursos externos salvo las fuentes de Google Fonts, y funciona en tema claro y oscuro.
 
