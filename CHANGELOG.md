@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.3.2] - 2026-12-16
+### Added
+- **Shared Redis for several replicas:** A new `REDIS_URL` variable points the application to a shared Redis server, such as Amazon ElastiCache, instead of the Redis that each container starts on its own. With it, sessions, interview data and background task results are shared, so a user keeps their session whichever replica answers. Without the variable nothing changes. Use the `rediss://` form (with two `s`) when the server requires an encrypted connection.
+
 ## [1.3.1] - 2026-11-27
 ### Added
 - **Your own settings in a `config.yml` file:** Each deployment can now keep its own settings in a `config.yml` file in its infrastructure repository, for example how people sign in, how long a session lasts, the time zone, or the short links of its forms. The file only needs the settings that are not already controlled by variables, so nothing has to be repeated.

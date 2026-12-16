@@ -2,6 +2,8 @@
 
 AIForms es el fork de [docassemble](https://docassemble.org) que usa Houndoc para formularios y documentos guiados, con inicio de sesión mediante Keycloak.
 
+La documentación del cambio a secretos en AWS Secrets Manager (qué se hizo, por qué, pruebas y pendientes) está en [`docs/`](docs/README.md).
+
 ## Configuración y secretos
 
 La configuración de la aplicación (`config.yml`) **se genera al arrancar el contenedor** y **la imagen Docker no contiene ningún secreto**. Los valores sensibles viven en AWS Secrets Manager y se leen en tiempo de ejecución con el rol IAM de la tarea.
@@ -47,6 +49,7 @@ Ver `.env.example`. El `.env` **no debe contener credenciales**.
 | `KEYCLOAK_CLIENT_ID` | no (`docassemble`) | Identificador del cliente en Keycloak |
 | `KEYCLOAK_DOMAIN` | no (`auth.example.com`) | Dominio del servidor Keycloak |
 | `KEYCLOAK_REALM` | no (`master`) | Realm de Keycloak |
+| `REDIS_URL` | no (Redis local) | Redis compartido, por ejemplo ElastiCache: `rediss://<endpoint>:6379/0?ssl_cert_reqs=required`. Necesario para más de una réplica |
 
 \* Cada ARN puede omitirse solo durante una migración: en ese caso los valores de ese secreto deben venir del `.env`. Los cinco valores sensibles siguen siendo obligatorios.
 
