@@ -3,6 +3,7 @@
 | Archivo | Qué es |
 |---|---|
 | [`test_config_overrides.py`](test_config_overrides.py) | 33 casos del `config.yml` parcial (1.3.1). Sin AWS. |
+| [`test_cronlock.py`](test_cronlock.py) | 18 casos del candado del cron (1.3.3). Cliente simulado y, si hay Docker y el módulo `redis`, Redis real. |
 | [`test.env`](test.env) | Valores **ficticios** que usan las pruebas. |
 
 ## Cómo ejecutarlas

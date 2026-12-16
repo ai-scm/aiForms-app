@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.3.3] - 2026-12-16
+### Fixed
+- **Scheduled jobs run once, not once per replica:** When several replicas share the same Redis (`REDIS_URL`), the hourly, daily, weekly and monthly scheduled jobs of the interviews, the cleanup of old interviews and inactive users, the session cleanup and the daily backups were all run by every replica at the same time. Now only one replica runs each of them per period. Without a shared Redis nothing changes.
+
 ## [1.3.2] - 2026-12-16
 ### Added
 - **Shared Redis for several replicas:** A new `REDIS_URL` variable points the application to a shared Redis server, such as Amazon ElastiCache, instead of the Redis that each container starts on its own. With it, sessions, interview data and background task results are shared, so a user keeps their session whichever replica answers. Without the variable nothing changes. Use the `rediss://` form (with two `s`) when the server requires an encrypted connection.
