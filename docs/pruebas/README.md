@@ -2,7 +2,7 @@
 
 | Archivo | Qué es |
 |---|---|
-| [`test_config_overrides.py`](test_config_overrides.py) | 29 casos del `config.yml` parcial (1.3.1). Sin AWS. |
+| [`test_config_overrides.py`](test_config_overrides.py) | 33 casos del `config.yml` parcial (1.3.1). Sin AWS. |
 | [`test.env`](test.env) | Valores **ficticios** que usan las pruebas. |
 
 ## Cómo ejecutarlas
@@ -18,7 +18,7 @@ Termina con código 0 si todos pasan, y con 1 si alguno falla. Trabaja en un dir
 
 ## Qué comprueban
 
-Ver [04-pruebas.md](../04-pruebas.md#41-build_configpy-sin-aws): equivalencia byte a byte con 1.3.0 cuando no hay archivo parcial, las 25 propiedades gestionadas, aplicación del archivo parcial, errores (propiedades prohibidas, YAML inválido, raíz que no es un objeto) y casos límite.
+Ver [04-pruebas.md](../04-pruebas.md#41-build_configpy-sin-aws): equivalencia byte a byte con 1.3.0 cuando no hay archivo parcial, las 26 propiedades gestionadas (la 26.ª, `redis`, llegó en 1.3.2), aplicación del archivo parcial, errores (propiedades prohibidas, YAML inválido, raíz que no es un objeto) y casos límite.
 
 ## Lo que este script **no** cubre
 

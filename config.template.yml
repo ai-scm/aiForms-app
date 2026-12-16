@@ -106,7 +106,7 @@ oauth:
     secret: hfieegGgrht5re3hfhsRGStYUbDDAgerergrggSDGHtrErE7rf
 os locale: en_US.UTF-8 UTF-8
 rabbitmq: null
-redis: null
+redis: {{REDIS_URL|null}}
 restrict input variables: true
 root: /
 root owned: false

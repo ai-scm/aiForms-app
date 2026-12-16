@@ -83,13 +83,13 @@ for name, txt in (("archivo vacío", ""), ("solo comentarios", "# nada por ahora
 
 # 2. Claves gestionadas deducidas de la plantilla
 managed = {"/".join(p) for p in bc.managed_keys((CUR / "config.template.yml").read_text(encoding="utf-8"))}
-expected = {"cross site domains", "db/host", "db/name", "db/password", "db/port", "db/user",
+expected = {"cross site domains", "redis", "db/host", "db/name", "db/password", "db/port", "db/user",
             "default admin account/email", "default admin account/password", "secretkey", "url root"}
 expected |= {"oauth/keycloak/" + k for k in (
     "authorization url", "authorization_url", "client id", "client secret", "client_id",
     "client_secret", "domain", "id", "key", "realm", "secret", "token url", "token_url",
     "userinfo url", "userinfo_url")}
-check(f"claves gestionadas = las 25 esperadas ({len(managed)})", managed == expected, str(sorted(managed ^ expected)))
+check(f"claves gestionadas = las 26 esperadas ({len(managed)})", managed == expected, str(sorted(managed ^ expected)))
 
 # 3. Archivo parcial válido
 parcial = """dispatch:
@@ -165,6 +165,23 @@ check("CONFIG_OVERRIDES apunta a otra ruta (ignora el archivo por defecto)", r.r
 r, out = run(CUR, OUT, None, {"CONFIG_OVERRIDES": str(CUR / "otro.yml")})
 c = yaml.safe_load(out) if out else {}
 check("CONFIG_OVERRIDES con ruta propia se aplica", r.returncode == 0 and c.get("nueva clave") == 1)
+
+# 6. REDIS_URL (1.3.2): Redis compartido
+REDIS_URL = "rediss://master.ejemplo.cache.amazonaws.com:6379/0?ssl_cert_reqs=required"
+env_file = CUR / ".env"
+env_original = env_file.read_text(encoding="utf-8")
+env_file.write_text(env_original + f"\nREDIS_URL={REDIS_URL}\n", encoding="utf-8")
+r, out = run(CUR, OUT)
+c = yaml.safe_load(out) if out else {}
+check("REDIS_URL: se escribe en redis (con ? = : sin comillas)", r.returncode == 0 and c.get("redis") == REDIS_URL, str(c.get("redis")))
+check("REDIS_URL: el resto del archivo no cambia",
+      r.returncode == 0 and out.replace(REDIS_URL, "null") == base)
+r, out = run(CUR, OUT, "redis: redis://otro:6379\n")
+check("REDIS_URL: redis en config.yml parcial se rechaza", r.returncode != 0 and "redis" in (r.stdout + r.stderr))
+env_file.write_text(env_original, encoding="utf-8")
+r, out = run(CUR, OUT)
+c = yaml.safe_load(out) if out else {}
+check("sin REDIS_URL: redis queda null", r.returncode == 0 and c.get("redis") is None and out == base)
 
 shutil.rmtree(WORK, ignore_errors=True)
 print(f"\n{ok} OK, {fail} FALLOS")
