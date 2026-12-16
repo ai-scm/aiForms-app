@@ -13,6 +13,18 @@ export LOGDIRECTORY="${LOGDIRECTORY:-${DA_ROOT}/log}"
 set -- $LOCALE
 export LANG=$1
 
+# AIForms: con Redis compartido entre réplicas, los respaldos al volumen compartido los
+# hace una sola réplica por día (candado en Redis), y no se copia el dump.rdb local,
+# que ya no contiene los datos.
+DA_CRON_LEADER=false
+if su -c "source \"${DA_ACTIVATE}\" && python -m docassemble.webapp.cronlock \"${DA_CONFIG_FILE}\" daily-backup 72000" www-data; then
+    DA_CRON_LEADER=true
+fi
+DA_REDIS_EXTERNAL=false
+if su -c "source \"${DA_ACTIVATE}\" && python -m docassemble.webapp.cronlock \"${DA_CONFIG_FILE}\" --external" www-data; then
+    DA_REDIS_EXTERNAL=true
+fi
+
 # Renew Let's Encrypt certificate; back up the certificates; copy certificates to exim
 if [[ $CONTAINERROLE =~ .*:(all):.* ]] && [ "${USEHTTPS:-false}" == "true" ] && [ "${USELETSENCRYPT:-false}" == "true" ] && [ -f /etc/letsencrypt/da_using_lets_encrypt ]; then
     export USE_PYTHON_3=1
@@ -71,7 +83,7 @@ elif [ "${AZUREENABLE:-false}" == "true" ]; then
 	    az storage blob upload --no-progress --overwrite true --only-show-errors --output none --container-name "${AZURECONTAINER}" -f "${LOGDIRECTORY}/${the_file}" -n "log/${the_file}"
 	done
     fi
-elif [ "${DAREADONLYFILESYSTEM:-false}" == "false" ]; then
+elif [ "${DAREADONLYFILESYSTEM:-false}" == "false" ] && [ "${DA_CRON_LEADER}" == "true" ]; then
     if [[ $CONTAINERROLE =~ .*:(all|web|celery|log|cron):.* ]]; then
 	rsync -auq --delete "${LOGDIRECTORY}" "${DA_ROOT}/backup/"
     fi
@@ -133,7 +145,7 @@ if [[ $CONTAINERROLE =~ .*:(all|sql):.* ]]; then
 fi
 
 # If this container is running a Redis server, back up Redis
-if [[ $CONTAINERROLE =~ .*:(all|redis):.* ]] && [ -f /var/lib/redis/dump.rdb ]; then
+if [[ $CONTAINERROLE =~ .*:(all|redis):.* ]] && [ "${DA_REDIS_EXTERNAL}" != "true" ] && [ -f /var/lib/redis/dump.rdb ]; then
     if [ "${S3ENABLE:-false}" == "true" ]; then
 	s4cmd -f put "/var/lib/redis/dump.rdb" "s3://${S3BUCKET}/redis.rdb"
     elif [ "${AZUREENABLE:-false}" == "true" ]; then
@@ -144,7 +156,7 @@ if [[ $CONTAINERROLE =~ .*:(all|redis):.* ]] && [ -f /var/lib/redis/dump.rdb ]; 
 fi
 
 # Create a rolling backup directory for today
-if [ "${DAREADONLYFILESYSTEM:-false}" == "false" ] && [ "${DABACKUPDAYS}" != "0" ]; then
+if [ "${DAREADONLYFILESYSTEM:-false}" == "false" ] && [ "${DABACKUPDAYS}" != "0" ] && [ "${DA_CRON_LEADER}" == "true" ]; then
     MONTHDAY=$(date +%m-%d)
     BACKUPDIR="${DA_ROOT}/backup/$MONTHDAY"
     rm -rf $BACKUPDIR
@@ -170,7 +182,7 @@ if [ "${DAREADONLYFILESYSTEM:-false}" == "false" ] && [ "${DABACKUPDAYS}" != "0"
     fi
 
     # If this container is a redis server, copy the Redis database to the rolling backup
-    if [[ $CONTAINERROLE =~ .*:(all|redis):.* ]]; then
+    if [[ $CONTAINERROLE =~ .*:(all|redis):.* ]] && [ "${DA_REDIS_EXTERNAL}" != "true" ]; then
 	if [ -f /var/lib/redis/dump.rdb ]; then
 	    cp /var/lib/redis/dump.rdb "${BACKUPDIR}/redis.rdb"
 	fi

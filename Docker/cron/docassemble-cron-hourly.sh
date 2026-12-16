@@ -33,7 +33,10 @@ fi
 
 if [[ $CONTAINERROLE =~ .*:(all|cron):.* ]]; then
     "${DA_ROOT}/webapp/run-cron.sh" cron_hourly
-    su -c "source \"${DA_ACTIVATE}\" && python -m docassemble.webapp.cleanup_sessions \"${DA_CONFIG_FILE}\"" www-data
+    # AIForms: con Redis compartido, solo una réplica barre las sesiones cada hora.
+    if su -c "source \"${DA_ACTIVATE}\" && python -m docassemble.webapp.cronlock \"${DA_CONFIG_FILE}\" hourly-sessions 3000" www-data; then
+        su -c "source \"${DA_ACTIVATE}\" && python -m docassemble.webapp.cleanup_sessions \"${DA_CONFIG_FILE}\"" www-data
+    fi
 fi
 
 if [[ $CONTAINERROLE =~ .*:(all|web):.* ]]; then

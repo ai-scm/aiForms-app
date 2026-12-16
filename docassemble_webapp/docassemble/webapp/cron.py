@@ -22,6 +22,7 @@ from docassemble.webapp.server import UserModel, UserDict, UserDictKeys, Role, u
 from docassemble.webapp.users.models import UserRoles
 from docassemble.webapp.daredis import r, r_user
 import docassemble.webapp.backend
+import docassemble.webapp.cronlock
 import docassemble.base.interview_cache
 import docassemble.base.parse
 import docassemble.base.util
@@ -292,6 +293,15 @@ def run_cron(the_cron_type):
                     time.sleep(0.4)
 
 if __name__ == "__main__":
+    # AIForms: con Redis compartido, el trabajo corre en una sola réplica por periodo.
+    try:
+        _leader = docassemble.webapp.cronlock.acquire(cron_type, docassemble.webapp.cronlock.ttl_for(cron_type))
+    except Exception as _err:  # pylint: disable=broad-except
+        logmessage("cron: no se pudo tomar el candado de " + cron_type + " (" + str(_err) + "); se omite.")
+        sys.exit(0)
+    if not _leader:
+        logmessage("cron: " + cron_type + " ya lo ejecuta otra réplica; se omite.")
+        sys.exit(0)
     with app.app_context():
         if cron_type == 'cron_daily':
             clear_old_interviews()
