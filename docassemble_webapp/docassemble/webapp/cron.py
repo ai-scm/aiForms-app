@@ -18,11 +18,23 @@ if __name__ == "__main__":
             continue
         remaining_arguments.append(arguments.pop(0))
     docassemble.base.config.load(arguments=remaining_arguments, in_cron=True)
+    # AIForms: con Redis compartido, el trabajo corre en una sola réplica por periodo.
+    # El candado se toma ANTES de importar la aplicación (server, modelos, etc.): las réplicas
+    # que pierden salen enseguida, sin cargar cientos de MB de memoria.
+    import docassemble.base.logger
+    import docassemble.webapp.cronlock
+    try:
+        _leader = docassemble.webapp.cronlock.acquire(cron_type, docassemble.webapp.cronlock.ttl_for(cron_type))
+    except Exception as _err:  # pylint: disable=broad-except
+        docassemble.base.logger.logmessage("cron: no se pudo tomar el candado de " + cron_type + " (" + str(_err) + "); se omite.")
+        sys.exit(0)
+    if not _leader:
+        docassemble.base.logger.logmessage("cron: " + cron_type + " ya lo ejecuta otra réplica; se omite.")
+        sys.exit(0)
 from docassemble.webapp.server import UserModel, UserDict, UserDictKeys, Role, unpack_dictionary, db, set_request_active, save_user_dict, reset_user_dict, obtain_lock_patiently, release_lock, app, login_user, error_notification, user_interviews
 from docassemble.webapp.users.models import UserRoles
 from docassemble.webapp.daredis import r, r_user
 import docassemble.webapp.backend
-import docassemble.webapp.cronlock
 import docassemble.base.interview_cache
 import docassemble.base.parse
 import docassemble.base.util
@@ -293,15 +305,6 @@ def run_cron(the_cron_type):
                     time.sleep(0.4)
 
 if __name__ == "__main__":
-    # AIForms: con Redis compartido, el trabajo corre en una sola réplica por periodo.
-    try:
-        _leader = docassemble.webapp.cronlock.acquire(cron_type, docassemble.webapp.cronlock.ttl_for(cron_type))
-    except Exception as _err:  # pylint: disable=broad-except
-        logmessage("cron: no se pudo tomar el candado de " + cron_type + " (" + str(_err) + "); se omite.")
-        sys.exit(0)
-    if not _leader:
-        logmessage("cron: " + cron_type + " ya lo ejecuta otra réplica; se omite.")
-        sys.exit(0)
     with app.app_context():
         if cron_type == 'cron_daily':
             clear_old_interviews()

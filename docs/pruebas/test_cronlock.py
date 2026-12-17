@@ -91,6 +91,13 @@ check("tipo propio usa el TTL por defecto", cronlock.ttl_for("cron_pruebalock") 
 check("Redis separados por contenedor: todos obtienen (comportamiento actual)",
       all(cronlock.acquire("cron_daily", 72000, FakeRedis()) for _ in range(3)))
 
+# El candado debe tomarse antes de importar la aplicación, para que quien pierde no cargue memoria
+cron_src = (ROOT / "docassemble_webapp/docassemble/webapp/cron.py").read_text(encoding="utf-8")
+i_lock = cron_src.find("cronlock.acquire(")
+i_server = cron_src.find("from docassemble.webapp.server import")
+check("cron.py toma el candado antes de importar server", 0 < i_lock < i_server, (i_lock, i_server))
+check("cron.py toma el candado una sola vez", cron_src.count("cronlock.acquire(") == 1)
+
 # --- Parte 2: Redis real ---
 try:
     import redis  # noqa: E402
