@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.3.4] - 2026-12-17
+### Changed
+- **Lighter scheduled jobs on replicas that do not run them:** The replicas that lose the "run once" lock of the scheduled jobs now exit right away instead of loading the whole application first. This avoids spending memory (and risking an unresponsive replica) when several jobs are started at the same time.
+
 ## [1.3.3] - 2026-12-16
 ### Fixed
 - **Scheduled jobs run once, not once per replica:** When several replicas share the same Redis (`REDIS_URL`), the hourly, daily, weekly and monthly scheduled jobs of the interviews, the cleanup of old interviews and inactive users, the session cleanup and the daily backups were all run by every replica at the same time. Now only one replica runs each of them per period. Without a shared Redis nothing changes.
