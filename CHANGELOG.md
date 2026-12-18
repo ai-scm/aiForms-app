@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.4.0] - 2026-12-18
+### Added
+- **Update guide:** A step-by-step guide explains how to update from 1.3.1: what to prepare, which changes to make in the infrastructure repository, which settings of the load balancer to check by hand, and how to verify that it works.
+
+### Changed
+- **One version for the shared Redis and the single scheduled jobs:** This version brings together 1.3.2 (shared Redis), 1.3.3 (scheduled jobs run on a single replica) and 1.3.4 (lighter replicas that do not run them). The application itself is the same as in 1.3.4, so there is nothing new to configure if you already run it.
+
+## [1.3.4] - 2026-12-17
+### Changed
+- **Lighter scheduled jobs on replicas that do not run them:** The replicas that lose the "run once" lock of the scheduled jobs now exit right away instead of loading the whole application first. This avoids spending memory (and risking an unresponsive replica) when several jobs are started at the same time.
+
+## [1.3.3] - 2026-12-16
+### Fixed
+- **Scheduled jobs run once, not once per replica:** When several replicas share the same Redis (`REDIS_URL`), the hourly, daily, weekly and monthly scheduled jobs of the interviews, the cleanup of old interviews and inactive users, the session cleanup and the daily backups were all run by every replica at the same time. Now only one replica runs each of them per period. Without a shared Redis nothing changes.
+
 ## [1.3.2] - 2026-12-16
 ### Added
 - **Shared Redis for several replicas:** A new `REDIS_URL` variable points the application to a shared Redis server, such as Amazon ElastiCache, instead of the Redis that each container starts on its own. With it, sessions, interview data and background task results are shared, so a user keeps their session whichever replica answers. Without the variable nothing changes. Use the `rediss://` form (with two `s`) when the server requires an encrypted connection.

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIForms 1.3.2: Redis compartido y escalado horizontal</title>
+<style>
+:root {
+  --bg:#f6f8fa; --surface:#ffffff; --surface-2:#eef2f6; --fg:#16202b; --muted:#546273; --line:#d6dde5;
+  --accent:#0b6e8a; --accent-soft:#dcf0f6; --bad:#b3261e; --bad-soft:#fbe6e4; --good:#1b7a43; --good-soft:#def3e6;
+  --warn:#8a5a00; --warn-soft:#fbefd0;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#0e1620; --surface:#15202c; --surface-2:#1b2836; --fg:#e5ecf3; --muted:#93a3b4; --line:#2a3a4a;
+    --accent:#5cc3df; --accent-soft:#123644; --bad:#ff8a80; --bad-soft:#3a1d1c; --good:#6fd29a; --good-soft:#15321f;
+    --warn:#f2c35b; --warn-soft:#3a2d10; color-scheme:dark; }
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 var(--font); padding:0 16px 4rem; }
+.wrap { max-width:900px; margin:0 auto; }
+h1,h2,h3 { line-height:1.2; margin:0; text-wrap:balance; }
+h1 { font-size:clamp(1.9rem,5.5vw,2.8rem); letter-spacing:-.02em; }
+h2 { font-size:1.55rem; margin-top:3.2rem; padding-top:1rem; border-top:1px solid var(--line); }
+h3 { font-size:1.05rem; margin-top:1.6rem; }
+p { margin:.7rem 0 0; max-width:70ch; }
+ul,ol { margin:.6rem 0 0; padding-left:1.3rem; max-width:72ch; } li { margin:.3rem 0; }
+code { font-family:var(--mono); font-size:.86em; background:var(--surface-2); padding:.1em .4em; border-radius:4px; overflow-wrap:anywhere; }
+a { color:var(--accent); }
+header { padding:3rem 0 1.5rem; }
+.kicker { font:500 .78rem var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+.lead { font-size:1.12rem; color:var(--muted); margin-top:1rem; }
+nav { display:flex; gap:.4rem; overflow-x:auto; padding:.6rem 0; position:sticky; top:0; background:var(--bg); z-index:5; border-bottom:1px solid var(--line); }
+nav a { white-space:nowrap; text-decoration:none; font-size:.85rem; padding:.3rem .7rem; border:1px solid var(--line); border-radius:999px; color:var(--muted); }
+nav a:hover { color:var(--accent); border-color:var(--accent); }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:.8rem; margin-top:1.4rem; }
+.kpi { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:.9rem 1rem; }
+.kpi b { display:block; font-size:1.7rem; line-height:1.1; }
+.kpi span { font-size:.82rem; color:var(--muted); }
+.kpi.good b { color:var(--good); } .kpi.bad b { color:var(--bad); } .kpi.warn b { color:var(--warn); }
+.tablewrap { overflow-x:auto; margin-top:1rem; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+table { border-collapse:collapse; width:100%; font-size:.92rem; }
+th,td { text-align:left; padding:.65rem .8rem; vertical-align:top; border-bottom:1px solid var(--line); }
+th { font-size:.78rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); background:var(--surface-2); }
+tr:last-child td { border-bottom:0; }
+.tag { display:inline-block; font:600 .74rem var(--font); padding:.12rem .5rem; border-radius:999px; white-space:nowrap; }
+.tag.ok { background:var(--good-soft); color:var(--good); } .tag.no { background:var(--bad-soft); color:var(--bad); }
+.tag.mid { background:var(--warn-soft); color:var(--warn); }
+.note { margin-top:1.2rem; padding:.9rem 1.1rem; border-left:4px solid var(--accent); background:var(--accent-soft); border-radius:0 8px 8px 0; max-width:74ch; }
+.note.warn { border-color:var(--warn); background:var(--warn-soft); }
+.note.bad { border-color:var(--bad); background:var(--bad-soft); }
+.cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:1rem; margin-top:1.2rem; }
+figure { margin:0; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:.8rem; }
+figcaption { font-size:.85rem; color:var(--muted); margin-top:.5rem; }
+svg { width:100%; height:auto; display:block; }
+svg text { font:12px var(--font); fill:var(--fg); }
+svg .m { fill:var(--muted); font-size:10.5px; }
+svg .box { fill:var(--surface-2); stroke:var(--line); }
+svg .task { fill:var(--surface); stroke:var(--accent); stroke-width:1.5; }
+svg .bad { fill:var(--bad-soft); stroke:var(--bad); }
+svg .good { fill:var(--good-soft); stroke:var(--good); }
+svg .dead { fill:var(--surface-2); stroke:var(--muted); stroke-dasharray:3 3; }
+svg .ln { stroke:var(--muted); stroke-width:1.3; fill:none; }
+svg .lnb { stroke:var(--bad); stroke-width:1.5; fill:none; stroke-dasharray:4 3; }
+svg .lng { stroke:var(--good); stroke-width:2; fill:none; }
+footer { margin-top:3.5rem; color:var(--muted); font-size:.85rem; border-top:1px solid var(--line); padding-top:1rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">AIForms 1.3.2 · ambiente devs de bnd · 16 de diciembre de 2026</div>
+  <h1>Redis compartido: de tres instancias independientes a un solo estado</h1>
+  <p class="lead">AIForms corría con 3 réplicas, pero cada una guardaba sus sesiones en su propio Redis. Se apuntó la aplicación al ElastiCache que ya existía, y se comprobó con pruebas funcionales que la sesión, las API keys, las tareas en segundo plano y los documentos funcionan igual desde cualquier réplica.</p>
+  <div class="kpis">
+    <div class="kpi good"><b>6 de 6</b><span>pruebas funcionales que pasaron</span></div>
+    <div class="kpi good"><b>3 de 3</b><span>tareas originales reemplazadas sin perder la sesión</span></div>
+    <div class="kpi warn"><b>2</b><span>problemas que siguen abiertos (cron y nodo único)</span></div>
+    <div class="kpi"><b>0 → 24</b><span>claves en el ElastiCache (antes sin uso)</span></div>
+  </div>
+</header>
+
+<nav>
+  <a href="#problemas">Problemas</a><a href="#solucion">Qué se hizo</a><a href="#arquitectura">Arquitectura</a>
+  <a href="#pruebas">Pruebas</a><a href="#pendiente">Pendiente</a><a href="#estado">Estado final</a>
+</nav>
+
+<h2 id="problemas">1. Qué problemas había</h2>
+<p>Se descubrieron al revisar el repositorio, el repositorio de infraestructura, la documentación de docassemble y el servicio real en AWS.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>#</th><th>Problema</th><th>Evidencia</th><th>Consecuencia</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><b>Un Redis por tarea.</b> Cada contenedor corría con <code>CONTAINERROLE=all</code> y levantaba su propio Redis, RabbitMQ, celery y cron.</td><td>Los logs de arranque de las 3 tareas muestran <code>redis</code>, <code>rabbitmq</code>, <code>celery</code> y <code>cron</code> iniciados localmente.</td><td>Sesiones, estado de interviews y resultados de celery quedaban dentro de una sola réplica.</td></tr>
+<tr><td>2</td><td><b>Tres Redis escribían el mismo archivo.</b> <code>/var/lib/redis</code> era un access point de EFS montado en las 3 tareas.</td><td>Task definition <code>:599</code>: tres volúmenes EFS, uno en <code>/var/lib/redis</code>.</td><td>Los respaldos <code>dump.rdb</code> podían pisarse, y una tarea nueva podía restaurar el estado de otra.</td></tr>
+<tr><td>3</td><td><b>La stickiness del ALB ocultaba el problema.</b> El target group enviaba a cada usuario siempre a la misma tarea durante 24 h.</td><td><code>stickiness.enabled=true</code>, <code>lb_cookie</code>, 86400 s.</td><td>Al reemplazar una tarea (despliegue, caída, escalado), todas sus sesiones se perdían.</td></tr>
+<tr><td>4</td><td><b>El ElastiCache existía pero nadie lo usaba.</b> El CDK inyecta <code>CACHE_ENDPOINT</code> y ningún código lo lee.</td><td>Métricas: <code>CurrItems</code> = 0 durante días. La plantilla tenía <code>redis: null</code>.</td><td>Se pagaba un recurso inútil y la solución estaba a un cambio de distancia.</td></tr>
+<tr><td>5</td><td><b>Desfase entre el repositorio y AWS.</b> El repo declara 1 réplica; el servicio tenía 3 con el autoscaling fijado a mano. Además, un mecanismo externo pone el máximo en 0 cada noche a las 19:30.</td><td>Historial de Application Auto Scaling.</td><td>Un despliegue desde el repo devolvía el servicio a 1 tarea (ocurrió).</td></tr>
+<tr><td>6</td><td><b>Datos que viven solo en Redis.</b> Las API keys (<code>da:apikey:*</code>), tokens de integraciones, variables globales de interviews y contadores de login.</td><td>Revisión del código: <code>api_key.py</code> y <code>server.py</code> las leen y escriben solo en Redis.</td><td>Con Redis por réplica, una API key creada en una tarea fallaba en las otras 2 de cada 3 llamadas.</td></tr>
+</tbody></table></div>
+
+<div class="note warn"><b>Cómo se resolvió el hallazgo 6 en la práctica.</b> En esta migración no se copiaron los datos del Redis antiguo al nuevo. En devs no había ninguna API key en el perfil probado, pero no se revisó el <code>dump.rdb</code> del EFS ni los perfiles de otros usuarios, así que no se sabe si otras claves o variables globales se perdieron.</div>
+
+<h2 id="solucion">2. Qué se hizo</h2>
+<h3>Código (<code>aiForms-app</code>, versión 1.3.2)</h3>
+<ul>
+  <li><code>config.template.yml</code>: <code>redis</code> ahora sale de la variable <code>REDIS_URL</code> (por defecto <code>null</code>, así que quien no la define no cambia nada).</li>
+  <li>La salida del <code>config.yml</code> sin la variable es idéntica byte a byte a la de 1.3.0, y la propiedad <code>redis</code> pasa a ser una de las 26 gestionadas (no se puede sobrescribir desde un <code>config.yml</code> parcial).</li>
+  <li>README, CHANGELOG y 4 casos nuevos en el script de pruebas (33 casos en total, todos OK).</li>
+</ul>
+<h3>Infraestructura (<code>bnd-houndoc-infra</code>, rama <code>develop</code>)</h3>
+<ul>
+  <li><code>.env</code>: <code>REDIS_URL=rediss://…:6379/0?ssl_cert_reqs=required</code> (TLS obligatorio en el ElastiCache, sin auth token; el parámetro <code>ssl_cert_reqs</code> es lo que celery exige para <code>rediss://</code>).</li>
+  <li><code>version_config.json</code>: imagen base 1.3.2.</li>
+  <li><code>pipelinesConfig.json</code>: se quitó el volumen EFS de <code>/var/lib/redis</code>, para que ningún Redis local siga escribiendo en el archivo compartido.</li>
+</ul>
+<h3>Incidentes durante el despliegue</h3>
+<ul>
+  <li><b>El pipeline falló con <code>manifest unknown</code></b>: la imagen 1.3.2 solo estaba en <code>base-aiforms-dev-ecr</code> (la publica <code>develop</code>), y <code>version_config.json</code> apuntaba a <code>base-aiforms-ecr</code>. Se corrigió apuntando al repositorio de desarrollo (mismo caso que 1.3.0).</li>
+  <li><b>El despliegue bajó el servicio a 1 tarea</b> (por <code>initialTasks: 1</code> del repo). Se subió a 3 manualmente para poder probar.</li>
+</ul>
+
+<h2 id="arquitectura">3. Cómo quedó la arquitectura</h2>
+<div class="cols">
+<figure>
+<svg viewBox="0 0 420 330" role="img" aria-label="Antes: tres tareas, cada una con su Redis, y un archivo dump.rdb compartido en EFS">
+  <rect class="box" x="10" y="8" width="400" height="30" rx="6"/><text x="210" y="28" text-anchor="middle">ALB con stickiness de 24 h</text>
+  <path class="ln" d="M70 38V62M210 38V62M350 38V62"/>
+  <g>
+    <rect class="task" x="14" y="62" width="112" height="150" rx="8"/><text x="70" y="80" text-anchor="middle">Tarea 1</text>
+    <rect class="bad" x="24" y="90" width="92" height="26" rx="4"/><text x="70" y="107" text-anchor="middle">Redis propio</text>
+    <rect class="box" x="24" y="122" width="92" height="22" rx="4"/><text x="70" y="137" text-anchor="middle">RabbitMQ</text>
+    <rect class="box" x="24" y="148" width="92" height="22" rx="4"/><text x="70" y="163" text-anchor="middle">celery + web</text>
+    <rect class="box" x="24" y="174" width="92" height="22" rx="4"/><text x="70" y="189" text-anchor="middle">cron</text>
+  </g>
+  <g>
+    <rect class="task" x="154" y="62" width="112" height="150" rx="8"/><text x="210" y="80" text-anchor="middle">Tarea 2</text>
+    <rect class="bad" x="164" y="90" width="92" height="26" rx="4"/><text x="210" y="107" text-anchor="middle">Redis propio</text>
+    <rect class="box" x="164" y="122" width="92" height="22" rx="4"/><text x="210" y="137" text-anchor="middle">RabbitMQ</text>
+    <rect class="box" x="164" y="148" width="92" height="22" rx="4"/><text x="210" y="163" text-anchor="middle">celery + web</text>
+    <rect class="box" x="164" y="174" width="92" height="22" rx="4"/><text x="210" y="189" text-anchor="middle">cron</text>
+  </g>
+  <g>
+    <rect class="task" x="294" y="62" width="112" height="150" rx="8"/><text x="350" y="80" text-anchor="middle">Tarea 3</text>
+    <rect class="bad" x="304" y="90" width="92" height="26" rx="4"/><text x="350" y="107" text-anchor="middle">Redis propio</text>
+    <rect class="box" x="304" y="122" width="92" height="22" rx="4"/><text x="350" y="137" text-anchor="middle">RabbitMQ</text>
+    <rect class="box" x="304" y="148" width="92" height="22" rx="4"/><text x="350" y="163" text-anchor="middle">celery + web</text>
+    <rect class="box" x="304" y="174" width="92" height="22" rx="4"/><text x="350" y="189" text-anchor="middle">cron</text>
+  </g>
+  <path class="lnb" d="M70 116V236M210 116V236M350 116V236"/>
+  <rect class="bad" x="14" y="236" width="392" height="30" rx="6"/><text x="210" y="256" text-anchor="middle">EFS: un único dump.rdb escrito por los 3 Redis</text>
+  <rect class="dead" x="14" y="282" width="190" height="32" rx="6"/><text x="109" y="296" text-anchor="middle">ElastiCache</text><text class="m" x="109" y="309" text-anchor="middle">existe, 0 claves, nadie lo usa</text>
+  <rect class="box" x="220" y="282" width="186" height="32" rx="6"/><text x="313" y="296" text-anchor="middle">RDS PostgreSQL</text><text class="m" x="313" y="309" text-anchor="middle">compartido (ya estaba bien)</text>
+</svg>
+<figcaption><b>Antes.</b> Cada réplica tiene su estado. Solo la stickiness del ALB evita que el usuario cambie de réplica.</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 420 330" role="img" aria-label="Después: tres tareas que comparten el ElastiCache y la base de datos">
+  <rect class="box" x="10" y="8" width="400" height="30" rx="6"/><text x="210" y="28" text-anchor="middle">ALB (stickiness se mantiene por los websockets)</text>
+  <path class="ln" d="M70 38V62M210 38V62M350 38V62"/>
+  <g>
+    <rect class="task" x="14" y="62" width="112" height="150" rx="8"/><text x="70" y="80" text-anchor="middle">Tarea 1</text>
+    <rect class="dead" x="24" y="90" width="92" height="26" rx="4"/><text x="70" y="102" text-anchor="middle" class="m">Redis local</text><text x="70" y="112" text-anchor="middle" class="m">sin uso</text>
+    <rect class="box" x="24" y="122" width="92" height="22" rx="4"/><text x="70" y="137" text-anchor="middle">RabbitMQ local</text>
+    <rect class="box" x="24" y="148" width="92" height="22" rx="4"/><text x="70" y="163" text-anchor="middle">celery + web</text>
+    <rect class="box" x="24" y="174" width="92" height="22" rx="4"/><text x="70" y="189" text-anchor="middle">cron</text>
+  </g>
+  <g>
+    <rect class="task" x="154" y="62" width="112" height="150" rx="8"/><text x="210" y="80" text-anchor="middle">Tarea 2</text>
+    <rect class="dead" x="164" y="90" width="92" height="26" rx="4"/><text x="210" y="102" text-anchor="middle" class="m">Redis local</text><text x="210" y="112" text-anchor="middle" class="m">sin uso</text>
+    <rect class="box" x="164" y="122" width="92" height="22" rx="4"/><text x="210" y="137" text-anchor="middle">RabbitMQ local</text>
+    <rect class="box" x="164" y="148" width="92" height="22" rx="4"/><text x="210" y="163" text-anchor="middle">celery + web</text>
+    <rect class="box" x="164" y="174" width="92" height="22" rx="4"/><text x="210" y="189" text-anchor="middle">cron</text>
+  </g>
+  <g>
+    <rect class="task" x="294" y="62" width="112" height="150" rx="8"/><text x="350" y="80" text-anchor="middle">Tarea 3</text>
+    <rect class="dead" x="304" y="90" width="92" height="26" rx="4"/><text x="350" y="102" text-anchor="middle" class="m">Redis local</text><text x="350" y="112" text-anchor="middle" class="m">sin uso</text>
+    <rect class="box" x="304" y="122" width="92" height="22" rx="4"/><text x="350" y="137" text-anchor="middle">RabbitMQ local</text>
+    <rect class="box" x="304" y="148" width="92" height="22" rx="4"/><text x="350" y="163" text-anchor="middle">celery + web</text>
+    <rect class="box" x="304" y="174" width="92" height="22" rx="4"/><text x="350" y="189" text-anchor="middle">cron</text>
+  </g>
+  <path class="lng" d="M70 212V262M210 212V262M350 212V262"/>
+  <rect class="good" x="14" y="262" width="392" height="38" rx="6"/><text x="210" y="279" text-anchor="middle">ElastiCache (TLS): sesiones, API keys, resultados celery, pub/sub</text><text class="m" x="210" y="293" text-anchor="middle">un solo nodo · compartido por las 3 tareas</text>
+  <rect class="box" x="14" y="308" width="392" height="18" rx="6"/><text class="m" x="210" y="321" text-anchor="middle">RDS PostgreSQL (respuestas) · EFS sin Redis (archivos)</text>
+</svg>
+<figcaption><b>Después.</b> El estado de sesión y las API keys están en un solo lugar. Cualquier réplica puede atender a cualquier usuario.</figcaption>
+</figure>
+</div>
+
+<div class="note"><b>Qué se queda local, y por qué no importa.</b> RabbitMQ sigue siendo uno por tarea: una tarea en segundo plano se encola y se ejecuta en la misma réplica, y su resultado se guarda en el Redis compartido, así que cualquier réplica puede leerlo (probado en la prueba 6). El Redis local sigue arrancando por el rol <code>all</code> pero la aplicación ya no lo usa.</div>
+<div class="note"><b>La stickiness se queda.</b> La documentación de docassemble pide que las conexiones websocket de una sesión vayan siempre al mismo servidor. Para la sesión de login, las API keys y los resultados ya no hace falta; para los websockets sí. Quitarla exigiría separar una regla de ALB para <code>/ws/*</code> y no se hizo.</div>
+
+<h2 id="pruebas">4. Pruebas realizadas</h2>
+<p>Se hicieron sobre el servicio real, con 3 réplicas, usando la sesión de Keycloak ya abierta en el navegador. En todas se borró la cookie <code>AWSALB</code> entre peticiones para que el ALB repartiera al azar entre las réplicas.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>#</th><th>Qué se probó</th><th>Resultado</th><th>Estado</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Redis compartido en uso</td><td><code>CurrItems</code> 0 → 24 y <code>CurrConnections</code> 5 → 23 en CloudWatch.</td><td><span class="tag ok">Pasó</span></td></tr>
+<tr><td>2</td><td>API key válida contra todas las réplicas</td><td>30 de 30 respuestas 200 sin cookies; clave falsa 403; clave borrada 403. La clave de prueba se eliminó.</td><td><span class="tag ok">Pasó</span></td></tr>
+<tr><td>3</td><td>Sesión sin stickiness</td><td>27 de 27 peticiones autenticadas con la sesión abierta. Control sin cookies: redirige al login.</td><td><span class="tag ok">Pasó</span></td></tr>
+<tr><td>4</td><td>Sesión durante el reemplazo de tareas</td><td>Se detuvieron las 3 tareas originales de a una, con la sesión y la cookie intactas: 16, 10 y 10 comprobaciones con sesión durante cada parada, y 18 más al final.</td><td><span class="tag ok">Pasó</span></td></tr>
+<tr><td>5</td><td>Interview a medias que continúa en otra réplica</td><td>Pasos 1, 2 y 3 respondidos borrando la cookie entre ellos. Datos conservados.</td><td><span class="tag ok">Pasó</span></td></tr>
+<tr><td>6</td><td>Tarea celery y documento generado</td><td>Resultado de celery (21 × 2 = 42) leído 5 veces desde réplicas distintas sin reiniciar la interview. PDF y DOCX descargados 5 veces cada uno, todos válidos.</td><td><span class="tag ok">Pasó</span></td></tr>
+</tbody></table></div>
+<div class="note warn"><b>Límite de estas pruebas.</b> Los logs de CloudWatch no incluyen los accesos HTTP, así que no se vio en qué tarea cayó cada petición. Que las peticiones se repartieran entre las 3 réplicas es una conclusión estadística (con 27 o 30 peticiones aleatorias, que todas cayeran en una sola tarea es prácticamente imposible), no una observación directa.</div>
+<h3>Interview de prueba</h3>
+<p>Se creó <code>prueba-redis-compartido.yml</code> en el Playground (proyecto <code>default</code>): pide nombre y apellido, lanza una tarea celery de 3 segundos, muestra el resultado y genera una carta en PDF y DOCX. Sigue en el Playground y se puede reutilizar. Se creó sin tocar el archivo existente <code>correo-3min-test.yml</code>.</p>
+
+<h2 id="pendiente">5. Qué queda pendiente</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Tema</th><th>Situación</th><th>Qué haría falta</th></tr></thead>
+<tbody>
+<tr><td><b>Cron triplicado</b></td><td>El cron corre en las 3 réplicas: jobs y respaldos diarios por triplicado. docassemble lo define como servicio singular.</td><td>Separar roles: una tarea de backend con cron y N tareas web. Cambio mayor.</td></tr>
+<tr><td><b>Redis de un solo nodo</b></td><td><code>cache.t4g.micro</code> sin réplica: si cae, caen las sesiones de todas las réplicas.</td><td>Aceptable en devs. Para producción, un grupo de replicación con failover.</td></tr>
+<tr><td><b>Regla de red abierta</b></td><td>El security group del Redis tiene una entrada <code>0.0.0.0/0</code> en el puerto 6379, además de la del grupo de las tareas.</td><td>Confirmar que no es alcanzable desde fuera de la VPC y quitarla si sobra.</td></tr>
+<tr><td><b>Número de réplicas</b></td><td>El repo dice 1, AWS tiene 3, y cada despliegue vuelve a 1.</td><td>Alinear <code>initialTasks</code> y el autoscaling en <code>pipelinesConfig.json</code>.</td></tr>
+<tr><td><b>Imagen de desarrollo</b></td><td><code>version_config.json</code> apunta a <code>base-aiforms-dev-ecr</code>.</td><td>Al publicar el release 1.3.2 (<code>main</code> + tag), volver a <code>base-aiforms-ecr</code>.</td></tr>
+<tr><td><b>Datos del Redis antiguo</b></td><td>API keys y variables globales anteriores no se copiaron.</td><td>Revisar el <code>dump.rdb</code> del EFS si hay usuarios con API keys.</td></tr>
+<tr><td><b>Sin probar</b></td><td>Websockets (chat, monitor) con varias réplicas, carga concurrente, caída del Redis, y paquetes de Python instalados en una réplica.</td><td>Pruebas específicas.</td></tr>
+</tbody></table></div>
+
+<h2 id="estado">6. Estado al terminar</h2>
+<ul>
+  <li><b>Servicio</b> <code>bnd-devs-aiforms-service</code>: task definition <code>:600</code>, 3 tareas en ejecución (2 sanas y 1 terminando de registrarse en el balanceador tras el último reemplazo).</li>
+  <li><b>ElastiCache</b> <code>bnd-devs-forms-redis</code>: 24 claves, 23 conexiones en la última lectura.</li>
+  <li><b>Tiempo de recuperación de una tarea:</b> cada reemplazo tarda unos 9 a 10 minutos en estar sano (arranque del contenedor más el health check de 90 s). Con 2 de 3 tareas el sitio siguió respondiendo sin cortes.</li>
+  <li><b>Git:</b> <code>aiForms-app</code> tiene la 1.3.2 tageada en local; al redactar este informe no se había empujado <code>main</code> ni el tag al remoto.</li>
+</ul>
+
+<footer>Informe generado el 16 de diciembre de 2026. No incluye credenciales, IDs de cuenta ni valores de secretos. Las pruebas 2 a 6 se hicieron contra el ambiente devs de bnd.</footer>
+</div>
+</body>
+</html>
