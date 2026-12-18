@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0] - 2026-12-18
+### Added
+- **Update guide:** A step-by-step guide explains how to update from 1.3.1: what to prepare, which changes to make in the infrastructure repository, which settings of the load balancer to check by hand, and how to verify that it works.
+
+### Changed
+- **One version for the shared Redis and the single scheduled jobs:** This version brings together 1.3.2 (shared Redis), 1.3.3 (scheduled jobs run on a single replica) and 1.3.4 (lighter replicas that do not run them). The application itself is the same as in 1.3.4, so there is nothing new to configure if you already run it.
+
 ## [1.3.4] - 2026-12-17
 ### Changed
 - **Lighter scheduled jobs on replicas that do not run them:** The replicas that lose the "run once" lock of the scheduled jobs now exit right away instead of loading the whole application first. This avoids spending memory (and risking an unresponsive replica) when several jobs are started at the same time.

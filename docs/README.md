@@ -25,6 +25,7 @@ Documentación del trabajo hecho entre el 26 y el 27 de noviembre de 2026: qué 
 8. [Incidentes, correcciones y pendientes](08-incidentes-y-pendientes.md): lo que salió mal, cómo se corrigió y qué falta.
 9. [`html/`](html/): la explicación visual publicada como artifact.
 10. [`pruebas/`](pruebas/): el script de pruebas de `build_config.py`.
+11. [Guía: actualizar de 1.3.1 a 1.4.0](09-guia-actualizar-1.3.1-a-1.4.0.md): prerrequisitos, pasos, qué se pierde y cómo verificar (Redis compartido y candado del cron).
 
 ## Repositorios tocados
 
