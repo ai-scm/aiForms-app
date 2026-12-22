@@ -1,5 +1,11 @@
 FROM 874641912777.dkr.ecr.us-east-1.amazonaws.com/docassemble-os:latest
 USER root
+# Parches de seguridad de la base. Va antes de configurar los servicios para no pisar esa configuración.
+RUN apt-get -q -y update \
+ && DEBIAN_FRONTEND=noninteractive apt-get -q -y -o Dpkg::Options::=--force-confold upgrade
+# Mermaid usa /usr/bin/google-chrome; la copia de Chrome que descarga puppeteer no se usa.
+RUN PUPPETEER_SKIP_DOWNLOAD=true npm install -g @mermaid-js/mermaid-cli@12.2.0 puppeteer@25.19.0 \
+ && rm -rf /root/.cache/puppeteer
 COPY . /tmp/docassemble/
 RUN DEBIAN_FRONTEND=noninteractive TERM=xterm LC_CTYPE=C.UTF-8 LANG=C.UTF-8 \
 bash -c \

@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.4.1] - 2026-12-22
+### Security
+- **Updated components with known vulnerabilities:** The system packages, the diagram generator (Mermaid) and the image library (Pillow) were updated. There is nothing new to configure.
+
 ## [1.4.0] - 2026-12-18
 ### Added
 - **Update guide:** A step-by-step guide explains how to update from 1.3.1: what to prepare, which changes to make in the infrastructure repository, which settings of the load balancer to check by hand, and how to verify that it works.

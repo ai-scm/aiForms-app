@@ -131,7 +131,7 @@ dependencies = [
   "pdfminer.six==20251228",
   "phonenumbers==9.0.21",
   "pikepdf==10.1.0",
-  "pillow==12.0.0",
+  "pillow==12.3.0",
   "pkginfo==1.12.1.2",
   "pluggy==1.6.0",
   "ply==3.11",
