@@ -11,6 +11,8 @@ RUN PUPPETEER_SKIP_DOWNLOAD=true npm install -g puppeteer@26.3.0 \
  && rm -rf /usr/lib/node_modules/@mermaid-js/mermaid-cli/node_modules/puppeteer \
            /usr/lib/node_modules/@mermaid-js/mermaid-cli/node_modules/puppeteer-core \
            /root/.cache/puppeteer /var/www/.cache/puppeteer
+# AIForms: pebble (Go) viene en la imagen de Ubuntu y no se usa; los servicios los lleva supervisord.
+RUN rm -f /usr/bin/pebble
 RUN --mount=type=bind,source=.,target=/tmp/docassemble \
 DEBIAN_FRONTEND=noninteractive TERM=xterm LC_CTYPE=C.UTF-8 LANG=C.UTF-8 \
 bash -c \
