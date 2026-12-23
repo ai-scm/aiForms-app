@@ -1,5 +1,7 @@
+# mypy: disable-error-code="attr-defined"
 import os
 import re
+import copy
 import sys
 import socket
 import threading
@@ -10,15 +12,12 @@ import importlib.metadata
 from packaging import version
 import yaml
 import httplib2
-import boto3
-from azure.identity import DefaultAzureCredential
-from azure.keyvault.secrets import SecretClient
-import docassemble.base.amazon
-import docassemble.base.microsoft
 from docassemble.base.generate_key import random_string
 
+re._MAXCACHE = 10000  # pylint: disable=protected-access
+re._MAXCACHE2 = 5000  # pylint: disable=protected-access
 START_TIME = time.time()
-dbtableprefix = None
+dbtableprefix = None  # pylint: disable=invalid-name
 daconfig = {}
 s3_config = {}
 S3_ENABLED = False
@@ -26,10 +25,10 @@ gc_config = {}
 GC_ENABLED = False
 azure_config = {}
 AZURE_ENABLED = False
-hostname = None
-loaded = False
-in_celery = False
-in_cron = False
+hostname = None  # pylint: disable=invalid-name
+loaded = False  # pylint: disable=invalid-name
+in_celery = False  # pylint: disable=invalid-name
+in_cron = False  # pylint: disable=invalid-name
 errors = []
 env_messages = []
 allowed = {}
@@ -100,7 +99,7 @@ def cleanup_filename(filename):
 
 
 def delete_environment():
-    for var in ('AWS_ACCESS_KEY_ID', 'AWS_DEFAULT_REGION', 'AWS_SECRET_ACCESS_KEY', 'AZUREACCOUNTKEY', 'AZUREACCOUNTNAME', 'AZURECONNECTIONSTRING', 'AZURECONTAINER', 'AZUREENABLE', 'BEHINDHTTPSLOADBALANCER', 'COLLECTSTATISTICS', 'DAALLOWCONFIGURATIONEDITING', 'DAALLOWLOGVIEWING', 'DAALLOWUPDATES', 'DABACKUPDAYS', 'DACELERYWORKERS', 'DADEBUG', 'DAENABLEPLAYGROUND', 'DAEXPOSEWEBSOCKETS', 'DAHOSTNAME', 'DAMAXCELERYWORKERS', 'DAMAXCONTENTLENGTH', 'DAREADONLYFILESYSTEM', 'DAROOTOWNED', 'DASECRETKEY', 'DASQLPING', 'DASSLPROTOCOLS', 'DASTABLEVERSION', 'DASUPERVISORPASSWORD', 'DASUPERVISORUSERNAME', 'DATIMEOUT', 'DAUPDATEONSTART', 'DAWEBSERVER', 'DAWEBSOCKETSIP', 'DAWEBSOCKETSPORT', 'DBBACKUP', 'DBHOST', 'DBNAME', 'DBPASSWORD', 'DBPORT', 'DBPREFIX', 'DBSSLCERT', 'DBSSLKEY', 'DBSSLMODE', 'DBSSLROOTCERT', 'DBTABLEPREFIX', 'DBTYPE', 'DBUSER', 'EC2', 'ENVIRONMENT_TAKES_PRECEDENCE', 'KUBERNETES', 'LETSENCRYPTEMAIL', 'LOGSERVER', 'OTHERLOCALES', 'PACKAGES', 'PIPEXTRAINDEXURLS', 'PIPINDEXURL', 'PORT', 'POSTURLROOT', 'PYTHONPACKAGES', 'RABBITMQ', 'REDIS', 'REDISCLI', 'S3ACCESSKEY', 'S3BUCKET', 'S3ENABLE', 'S3ENDPOINTURL', 'S3REGION', 'S3SECRETACCESSKEY', 'S3_SSE_ALGORITHM', 'S3_SSE_CUSTOMER_ALGORITHM', 'S3_SSE_CUSTOMER_KEY', 'S3_SSE_KMS_KEY_ID', 'S4CMD_OPTS', 'SERVERADMIN', 'URLROOT', 'USECLOUDURLS', 'USEHTTPS', 'USELETSENCRYPT', 'USEMINIO', 'WSGIROOT', 'XSENDFILE'):
+    for var in ('AWS_ACCESS_KEY_ID', 'AWS_DEFAULT_REGION', 'AWS_SECRET_ACCESS_KEY', 'AZUREACCOUNTKEY', 'AZUREACCOUNTNAME', 'AZURECONNECTIONSTRING', 'AZURECONTAINER', 'AZUREENABLE', 'BEHINDHTTPSLOADBALANCER', 'COLLECTSTATISTICS', 'DAALLOWCONFIGURATIONEDITING', 'DAALLOWLOGVIEWING', 'DAALLOWUPDATES', 'DABACKUPDAYS', 'DACELERYWORKERS', 'DADEBUG', 'DAENABLEPLAYGROUND', 'DAEXPOSEWEBSOCKETS', 'DAHOSTNAME', 'DAMAXCELERYWORKERS', 'DAMAXCONTENTLENGTH', 'DAREADONLYFILESYSTEM', 'DAROOTOWNED', 'DASECRETKEY', 'DASQLPING', 'DASSLPROTOCOLS', 'DASTABLEVERSION', 'DASUPERVISORPASSWORD', 'DASUPERVISORUSERNAME', 'DATIMEOUT', 'DAUPDATEONSTART', 'DAWEBSERVER', 'DAWEBSOCKETSIP', 'DAWEBSOCKETSPORT', 'DBBACKUP', 'DBHOST', 'DBNAME', 'DBPASSWORD', 'DBPORT', 'DBPREFIX', 'DBSSLCERT', 'DBSSLKEY', 'DBSSLMODE', 'DBSSLROOTCERT', 'DBTABLEPREFIX', 'DBTYPE', 'DBUSER', 'EC2', 'ENVIRONMENT_TAKES_PRECEDENCE', 'KUBERNETES', 'LETSENCRYPTEMAIL', 'LOGSERVER', 'OTHERLOCALES', 'PACKAGES', 'PIPEXTRAINDEXURLS', 'PIPINDEXURL', 'PORT', 'POSTURLROOT', 'PYTHONPACKAGES', 'RABBITMQ', 'REDIS', 'REDISCLI', 'S3ACCESSKEY', 'S3BUCKET', 'S3ENABLE', 'S3ENDPOINTURL', 'S3REGION', 'S3SECRETACCESSKEY', 'S3_SSE_ALGORITHM', 'S3_SSE_CUSTOMER_ALGORITHM', 'S3_SSE_CUSTOMER_KEY', 'S3_SSE_KMS_KEY_ID', 'S4CMD_OPTS', 'SERVERADMIN', 'URLROOT', 'USECLOUDURLS', 'USEHTTPS', 'USELETSENCRYPT', 'USEMINIO', 'WSGIROOT', 'XSENDFILE', 'NLTK_SOCKET'):
         if var in os.environ:
             del os.environ[var]
 
@@ -117,6 +116,7 @@ def aws_get_region(arn):
 
 
 def aws_get_secret(data):
+    import boto3  # pylint: disable=import-outside-toplevel
     region = aws_get_region(data)
     if region not in this_thread.botoclient:
         if env_exists('AWSACCESSKEY') and env_exists('AWSSECRETACCESSKEY'):
@@ -160,6 +160,8 @@ def aws_get_secret(data):
 
 
 def azure_get_secret(data):
+    from azure.identity import DefaultAzureCredential  # pylint: disable=import-outside-toplevel
+    from azure.keyvault.secrets import SecretClient  # pylint: disable=import-outside-toplevel
     vault_name = None
     secret_name = None
     secret_version = None
@@ -248,12 +250,8 @@ def fix_authorized_domain(domain):
 
 
 def load(**kwargs):
-    global daconfig
-    global s3_config
     global S3_ENABLED
-    global gc_config
     global GC_ENABLED
-    global azure_config
     global AZURE_ENABLED
     global DEBUG_BOOT
     global dbtableprefix
@@ -276,7 +274,7 @@ def load(**kwargs):
         filename = kwargs.get('filename', os.getenv('DA_CONFIG_FILE', '/usr/share/docassemble/config/config.yml'))
     if 'in_celery' in kwargs and kwargs['in_celery']:
         in_celery = True
-    if 'in_cron' in kwargs and kwargs['in_cron']:
+    if ('in_cron' in kwargs and kwargs['in_cron']) or env_translate('IN_CRON'):
         in_cron = True
     if not os.path.isfile(filename):
         if not os.access(os.path.dirname(filename), os.W_OK):
@@ -482,8 +480,11 @@ def load(**kwargs):
                 override_config(daconfig, null_messages, key, env_var, pre_key=['azure'])
         if env_exists('KUBERNETES'):
             override_config(daconfig, null_messages, 'kubernetes', 'KUBERNETES')
-    s3_config = daconfig.get('s3', None)
-    if not s3_config or ('enable' in s3_config and not s3_config['enable']):
+    try:
+        s3_config.update(daconfig.get('s3', {}))
+    except:
+        config_error("s3 was not a dict")
+    if len(s3_config) == 0 or ('enable' in s3_config and not s3_config['enable']):
         S3_ENABLED = False
     else:
         S3_ENABLED = True
@@ -491,15 +492,21 @@ def load(**kwargs):
             s3_config['access key id'] = os.environ['AWSACCESSKEY']
         if not s3_config.get('secret access key', None) and env_exists('AWSSECRETACCESSKEY'):
             s3_config['secret access key'] = os.environ['AWSSECRETACCESSKEY']
-    gc_config = daconfig.get('google cloud', None)
-    if not gc_config or ('enable' in gc_config and not gc_config['enable']) or not ('access key id' in gc_config and gc_config['access key id']) or not ('secret access key' in gc_config and gc_config['secret access key']):
+    try:
+        gc_config.update(daconfig.get('google cloud', {}))
+    except:
+        config_error("google cloud was not a dict")
+    if len(gc_config) == 0 or ('enable' in gc_config and not gc_config['enable']) or not ('access key id' in gc_config and gc_config['access key id']) or not ('secret access key' in gc_config and gc_config['secret access key']):
         GC_ENABLED = False
     else:
         GC_ENABLED = True
     if 'azure' in daconfig and not isinstance(daconfig['azure'], dict):
         config_error('azure must be a dict')
-    azure_config = daconfig.get('azure', None)
-    if not isinstance(azure_config, dict) or ('enable' in azure_config and not azure_config['enable']) or 'account name' not in azure_config or azure_config['account name'] is None or 'account key' not in azure_config or azure_config['account key'] is None:
+    try:
+        azure_config.update(daconfig.get('azure', {}))
+    except:
+        config_error("azure was not a dict")
+    if len(azure_config) == 0 or ('enable' in azure_config and not azure_config['enable']) or 'account name' not in azure_config or azure_config['account name'] is None or 'account key' not in azure_config or azure_config['account key'] is None:
         AZURE_ENABLED = False
     else:
         AZURE_ENABLED = True
@@ -516,11 +523,15 @@ def load(**kwargs):
     else:
         hostname = os.getenv('SERVERHOSTNAME', socket.gethostname())
     if S3_ENABLED:
-        cloud = docassemble.base.amazon.s3object(s3_config)
+        import docassemble.base.amazon  # pylint: disable=import-outside-toplevel
+        cloud = docassemble.base.amazon.S3Object(s3_config)
     elif AZURE_ENABLED:
-        cloud = docassemble.base.microsoft.azureobject(azure_config)
+        import docassemble.base.microsoft  # pylint: disable=import-outside-toplevel
+        cloud = docassemble.base.microsoft.AzureObject(azure_config)
         if ('key vault name' in azure_config and azure_config['key vault name'] is not None and 'managed identity' in azure_config and azure_config['managed identity'] is not None):
-            daconfig = cloud.load_with_secrets(daconfig)
+            daconfig_copy = copy.copy(daconfig)
+            daconfig.clear()
+            daconfig.update(cloud.load_with_secrets(daconfig_copy))
     else:
         cloud = None
     if 'debug startup process' in daconfig and daconfig['debug startup process']:
@@ -975,6 +986,12 @@ def load(**kwargs):
             if new_filename:
                 new_delete_days[new_filename] = days
         daconfig['interview delete days by filename'] = new_delete_days
+    if 'celery result retention days' in daconfig:
+        if not isinstance(daconfig['celery result retention days'], (int, float)) and daconfig['celery result retention days'] >= 0:
+            config_error('celery result retention days must be an int or a float greater than or equal to zero')
+            daconfig['celery result retention days'] = 1
+    else:
+        daconfig['celery result retention days'] = 1
     for key in ('default interview', 'session list interview', 'dispatch interview', 'auto resume interview'):
         if key in daconfig:
             if isinstance(daconfig[key], str):
@@ -1080,6 +1097,8 @@ def load(**kwargs):
             override_config(daconfig, messages, 'behind https load balancer', 'BEHINDHTTPSLOADBALANCER')
         if env_exists('XSENDFILE'):
             override_config(daconfig, messages, 'xsendfile', 'XSENDFILE')
+        if env_exists('NLTKSOCKET'):
+            override_config(daconfig, messages, 'nltk socket', 'NLTKSOCKET')
         if env_exists('DAUPDATEONSTART'):
             override_config(daconfig, messages, 'update on start', 'DAUPDATEONSTART')
         if env_exists('URLROOT'):

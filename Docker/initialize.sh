@@ -2,7 +2,7 @@
 
 export HOME=/root
 export DA_ROOT="${DA_ROOT:-/usr/share/docassemble}"
-export DA_DEFAULT_LOCAL="local3.12"
+export DA_DEFAULT_LOCAL="local3.14"
 
 export DA_ACTIVATE="${DA_PYTHON:-${DA_ROOT}/${DA_DEFAULT_LOCAL}}/bin/activate"
 
@@ -236,6 +236,7 @@ if [ "${RESTOREFROMBACKUP}" == "true" ]; then
             cd /
             tar -xf /tmp/letsencrypt.tar.gz
             rm -f /tmp/letsencrypt.tar.gz
+	    cd /tmp
         else
             rm -f /etc/letsencrypt/da_using_lets_encrypt
         fi
@@ -294,6 +295,7 @@ if [ "${RESTOREFROMBACKUP}" == "true" ]; then
             cd /
             tar -xf /tmp/letsencrypt.tar.gz
             rm -f /tmp/letsencrypt.tar.gz
+	    cd /tmp
         else
             rm -f /etc/letsencrypt/da_using_lets_encrypt
         fi
@@ -388,6 +390,7 @@ if [ "${RESTOREFROMBACKUP}" == "true" ]; then
             echo "initialize: Restoring Let's Encrypt information from backup" >&2
             cd /
             tar -xf "${DA_ROOT}/backup/letsencrypt.tar.gz"
+	    cd /tmp
         fi
         if [[ $CONTAINERROLE =~ .*:(all|web|log):.* ]] && [ -d "${DA_ROOT}/backup/apache" ]; then
             echo "initialize: Restoring Apache information from backup" >&2
@@ -545,7 +548,7 @@ if [ "${DAREADONLYFILESYSTEM:-false}" == "false" ]; then
         if [ "${DAROOTOWNED:-false}" == "true" ]; then
             if [ "${DAALLOWUPDATES:-true}" == "true" ] \
                    || [ "${DAENABLEPLAYGROUND:-true}" == "true" ]; then
-                chown -R www-data:www-data /usr/share/docassemble/local3.12
+                chown -R www-data:www-data /usr/share/docassemble/local3.14
             else
                 echo "initialize: Python virtual environment is read-only" >&2
             fi
@@ -564,7 +567,7 @@ if [ "${DAREADONLYFILESYSTEM:-false}" == "false" ]; then
         else
             echo "initialize: No root ownership; changing file ownership to www-data (this takes a long time)" >&2
             chsh -s /bin/bash www-data
-            chown -R www-data:www-data /usr/share/docassemble/local3.12
+            chown -R www-data:www-data /usr/share/docassemble/local3.14
             chown -R www-data:www-data /usr/share/docassemble/config \
                   /usr/share/docassemble/webapp/docassemble.wsgi
         fi
@@ -987,6 +990,14 @@ else
             su -c "source \"${DA_ACTIVATE}\" && pip config unset global.extra-index-url" www-data &> /dev/null
         fi
 
+        echo "initialize: Checking to see if pip trusted host is used" >&2
+
+	if [ "${PIPTRUSTEDHOST:-null}" != "null" ]; then
+	    su -c "source \"${DA_ACTIVATE}\" && pip config set global.trusted-host \"${PIPTRUSTEDHOST}\"" www-data
+	else
+	    su -c "source \"${DA_ACTIVATE}\" && pip config set global.trusted-host github.com" www-data &> /dev/null
+	fi
+
         if [ -n "$PYTHONPACKAGES" ]; then
             echo "initialize: Installing Python packages specified in the Configuration" >&2
             for PACKAGE in "${PYTHONPACKAGES[@]}"; do
@@ -1017,6 +1028,14 @@ else
             echo "initialize: Not using extra pip index urls" >&2
             pip config unset global.extra-index-url &> /dev/null
         fi
+
+        echo "initialize: Checking to see if pip trusted host is used" >&2
+
+	if [ "${PIPTRUSTEDHOST:-null}" != "null" ]; then
+	    pip config set global.trusted-host "${PIPTRUSTEDHOST}"
+	else
+	    pip config set global.trusted-host "github.com" &> /dev/null
+	fi
 
         if [ -n "$PYTHONPACKAGES" ]; then
             echo "initialize: Installing Python packages specified in the Configuration" >&2
@@ -1271,19 +1290,21 @@ if [ "${DAREADONLYFILESYSTEM:-false}" == "false" ]; then
     fi
 fi
 
-echo "initialize: Testing if RabbitMQ is running" >&2
+if [[ $CONTAINERROLE =~ .*:(all|rabbitmq):.* ]]; then
+    echo "initialize: Testing if RabbitMQ is running" >&2
 
-if rabbitmqctl status &> /dev/null; then
-    RABBITMQRUNNING=true
-    echo "initialize: RabbitMQ is running" >&2
-else
-    RABBITMQRUNNING=false
-    echo "initialize: RabbitMQ is not already running" >&2
-fi
+    if rabbitmqctl status &> /dev/null; then
+	RABBITMQRUNNING=true
+	echo "initialize: RabbitMQ is running" >&2
+    else
+	RABBITMQRUNNING=false
+	echo "initialize: RabbitMQ is not already running" >&2
+    fi
 
-if [[ $CONTAINERROLE =~ .*:(all|rabbitmq):.* ]] && [ "$RABBITMQRUNNING" == "false" ]; then
-    echo "initialize: Starting RabbitMQ" >&2
-    ${SUPERVISORCMD} start rabbitmq
+    if [ "$RABBITMQRUNNING" == "false" ]; then
+	echo "initialize: Starting RabbitMQ" >&2
+	${SUPERVISORCMD} start rabbitmq
+    fi
 fi
 
 if [[ $CONTAINERROLE =~ .*:(all|celery):.* ]]; then
@@ -1297,6 +1318,18 @@ if [[ $CONTAINERROLE =~ .*:(all|celery):.* ]]; then
     fi
 else
     CELERYRUNNING=false;
+fi
+
+if [[ $CONTAINERROLE =~ .*:(all|web|celery|cron):.* ]] && [ "${USENLTKSERVER:-true}" == "true" ]; then
+    mkdir -p /var/run/nltk
+    chown www-data:www-data /var/run/nltk
+    rm -f "${NLTKSOCKET:-/var/run/nltk/da_nltk.sock}"
+    echo "initialize: Starting NLTK server" >&2
+    ${SUPERVISORCMD} start nltk
+    while [ ! -e "${NLTKSOCKET:-/var/run/nltk/da_nltk.sock}" ]; do
+        echo "Waiting for NLTK server to start" >&2
+        sleep 1
+    done
 fi
 
 if [[ $CONTAINERROLE =~ .*:(all|celery):.* ]] && [ "$CELERYRUNNING" == "false" ]; then
@@ -1325,8 +1358,10 @@ if [ "${DAWEBSERVER:-nginx}" = "none" ]; then
     ${SUPERVISORCMD} stop nascent &> /dev/null
     NASCENTRUNNING=false;
     if [[ $CONTAINERROLE =~ .*:(all|web):.* ]]; then
-        echo "initialize: Starting websockets" >&2
-        ${SUPERVISORCMD} start websockets
+	if [ "${ENABLEMONITOR:-true}" = "true" ]; then
+            echo "initialize: Starting websockets" >&2
+            ${SUPERVISORCMD} start websockets
+	fi
         echo "initialize: Starting uwsgi" >&2
         ${SUPERVISORCMD} start uwsgi
     fi
@@ -1411,10 +1446,13 @@ if [ "${DAWEBSERVER:-nginx}" = "nginx" ]; then
             rm -f "${DA_ROOT}/backup/letsencrypt.tar.gz"
             tar -zcf "${DA_ROOT}/backup/letsencrypt.tar.gz" etc/letsencrypt
         fi
+	cd /tmp
     fi
     if [[ $CONTAINERROLE =~ .*:(all|web):.* ]]; then
-        echo "initialize: Starting websockets" >&2
-        ${SUPERVISORCMD} start websockets
+	if [ "${ENABLEMONITOR:-true}" = "true" ]; then
+            echo "initialize: Starting websockets" >&2
+            ${SUPERVISORCMD} start websockets
+	fi
         echo "initialize: Starting uwsgi" >&2
         ${SUPERVISORCMD} start uwsgi
     fi
@@ -1448,6 +1486,7 @@ if [ "${DAWEBSERVER:-nginx}" = "apache" ]; then
                     s4cmd -f put /tmp/letsencrypt.tar.gz "s3://${S3BUCKET}/letsencrypt.tar.gz"
                     rm -f /tmp/letsencrypt.tar.gz
                 fi
+		cd /tmp
             fi
             if [[ $CONTAINERROLE =~ .*:(all):.* ]] || [[ ! $(python -m docassemble.webapp.list-cloud apache) ]]; then
                 echo "initialize: Copying Apache to S3" >&2
@@ -1463,6 +1502,7 @@ if [ "${DAWEBSERVER:-nginx}" = "apache" ]; then
                     az storage blob upload --no-progress --overwrite true --only-show-errors --output none --container-name "${AZURECONTAINER}" -f "/tmp/letsencrypt.tar.gz" -n "letsencrypt.tar.gz"
                     rm -f /tmp/letsencrypt.tar.gz
                 fi
+		cd /tmp
             fi
             echo "initialize: Looking for Apache folder on Azure Blob Storage, if applicable" >&2
             if [[ $CONTAINERROLE =~ .*:(all):.* ]] || [[ ! $(python -m docassemble.webapp.list-cloud apache) ]]; then
@@ -1479,6 +1519,7 @@ if [ "${DAWEBSERVER:-nginx}" = "apache" ]; then
                     cd /
                     rm -f "${DA_ROOT}/backup/letsencrypt.tar.gz"
                     tar -zcf "${DA_ROOT}/backup/letsencrypt.tar.gz" etc/letsencrypt
+		    cd /tmp
                 fi
                 mkdir -p "${DA_ROOT}/backup/apache"
                 rsync -auq --delete /etc/apache2/sites-available/ "${DA_ROOT}/backup/apache/"
@@ -1519,7 +1560,7 @@ if [ "${DAWEBSERVER:-nginx}" = "apache" ]; then
                 a2dismod remoteip
                 a2disconf docassemble-behindlb
             fi
-            echo -e "LoadModule wsgi_module ${DA_PYTHON:-${DA_ROOT}/${DA_DEFAULT_LOCAL}}/lib/python3.12/site-packages/mod_wsgi/server/mod_wsgi-py312.cpython-312-${CURRENTARCH}-linux-gnu.so" >> /etc/apache2/conf-available/docassemble.conf
+            echo -e "LoadModule wsgi_module ${DA_PYTHON:-${DA_ROOT}/${DA_DEFAULT_LOCAL}}/lib/python3.14/site-packages/mod_wsgi/server/mod_wsgi-py314.cpython-314-${CURRENTARCH}-linux-gnu.so" >> /etc/apache2/conf-available/docassemble.conf
             echo -e "# This file is automatically generated" > /etc/apache2/conf-available/docassemble.conf
             echo -e "WSGIPythonHome ${DA_PYTHON:-${DA_ROOT}/${DA_DEFAULT_LOCAL}}" >> /etc/apache2/conf-available/docassemble.conf
             echo -e "Timeout ${DATIMEOUT:-60}\nDefine DAHOSTNAME ${DAHOSTNAME}\nDefine DAPOSTURLROOT ${POSTURLROOT}\nDefine DAWSGIROOT ${WSGIROOT}\nDefine DASERVERADMIN ${SERVERADMIN}\nDefine DAWEBSOCKETSIP ${DAWEBSOCKETSIP}\nDefine DAWEBSOCKETSPORT ${DAWEBSOCKETSPORT}\nDefine DACROSSSITEDOMAINVALUE *\nDefine DALISTENPORT ${PORT:-80}" >> /etc/apache2/conf-available/docassemble.conf
@@ -1561,7 +1602,7 @@ if [ "${DAWEBSERVER:-nginx}" = "apache" ]; then
         a2ensite docassemble-log
     fi
 
-    if [[ $CONTAINERROLE =~ .*:(all|web):.* ]]; then
+    if [[ $CONTAINERROLE =~ .*:(all|web):.* ]] && [ "${ENABLEMONITOR:-true}" = "true" ]; then
         echo "initialize: Starting websockets" >&2
         ${SUPERVISORCMD} start websockets
     fi
@@ -1592,11 +1633,16 @@ if [ "${DAWEBSERVER:-nginx}" != "none" ] && [[ $CONTAINERROLE =~ .*:(all|web):.*
     fi
 fi
 
-echo "initialize: Checking to see if unoconv should be started" >&2
+echo "initialize: Checking to see if unoserver should be started" >&2
 
-if [ "$ENABLEUNOCONV" == "true" ] && command -v unoconv &> /dev/null; then
-    echo "initialize: Starting unoconv" >&2
-    ${SUPERVISORCMD} start unoconv
+if [ "$ENABLEUNOCONV" == "true" ] && command -v unoserver &> /dev/null; then
+    UNOSERVER_RUNNING=`pgrep -fc bin/unoserver`
+    if [ "$UNOSERVER_RUNNING" == "0" ]; then
+        echo "initialize: Starting unoserver" >&2
+        ${SUPERVISORCMD} start unoserver
+    else
+        echo "initialize: Unoserver already running" >&2
+    fi
 fi
 
 if [[ ! $CONTAINERROLE =~ .*:(all):.* ]]; then
@@ -1614,81 +1660,83 @@ if [ "$CRONRUNNING" == "false" ]; then
     ${SUPERVISORCMD} start cron
 fi
 
-if exiwhat 2> /dev/null | grep -q listening; then
-    EXIM4RUNNING=true
-else
-    EXIM4RUNNING=false
-fi
-
-if [ "$EXIM4RUNNING" == "false" ] && [[ $CONTAINERROLE =~ .*:(all|mail):.* && ($DBTYPE = "postgresql" || $DBTYPE = "mysql") ]]; then
-    echo "initialize: Starting exim4" >&2
-    if [ "${DAREADONLYFILESYSTEM:-false}" == "false" ]; then
-        if [ -f /usr/share/docassemble/config/exim4-update ] && [ "${DAHOSTNAME}" != "localhost" ]; then
-            sed "s/dc_other_hostnames='\**'/dc_other_hostnames='${DAHOSTNAME}'/" /usr/share/docassemble/config/exim4-update > /tmp/temp-exim4-update
-            if [ ! -f /etc/exim4/update-exim4.conf.conf ] || ! cmp -s /tmp/temp-exim4-update /etc/exim4/update-exim4.conf.conf; then
-                cp /tmp/temp-exim4-update /etc/exim4/update-exim4.conf.conf
-                update-exim4.conf
-            fi
-            rm -f /tmp/temp-exim4-update
-        fi
-        rm -f /etc/cron.daily/exim4-base
-        ln -s /usr/share/docassemble/cron/exim4-base /etc/cron.daily/exim4-base
-        if [ "${DBTYPE}" = "postgresql" ]; then
-            cp "${DA_ROOT}/config/exim4-router-postgresql" /etc/exim4/dbrouter
-            if [ "${DBHOST:-null}" != "null" ]; then
-                echo -n 'hide pgsql_servers = '${DBHOST} > /etc/exim4/dbinfo
-            else
-                echo -n 'hide pgsql_servers = localhost' > /etc/exim4/dbinfo
-            fi
-            if [ "${DBPORT:-null}" != "null" ]; then
-                echo -n '::'${DBPORT} >> /etc/exim4/dbinfo
-            fi
-            echo '/'${DBNAME}'/'${DBUSER}'/'${DBPASSWORD} >> /etc/exim4/dbinfo
-        fi
-        if [ "$DBTYPE" = "mysql" ]; then
-            cp "${DA_ROOT}/config/exim4-router-mysql" /etc/exim4/dbrouter
-            if [ "${DBHOST:-null}" != "null" ]; then
-                echo -n 'hide mysql_servers = '${DBHOST} > /etc/exim4/dbinfo
-            else
-                echo -n 'hide mysql_servers = localhost' > /etc/exim4/dbinfo
-            fi
-            if [ "${DBPORT:-null}" != "null" ]; then
-                echo -n '::'${DBPORT} >> /etc/exim4/dbinfo
-            fi
-            echo '/'${DBNAME}'/'${DBUSER}'/'${DBPASSWORD} >> /etc/exim4/dbinfo
-        fi
-        if [ "${DBTYPE}" = "postgresql" ]; then
-            echo 'DAQUERY = select short from '${DBTABLEPREFIX}"shortener where short='\${quote_pgsql:\$local_part}'" >> /etc/exim4/dbinfo
-        fi
-        if [ "${DBTYPE}" = "mysql" ]; then
-            echo 'DAQUERY = select short from '${DBTABLEPREFIX}"shortener where short='\${quote_mysql:\$local_part}'" >> /etc/exim4/dbinfo
-        fi
-        if [ -f /etc/ssl/docassemble/exim.crt ] && [ -f /etc/ssl/docassemble/exim.key ]; then
-            cp /etc/ssl/docassemble/exim.crt /etc/exim4/exim.crt
-            cp /etc/ssl/docassemble/exim.key /etc/exim4/exim.key
-            chown root:Debian-exim /etc/exim4/exim.crt
-            chown root:Debian-exim /etc/exim4/exim.key
-            chmod 640 /etc/exim4/exim.crt
-            chmod 640 /etc/exim4/exim.key
-            echo 'MAIN_TLS_ENABLE = yes' >> /etc/exim4/dbinfo
-        elif [[ $CONTAINERROLE =~ .*:(all|web):.* ]] && [ "${USELETSENCRYPT:-false}" == "true" ] && [ -f "/etc/letsencrypt/live/${DAHOSTNAME}/cert.pem" ] && [ -f "/etc/letsencrypt/live/${DAHOSTNAME}/privkey.pem" ]; then
-            cp "/etc/letsencrypt/live/${DAHOSTNAME}/fullchain.pem" /etc/exim4/exim.crt
-            cp "/etc/letsencrypt/live/${DAHOSTNAME}/privkey.pem" /etc/exim4/exim.key
-            chown root:Debian-exim /etc/exim4/exim.crt
-            chown root:Debian-exim /etc/exim4/exim.key
-            chmod 640 /etc/exim4/exim.crt
-            chmod 640 /etc/exim4/exim.key
-            echo 'MAIN_TLS_ENABLE = yes' >> /etc/exim4/dbinfo
-        else
-            echo 'MAIN_TLS_ENABLE = no' >> /etc/exim4/dbinfo
-        fi
-        chmod og-rwx /etc/exim4/dbinfo
+if [ "${ENABLEEMAILSERVER:-true}" == "true" ]; then
+    if exiwhat 2> /dev/null | grep -q listening; then
+	EXIM4RUNNING=true
+    else
+	EXIM4RUNNING=false
     fi
-    ${SUPERVISORCMD} start exim4
-elif [ "${DAREADONLYFILESYSTEM:-false}" == "false" ]; then
-    echo "initialize: Disabling exim4 cron" >&2
-    rm -f /etc/cron.daily/exim4-base
-    ln -s /usr/share/docassemble/cron/donothing /etc/cron.daily/exim4-base
+
+    if [ "$EXIM4RUNNING" == "false" ] && [[ $CONTAINERROLE =~ .*:(all|mail):.* && ($DBTYPE = "postgresql" || $DBTYPE = "mysql") ]]; then
+	echo "initialize: Starting exim4" >&2
+	if [ "${DAREADONLYFILESYSTEM:-false}" == "false" ]; then
+	    if [ -f /usr/share/docassemble/config/exim4-update ] && [ "${DAHOSTNAME}" != "localhost" ]; then
+		sed "s/dc_other_hostnames='\**'/dc_other_hostnames='${DAHOSTNAME}'/" /usr/share/docassemble/config/exim4-update > /tmp/temp-exim4-update
+		if [ ! -f /etc/exim4/update-exim4.conf.conf ] || ! cmp -s /tmp/temp-exim4-update /etc/exim4/update-exim4.conf.conf; then
+		    cp /tmp/temp-exim4-update /etc/exim4/update-exim4.conf.conf
+		    update-exim4.conf
+		fi
+		rm -f /tmp/temp-exim4-update
+	    fi
+	    rm -f /etc/cron.daily/exim4-base
+	    ln -s /usr/share/docassemble/cron/exim4-base /etc/cron.daily/exim4-base
+	    if [ "${DBTYPE}" = "postgresql" ]; then
+		cp "${DA_ROOT}/config/exim4-router-postgresql" /etc/exim4/dbrouter
+		if [ "${DBHOST:-null}" != "null" ]; then
+		    echo -n 'hide pgsql_servers = '${DBHOST} > /etc/exim4/dbinfo
+		else
+		    echo -n 'hide pgsql_servers = localhost' > /etc/exim4/dbinfo
+		fi
+		if [ "${DBPORT:-null}" != "null" ]; then
+		    echo -n '::'${DBPORT} >> /etc/exim4/dbinfo
+		fi
+		echo '/'${DBNAME}'/'${DBUSER}'/'${DBPASSWORD} >> /etc/exim4/dbinfo
+	    fi
+	    if [ "$DBTYPE" = "mysql" ]; then
+		cp "${DA_ROOT}/config/exim4-router-mysql" /etc/exim4/dbrouter
+		if [ "${DBHOST:-null}" != "null" ]; then
+		    echo -n 'hide mysql_servers = '${DBHOST} > /etc/exim4/dbinfo
+		else
+		    echo -n 'hide mysql_servers = localhost' > /etc/exim4/dbinfo
+		fi
+		if [ "${DBPORT:-null}" != "null" ]; then
+		    echo -n '::'${DBPORT} >> /etc/exim4/dbinfo
+		fi
+		echo '/'${DBNAME}'/'${DBUSER}'/'${DBPASSWORD} >> /etc/exim4/dbinfo
+	    fi
+	    if [ "${DBTYPE}" = "postgresql" ]; then
+		echo 'DAQUERY = select short from '${DBTABLEPREFIX}"shortener where short='\${quote_pgsql:\$local_part}'" >> /etc/exim4/dbinfo
+	    fi
+	    if [ "${DBTYPE}" = "mysql" ]; then
+		echo 'DAQUERY = select short from '${DBTABLEPREFIX}"shortener where short='\${quote_mysql:\$local_part}'" >> /etc/exim4/dbinfo
+	    fi
+	    if [ -f /etc/ssl/docassemble/exim.crt ] && [ -f /etc/ssl/docassemble/exim.key ]; then
+		cp /etc/ssl/docassemble/exim.crt /etc/exim4/exim.crt
+		cp /etc/ssl/docassemble/exim.key /etc/exim4/exim.key
+		chown root:Debian-exim /etc/exim4/exim.crt
+		chown root:Debian-exim /etc/exim4/exim.key
+		chmod 640 /etc/exim4/exim.crt
+		chmod 640 /etc/exim4/exim.key
+		echo 'MAIN_TLS_ENABLE = yes' >> /etc/exim4/dbinfo
+	    elif [[ $CONTAINERROLE =~ .*:(all|web):.* ]] && [ "${USELETSENCRYPT:-false}" == "true" ] && [ -f "/etc/letsencrypt/live/${DAHOSTNAME}/cert.pem" ] && [ -f "/etc/letsencrypt/live/${DAHOSTNAME}/privkey.pem" ]; then
+		cp "/etc/letsencrypt/live/${DAHOSTNAME}/fullchain.pem" /etc/exim4/exim.crt
+		cp "/etc/letsencrypt/live/${DAHOSTNAME}/privkey.pem" /etc/exim4/exim.key
+		chown root:Debian-exim /etc/exim4/exim.crt
+		chown root:Debian-exim /etc/exim4/exim.key
+		chmod 640 /etc/exim4/exim.crt
+		chmod 640 /etc/exim4/exim.key
+		echo 'MAIN_TLS_ENABLE = yes' >> /etc/exim4/dbinfo
+	    else
+		echo 'MAIN_TLS_ENABLE = no' >> /etc/exim4/dbinfo
+	    fi
+	    chmod og-rwx /etc/exim4/dbinfo
+	fi
+	${SUPERVISORCMD} start exim4
+    elif [ "${DAREADONLYFILESYSTEM:-false}" == "false" ]; then
+	echo "initialize: Disabling exim4 cron" >&2
+	rm -f /etc/cron.daily/exim4-base
+	ln -s /usr/share/docassemble/cron/donothing /etc/cron.daily/exim4-base
+    fi
 fi
 
 if [[ $CONTAINERROLE =~ .*:(log):.* ]] || [ "$OTHERLOGSERVER" == "true" ]; then

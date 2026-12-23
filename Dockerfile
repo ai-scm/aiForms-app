@@ -1,14 +1,22 @@
-FROM 874641912777.dkr.ecr.us-east-1.amazonaws.com/docassemble-os:latest
+# syntax=docker/dockerfile:1
+FROM jhpyle/docassemble-os:1.0.36
 USER root
-COPY . /tmp/docassemble/
-RUN DEBIAN_FRONTEND=noninteractive TERM=xterm LC_CTYPE=C.UTF-8 LANG=C.UTF-8 \
+# AIForms: parches de seguridad de la base, antes de configurar los servicios.
+RUN apt-get -q -y update \
+ && DEBIAN_FRONTEND=noninteractive apt-get -q -y -o Dpkg::Options::=--force-confold upgrade
+# AIForms: Inspector toma la versión de Chrome del puppeteer de mermaid-cli, y ningún 25.x declara
+# uno parchado. mermaid-cli pide puppeteer ^25: al subirlo, probar los diagramas.
+# Al quitar la copia anidada, Node resuelve la global.
+RUN PUPPETEER_SKIP_DOWNLOAD=true npm install -g puppeteer@26.3.0 \
+ && rm -rf /usr/lib/node_modules/@mermaid-js/mermaid-cli/node_modules/puppeteer \
+           /usr/lib/node_modules/@mermaid-js/mermaid-cli/node_modules/puppeteer-core \
+           /root/.cache/puppeteer /var/www/.cache/puppeteer
+RUN --mount=type=bind,source=.,target=/tmp/docassemble \
+DEBIAN_FRONTEND=noninteractive TERM=xterm LC_CTYPE=C.UTF-8 LANG=C.UTF-8 \
 bash -c \
-"apt-get -q -y update \
-&& ln -s /var/mail/mail /var/mail/root \
-&& cp /tmp/docassemble/docassemble_webapp/docassemble.wsgi /usr/share/docassemble/webapp/ \
+"cp /tmp/docassemble/docassemble_webapp/docassemble.wsgi /usr/share/docassemble/webapp/ \
 && cp /tmp/docassemble/Docker/*.sh /usr/share/docassemble/webapp/ \
 && cp /tmp/docassemble/Docker/VERSION /usr/share/docassemble/webapp/ \
-&& cp /tmp/docassemble/Docker/pip.conf /usr/share/docassemble/local3.12/ \
 && cp /tmp/docassemble/Docker/config/* /usr/share/docassemble/config/ \
 && cp /tmp/docassemble/Docker/cgi-bin/index.sh /usr/lib/cgi-bin/ \
 && cp /tmp/docassemble/Docker/syslog-ng.conf /usr/share/docassemble/webapp/syslog-ng.conf \
@@ -39,56 +47,21 @@ bash -c \
 && cp /tmp/docassemble/Docker/config/exim4-update /etc/exim4/update-exim4.conf.conf \
 && cp /tmp/docassemble/Docker/config/nascent.conf /usr/share/docassemble/config/nascent.conf \
 && cp /tmp/docassemble/Docker/nascent.html /var/www/nascent/index.html \
-&& cp /tmp/docassemble/Docker/daunoconv /usr/bin/daunoconv \
-&& chmod ogu+rx /usr/bin/daunoconv \
 && update-exim4.conf \
 && chown -R www-data:www-data \
    /usr/share/docassemble/log \
    /usr/share/docassemble/files \
 && chmod ogu+r /usr/share/docassemble/config/config.yml.dist \
-&& chmod 755 /etc/ssl/docassemble \
-&& cd /tmp \
-&& /usr/bin/pip3 install --break-system-packages unoconv boto3==1.42.17 \
-&& cp /usr/local/bin/unoconv /usr/bin/unoconv \
-&& python3 -m venv --copies /usr/share/docassemble/local3.12 \
-&& source /usr/share/docassemble/local3.12/bin/activate \
-&& pip install --upgrade pip==25.3 \
-&& pip install --upgrade wheel==0.46.2 \
-&& pip install --upgrade mod_wsgi==5.0.2 \
-&& pip install --upgrade \
-   acme==5.2.2 \
-   certbot==5.2.2 \
-   certbot-apache==5.2.2 \
-   certbot-nginx==5.2.2 \
-   certifi==2025.11.12 \
-   cffi==2.0.0 \
-   charset-normalizer==3.4.4 \
-   click==8.3.1 \
-   ConfigArgParse==1.7.1 \
-   configobj==5.0.9 \
-   cryptography==46.0.3 \
-   distro==1.9.0 \
-   idna==3.11 \
-   joblib==1.5.3 \
-   josepy==2.2.0 \
-   nltk==3.9.2 \
-   parsedatetime==2.6 \
-   pycparser==2.23 \
-   pyOpenSSL==25.3.0 \
-   pyparsing==3.3.1 \
-   pyRFC3339==2.1.0 \
-   python-augeas==1.2.0 \
-   pytz==2025.2 \
-   regex==2025.11.3 \
-   requests==2.32.5 \
-   six==1.17.0 \
-   tqdm==4.67.1 \
-   typing_extensions==4.15.0 \
-   urllib3==2.6.2 \
-&& pip install \
-   /tmp/docassemble/docassemble_base \
-   /tmp/docassemble/docassemble_demo \
-   /tmp/docassemble/docassemble_webapp \
+&& source /usr/share/docassemble/local3.14/bin/activate \
+&& cp -r /tmp/docassemble/docassemble_base /tmp/build_base \
+&& cp -r /tmp/docassemble/docassemble_demo /tmp/build_demo \
+&& cp -r /tmp/docassemble/docassemble_webapp /tmp/build_webapp \
+&& pip install --no-cache-dir \
+   /tmp/build_base \
+   /tmp/build_demo \
+   /tmp/build_webapp \
+&& rm -rf /tmp/build_base /tmp/build_demo /tmp/build_webapp \
+&& pip cache purge \
 && mv /etc/crontab /usr/share/docassemble/cron/crontab \
 && ln -s /usr/share/docassemble/cron/crontab /etc/crontab \
 && mv /etc/cron.daily/apache2 /usr/share/docassemble/cron/apache2 \
@@ -96,41 +69,10 @@ bash -c \
 && mv /etc/cron.daily/exim4-base /usr/share/docassemble/cron/exim4-base \
 && ln -s /usr/share/docassemble/cron/exim4-base /etc/cron.daily/exim4-base \
 && mv /etc/syslog-ng/syslog-ng.conf /usr/share/docassemble/syslogng/syslog-ng.conf \
-&& ln -s /usr/share/docassemble/syslogng/syslog-ng.conf /etc/syslog-ng/syslog-ng.conf \
-&& { if [[ '$(dpkg --print-architecture)' == 'amd64' ]]; then cp /usr/share/docassemble/local3.12/lib/python3.12/site-packages/mod_wsgi/server/mod_wsgi-py312.cpython-312-x86_64-linux-gnu.so /usr/lib/apache2/modules/mod_wsgi.so-3.12; else cp /usr/share/docassemble/local3.12/lib/python3.12/site-packages/mod_wsgi/server/mod_wsgi-py312.cpython-312-aarch64-linux-gnu.so /usr/lib/apache2/modules/mod_wsgi.so-3.12; fi; } \
-&& rm -f /usr/lib/apache2/modules/mod_wsgi.so \
-&& ln -s /usr/lib/apache2/modules/mod_wsgi.so-3.12 /usr/lib/apache2/modules/mod_wsgi.so \
-&& rm -f /etc/cron.daily/apt-compat \
-&& sed -i -e 's/^\(daemonize\s*\)yes\s*$/\1no/g' -e 's/^bind 127.0.0.1/bind 0.0.0.0/g' /etc/redis/redis.conf \
-&& sed -i -e 's/#APACHE_ULIMIT_MAX_FILES/APACHE_ULIMIT_MAX_FILES/' -e 's/ulimit -n 65536/ulimit -n 8192/' /etc/apache2/envvars \
-&& sed -i '/session    required     pam_loginuid.so/c\#session    required   pam_loginuid.so' /etc/pam.d/cron \
-&& LANG=en_US.UTF-8 \
-&& { a2dismod ssl \
-; a2enmod rewrite \
-; a2enmod xsendfile \
-; a2enmod proxy \
-; a2enmod proxy_http \
-; a2enmod proxy_wstunnel \
-; a2enmod headers \
-; a2enconf docassemble \
-; echo 'export TERM=xterm' >> /etc/bash.bashrc; }"
+&& ln -s /usr/share/docassemble/syslogng/syslog-ng.conf /etc/syslog-ng/syslog-ng.conf"
 
-USER www-data
-RUN bash -c \
-"source /usr/share/docassemble/local3.12/bin/activate \
-&& python /tmp/docassemble/Docker/nltkdownload.py \
-&& cd /var/www/nltk_data/corpora \
-&& unzip -o wordnet.zip \
-&& unzip -o omw-1.4.zip \
-&& cd /tmp \
-&& mkdir -p /tmp/conv \
-&& pandoc --pdf-engine=lualatex -M latextmpdir=./conv -M pdfa=false /usr/share/docassemble/local3.12/lib/python3.12/site-packages/docassemble/base/data/templates/Legal-Template.yml --template=/usr/share/docassemble/local3.12/lib/python3.12/site-packages/docassemble/base/data/templates/Legal-Template.tex --from=markdown+raw_tex-latex_macros -s -o /tmp/temp.pdf /usr/share/docassemble/local3.12/lib/python3.12/site-packages/docassemble/base/data/templates/hello.md \
-&& rm /tmp/temp.pdf \
-&& pandoc --pdf-engine=lualatex -M latextmpdir=./conv -M pdfa=false --template=/usr/share/docassemble/local3.12/lib/python3.12/site-packages/docassemble/base/data/templates/Legal-Template.rtf -s -o /tmp/temp.rtf /usr/share/docassemble/local3.12/lib/python3.12/site-packages/docassemble/base/data/templates/hello.md \
-&& rm /tmp/temp.rtf"
-
-USER root
-RUN rm -rf /tmp/docassemble
+# AIForms: nltk >= 3.10 rechaza datos que otra cuenta pueda escribir; la base trae wordnet con 775.
+RUN chmod -R go-w /var/www/nltk_data
 
 EXPOSE 80 443 9001 514 25 465 8080 8081 8082 5432 6379 4369 5671 5672 25672
 ENV \

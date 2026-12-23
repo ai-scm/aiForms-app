@@ -78,9 +78,9 @@ check("20 hilos simultáneos: exactamente uno gana", wins.count(True) == 1 and w
 
 try:
     cronlock.acquire("x", 60, BrokenRedis())
-    check("Redis caído propaga la excepción (cron.py la captura y omite)", False)
+    check("Redis caído propaga la excepción (run-cron.sh omite)", False)
 except ConnectionError:
-    check("Redis caído propaga la excepción (cron.py la captura y omite)", True)
+    check("Redis caído propaga la excepción (run-cron.sh omite)", True)
 
 check("TTL horario 50 min", cronlock.ttl_for("cron_hourly") == 3000)
 check("TTL diario 20 h", cronlock.ttl_for("cron_daily") == 72000)
@@ -91,12 +91,12 @@ check("tipo propio usa el TTL por defecto", cronlock.ttl_for("cron_pruebalock") 
 check("Redis separados por contenedor: todos obtienen (comportamiento actual)",
       all(cronlock.acquire("cron_daily", 72000, FakeRedis()) for _ in range(3)))
 
-# El candado debe tomarse antes de importar la aplicación, para que quien pierde no cargue memoria
-cron_src = (ROOT / "docassemble_webapp/docassemble/webapp/cron.py").read_text(encoding="utf-8")
-i_lock = cron_src.find("cronlock.acquire(")
-i_server = cron_src.find("from docassemble.webapp.server import")
-check("cron.py toma el candado antes de importar server", 0 < i_lock < i_server, (i_lock, i_server))
-check("cron.py toma el candado una sola vez", cron_src.count("cronlock.acquire(") == 1)
+# El candado debe tomarse antes de cargar la aplicación, para que quien pierde no cargue memoria
+sh_src = (ROOT / "Docker/run-cron.sh").read_text(encoding="utf-8")
+i_lock = sh_src.find("docassemble.webapp.cronlock")
+i_flask = sh_src.find("flask --app docassemble.webapp.server cron run")
+check("run-cron.sh toma el candado antes de cargar la aplicación", 0 < i_lock < i_flask, (i_lock, i_flask))
+check("sin Redis, el programa sale con 2 (run-cron.sh omite)", cronlock.main(["x", "c.yml"]) == 2)
 
 # --- Parte 2: Redis real ---
 try:

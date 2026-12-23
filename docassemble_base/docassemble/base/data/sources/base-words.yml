@@ -17,6 +17,7 @@
 "Add another": Null
 "Add a user": Null
 "Add Email": Null
+"Additional fields have appeared on the screen.": Null
 "Add": Null
 "Add Privilege": Null
 "Add User": Null
@@ -55,7 +56,6 @@
 "API Keys": Null
 "Apply": Null
 "App": Null
-", are attached": Null
 "A reset password email has been sent to '%(email)s'. Open that email and follow the instructions to reset your password.": Null
 "are we": Null
 "are you": Null
@@ -88,7 +88,7 @@
 "back": Null
 "Back": Null
 "Back to Playground": Null
-"Back to profile": Null
+"Back to Profile": Null
 "Back to question": Null
 "Back to user list": Null
 "Bad date": Null
@@ -129,17 +129,16 @@
 "Central African Republic": Null
 "Chad": Null
 "Changed name of interview": Null
-"Change": Null
 "Change password": Null
 "Change Password": Null
 "Change username": Null
 "Chat message you want to send": Null
 "Check at least one option, or check “%s”": Null
-"Check box": Null
+"checkbox, checked": Null
+"checkbox, unchecked": Null
 "Check if applicable": Null
 "Chile": Null
 "China": Null
-"Choices (choose one):": Null
 "Choices:": Null
 "Christmas Island": Null
 "Classes": Null
@@ -212,6 +211,7 @@
 "Deleted interview": Null
 "Deleted interviews": Null
 "(Deleted)": Null
+"Deleted": Null
 "Deleted package": Null
 "delete my account": Null
 "Delete": Null
@@ -381,7 +381,6 @@
 "Google Drive": Null
 "Google Drive synchronization": Null
 "Google Drive Sync": Null
-"Google Drive Test": Null
 "Greece": Null
 "Greenland": Null
 "Grenada": Null
@@ -500,7 +499,6 @@
 "Iraq": Null
 "Ireland": Null
 ", is already in use by someone else": Null
-", is attached": Null
 "Isle of Man": Null
 "is not a valid date and time.": Null
 "is not a valid date.": Null
@@ -701,6 +699,7 @@
 "Other settings": Null
 "other user": Null
 "other users": Null
+"our": Null
 "ourselves": Null
 "Output Format": Null
 "Overrides": Null
@@ -778,7 +777,6 @@
 "Possibly not defined": Null
 "Possibly not used": Null
 "Prediction": Null
-"Press one of the following buttons:": Null
 "Press the Publish button to publish the package on PyPI.": Null
 "Preview": Null
 "Privilege": Null
@@ -810,6 +808,8 @@
 "question": Null
 "Question": Null
 "quit": Null
+"radio button, selected": Null
+"radio button, unselected": Null
 "Readability of help text": Null
 "Readability of question": Null
 "README file": Null
@@ -833,7 +833,7 @@
 "Registration is invite only": Null
 "remaining on disk": Null
 "Remember me": Null
-"Remove": Null
+"Removed": Null
 "Rename": Null
 "Rename project": Null
 "Reorder by moving down": Null
@@ -892,7 +892,6 @@
 "Security Method": Null
 "Select a package": Null
 "Select a value between": Null
-"Select file": Null
 "Select...": Null
 "Select one": Null
 "Select the folder from your OneDrive that you want to be synchronized with the Playground.": Null
@@ -946,6 +945,7 @@
 "Singapore": Null
 "Sint Maarten (Dutch part)": Null
 "skip": Null
+"Skip to main content": Null
 "Slovakia": Null
 "Slovenia": Null
 "SMS": Null
@@ -1001,10 +1001,8 @@
 "Telephone assistance": Null
 "Template files": Null
 "Templates": Null
-"(term definition)": Null
 "Terms used in this question:": Null
 "Terms used:": Null
-"Test": Null
 "Thailand": Null
 "Thank you for registering": Null
 "Thank you for registering with": Null
@@ -1225,6 +1223,7 @@
 "Version": Null
 "Version number does not conform to PEP 440": Null
 "Viet Nam": Null
+"View commit on GitHub": Null
 "View documentation": Null
 "Virgin Islands, British": Null
 "Virgin Islands, U.S.": Null
@@ -1330,10 +1329,8 @@
 "Your confirmation token has expired.": Null
 "Your docassemble server": Null
 "Your document is attached.": Null
-"Your document, ": Null
 "Your documents are attached.": Null
 "Your document, %s, is attached.": Null
-"Your documents, ": Null
 "Your documents, %s, are attached.": Null
 "Your documents will be e-mailed to": Null
 'Your email address has not yet been confirmed. Check your email Inbox and Spam folders for the confirmation email or <a href="%(url)s">Re-send confirmation email</a>.': Null

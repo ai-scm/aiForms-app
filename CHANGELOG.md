@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0] - 2026-12-23
+### Changed
+- **New base version:** AIForms is now based on a much newer version of its form engine, with about eleven months of improvements and accessibility changes. Test your forms before using it in production.
+
+### Security
+- **Updated components with known vulnerabilities:** The system, the diagram generator and the text processing library were updated.
+
 ## [1.4.0] - 2026-12-18
 ### Added
 - **Update guide:** A step-by-step guide explains how to update from 1.3.1: what to prepare, which changes to make in the infrastructure repository, which settings of the load balancer to check by hand, and how to verify that it works.

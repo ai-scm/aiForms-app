@@ -1,5 +1,12 @@
+# ruff: noqa: F401
+# pylint: disable=unused-import
+# mypy: disable-error-code="var-annotated"
+import html
 import re
+import sys
 import types
+import traceback
+from types import SimpleNamespace
 import os
 import locale
 import decimal
@@ -10,68 +17,173 @@ import base64
 import json
 import ast
 import datetime
-import threading
 import random
 from collections.abc import Iterable
 from unicodedata import normalize
 from enum import Enum
 from pathlib import Path
 import importlib.resources
-import sys
+import importlib.util
 import astunparse
-import tzlocal
 import us
 import pycountry
-import markdown
-import nltk
 import ruamel.yaml
-from types import SimpleNamespace
-from docassemble.base.save_status import SS_NEW, SS_OVERWRITE, SS_IGNORE
-
-try:
-    if not os.path.isfile(os.path.join(nltk.data.path[0], 'corpora', 'omw-1.4.zip')):
-        nltk.download('omw-1.4')
-except:
-    pass
-try:
-    if not os.path.isfile(os.path.join(nltk.data.path[0], 'corpora', 'wordnet.zip')):
-        nltk.download('wordnet')
-except:
-    pass
-try:
-    if not os.path.isfile(os.path.join(nltk.data.path[0], 'corpora', 'wordnet_ic.zip')):
-        nltk.download('wordnet_ic')
-except:
-    pass
-try:
-    if not os.path.isfile(os.path.join(nltk.data.path[0], 'corpora', 'sentiwordnet.zip')):
-        nltk.download('sentiwordnet')
-except:
-    pass
-import docassemble_pattern.en  # pylint: disable=import-error,no-name-in-module
-import docassemble_pattern.es  # pylint: disable=import-error,no-name-in-module
-import docassemble_pattern.de  # pylint: disable=import-error,no-name-in-module
-import docassemble_pattern.fr  # pylint: disable=import-error,no-name-in-module
-import docassemble_pattern.it  # pylint: disable=import-error,no-name-in-module
-import docassemble_pattern.nl  # pylint: disable=import-error,no-name-in-module
 from pylatex.utils import escape_latex
 # import operator
-import titlecase
 from user_agents import parse as ua_parse
 import phonenumbers
 import werkzeug.utils
-import num2words
-from jinja2.runtime import Undefined
-from docassemble.base.logger import logmessage  # pylint: disable=ungrouped-imports
-from docassemble.base.error import ForcedNameError, QuestionError, ResponseError, CommandError, BackgroundResponseError, BackgroundResponseActionError, ForcedReRun, DAError, DANameError, DAInvalidFilename
+from docassemble.base.background import bg_action
+from docassemble.base.error import (
+    ForcedNameError,
+    QuestionError,
+    ResponseError,
+    CommandError,
+    BackgroundResponseError,
+    BackgroundResponseActionError,
+    ForcedReRun,
+    DAError,
+    DANameError,
+    DAInvalidFilename,
+)
 from docassemble.base.generate_key import random_string
+from docassemble.base.hooks import (
+    absolute_filename,
+    add_privilege,
+    chat_partners_available as server_chat_partners_available,
+    delete_record,
+    get_button_class_prefix,
+    get_chat_log as server_get_chat_log,
+    get_configuration,
+    get_debug_status,
+    get_default_timezone,
+    get_hostname,
+    get_login_url,
+    get_permissions_of_privilege,
+    get_privileges_list,
+    get_referer,
+    get_server_redis,
+    get_short_code,
+    get_url,
+    navigation_bar,
+    read_records,
+    release_lock,
+    remove_privilege,
+    retrieve_emails,
+    server_create_session,
+    server_create_user,
+    server_get_question_data,
+    server_get_secret,
+    server_get_session_variables,
+    server_get_user_info,
+    server_get_user_list,
+    server_go_back_in_session,
+    server_interview_menu,
+    server_invite_user,
+    server_run_action_in_session,
+    server_set_session_variables,
+    server_set_user_info,
+    transform_json_variables,
+    url_finder,
+    url_for,
+    user_interviews,
+    write_answer_json,
+    write_record,
+)
+from docassemble.base.language.capitalization import capitalize  # noqa: F401 # pylint: disable=unused-import
+from docassemble.base.language.control import (
+    get_language,
+    set_language,
+    set_country,
+    get_country,
+    get_dialect,
+    get_voice,
+    set_locale,
+    get_locale,
+    update_locale,
+)
+from docassemble.base.language.core import (
+    language_functions,
+    ensure_definition,
+    language_function_constructor,
+    update_language_function,
+)
+from docassemble.base.language.currency import (
+    currency,
+    currency_symbol,
+    get_currency_symbol,
+)
+from docassemble.base.language.language import (
+    comma_list,
+    comma_and_list,
+    quantity_noun,
+    verb_past,
+    verb_present,
+    noun_plural,
+    noun_singular,
+    indefinite_article,
+    period_list,
+    name_suffix,
+    title_case,
+    add_separators,
+    its,
+    the,
+    her,
+    does_a_b,
+    was_a_b,
+    do_you,
+    this,
+    their,
+    possessify,
+    did_you,
+    salutation,
+    his,
+    a_in_the_b,
+    some,
+    these,
+    have_you,
+    your,
+    did_a_b,
+    possessify_long,
+    were_you,
+    is_word,
+    has_a_b,
+)
+from docassemble.base.language.numbers import (
+    number_to_word,
+    ordinal,
+    nice_number,
+    ordinal_functions,
+    ordinal_number,
+    update_nice_numbers,
+    update_ordinal_numbers,
+    update_ordinal_function,
+    string_to_number,
+)
+from docassemble.base.language.utils import fix_punctuation
+from docassemble.base.language.words import (
+    words,
+    word,
+    update_word_collection,
+    word_collection,
+)
+from docassemble.base.logger import logmessage
+from docassemble.base.save_status import SS_NEW, SS_OVERWRITE, SS_IGNORE
+from docassemble.base.thread_context import (
+    this_thread,
+    get_current_user_dict,
+    get_old_user_dict,
+)
 import docassemble.base.astparser
+
+ordinal_function = ordinal
 FileType = IOBase
 equals_byte = bytes('=', 'utf-8')
 TypeType = type(type(None))
 locale.setlocale(locale.LC_ALL, '')
 contains_volatile = re.compile(r'^(x\.|x\[|.*\[[ijklmn]\])')
 match_brackets_or_dot = re.compile(r'(\[.+?\]|\.[a-zA-Z_][a-zA-Z0-9_]*)')
+# python313 = sys.version_info >= (3, 13)
 
 __all__ = ['alpha', 'roman', 'item_label', 'ordinal', 'ordinal_number', 'comma_list', 'word', 'get_language', 'set_language', 'get_dialect', 'set_country', 'get_country', 'get_locale', 'set_locale', 'comma_and_list', 'need', 'nice_number', 'quantity_noun', 'currency_symbol', 'verb_past', 'verb_present', 'noun_plural', 'noun_singular', 'indefinite_article', 'capitalize', 'space_to_underscore', 'force_ask', 'period_list', 'name_suffix', 'currency', 'static_image', 'title_case', 'url_of', 'process_action', 'url_action', 'get_info', 'set_info', 'get_config', 'prevent_going_back', 'qr_code', 'action_menu_item', 'from_b64_json', 'defined', 'value', 'message', 'response', 'json_response', 'command', 'background_response', 'background_response_action', 'single_paragraph', 'quote_paragraphs', 'location_returned', 'location_known', 'user_lat_lon', 'interview_url', 'interview_url_action', 'interview_url_as_qr', 'interview_url_action_as_qr', 'interview_email', 'get_emails', 'action_arguments', 'action_argument', 'get_default_timezone', 'user_logged_in', 'user_privileges', 'user_has_privilege', 'user_info', 'current_context', 'background_action', 'background_response', 'background_response_action', 'us', 'set_live_help_status', 'chat_partners_available', 'phone_number_in_e164', 'phone_number_formatted', 'phone_number_is_valid', 'countries_list', 'country_name', 'write_record', 'read_records', 'delete_record', 'variables_as_json', 'all_variables', 'language_from_browser', 'device', 'plain', 'bold', 'italic', 'subdivision_type', 'indent', 'raw', 'fix_punctuation', 'set_progress', 'get_progress', 'referring_url', 'undefine', 'invalidate', 'dispatch', 'yesno', 'noyes', 'phone_number_part', 'log', 'encode_name', 'decode_name', 'interview_list', 'interview_menu', 'server_capabilities', 'session_tags', 'get_chat_log', 'get_user_list', 'get_user_info', 'set_user_info', 'get_user_secret', 'create_user', 'invite_user', 'create_session', 'get_session_variables', 'set_session_variables', 'go_back_in_session', 'manage_privileges', 'redact', 'forget_result_of', 're_run_logic', 'reconsider', 'get_question_data', 'set_save_status', 'single_to_double_newlines', 'verbatim', 'add_separators', 'store_variables_snapshot', 'update_terms', 'set_variables', 'language_name', 'run_action_in_session']
 
@@ -98,11 +210,16 @@ class RawValue:
 
 
 def raw(val):
-    """This function is only used when passing values to a docx template
-    file.  It causes a value to be passed as-is, so that it can be
-    used by Jinja2 template code, for example as a list, rather than
-    being converted to text.
+    """Pass a value as-is to a DOCX template without converting it to text.
 
+    Wraps the value so that Jinja2 template code can use it directly,
+    for example as a list or other Python object rather than a string.
+
+    Args:
+        val: The value to pass through without text conversion.
+
+    Returns:
+        RawValue: A wrapper object containing the original value.
     """
     return RawValue(val)
 
@@ -199,22 +316,22 @@ def wrap_up():
         file_object.commit()
 
 
-def set_gathering_mode(mode, instanceName):
-    # logmessage("set_gathering_mode: " + str(instanceName) + " with mode " + str(mode))
+def set_gathering_mode(mode, instance_name):
+    # logmessage("set_gathering_mode: " + str(instance_name) + " with mode " + str(mode))
     if mode:
-        if instanceName not in this_thread.gathering_mode:
+        if instance_name not in this_thread.gathering_mode:
             # logmessage("set_gathering_mode: using " + str(get_current_variable()))
-            this_thread.gathering_mode[instanceName] = get_current_variable()
+            this_thread.gathering_mode[instance_name] = get_current_variable()
     else:
         try:
-            del this_thread.gathering_mode[instanceName]
+            del this_thread.gathering_mode[instance_name]
         except KeyError:
             pass
 
 
-def get_gathering_mode(instanceName):
-    # logmessage("get_gathering_mode: " + str(instanceName))
-    if instanceName not in this_thread.gathering_mode:
+def get_gathering_mode(instance_name):
+    # logmessage("get_gathering_mode: " + str(instance_name))
+    if instance_name not in this_thread.gathering_mode:
         # logmessage("get_gathering_mode: returning False")
         return False
     # logmessage("get_gathering_mode: returning True")
@@ -228,9 +345,9 @@ def reset_gathering_mode(*pargs):
         return
     var = pargs[0]
     todel = []
-    for instanceName, curVar in this_thread.gathering_mode.items():
-        if curVar == var:
-            todel.append(instanceName)
+    for instance_name, current_var in this_thread.gathering_mode.items():
+        if current_var == var:
+            todel.append(instance_name)
     # logmessage("reset_gathering_mode: deleting " + repr([y for y in todel]))
     for item in todel:
         try:
@@ -256,8 +373,17 @@ def get_uid():
 
 
 def get_chat_log(utc=False, timezone=None):
-    """Returns the messages in the chat log of the interview."""
-    return server.get_chat_log(this_thread.current_info.get('yaml_filename', None), this_thread.current_info.get('session', None), this_thread.current_info.get('secret', None), utc=utc, timezone=timezone)
+    """Return the messages in the chat log of the current interview session.
+
+    Args:
+        utc (bool, optional): If True, return times in UTC. Defaults to False.
+        timezone (str, optional): Timezone name to use for timestamps (e.g.,
+            ``'America/New_York'``). Defaults to None.
+
+    Returns:
+        list: A list of chat messages for the current interview session.
+    """
+    return server_get_chat_log(this_thread.current_info.get('yaml_filename', None), this_thread.current_info.get('session', None), this_thread.current_info.get('secret', None), utc=utc, timezone=timezone)
 
 
 def get_current_package():
@@ -273,17 +399,27 @@ def get_current_question():
 
 
 def user_logged_in():
-    """Returns True if the user is logged in, False otherwise."""
+    """Return True if the user is logged in, False otherwise.
+
+    Returns:
+        bool: True if the current user is authenticated, False otherwise.
+    """
     if this_thread.current_info['user']['is_authenticated']:
         return True
     return False
 
 
 def device(ip=False):
-    """Returns an object describing the device the user is using, or the
-    user's IP address if the optional keyword argument 'ip' is
-    True.
+    """Return information about the user's device or IP address.
 
+    Args:
+        ip (bool, optional): If True, return the user's IP address as a string
+            instead of device information. Defaults to False.
+
+    Returns:
+        object: A user-agent object with browser and device information, or
+            a string IP address when ``ip=True``. Returns None if device
+            information cannot be determined.
     """
     if ip:
         return this_thread.current_info['clientip']
@@ -328,7 +464,21 @@ def parse_accept_language(language_header, restrict=True):
 
 
 def language_from_browser(*pargs):
-    """Attempts to determine the user's language based on information supplied by the user's web browser."""
+    """Return the user's preferred language based on the browser's Accept-Language header.
+
+    Reads the Accept-Language HTTP header and returns the first recognized
+    ISO-639-1, ISO-639-2, or ISO-639-3 language code. If called with arguments,
+    only languages in the argument list are considered valid.
+
+    Args:
+        *pargs: Optional list of valid language codes. If provided, only these
+            codes are considered, and None is returned if the browser's preferred
+            language is not in the list.
+
+    Returns:
+        str: A language code (e.g., ``'en'``, ``'es'``) or None if the language
+            cannot be determined.
+    """
     if len(pargs) > 0:
         restrict = True
         valid_options = list(pargs)
@@ -384,15 +534,33 @@ def language_from_browser(*pargs):
 
 
 def country_name(country_code):
-    """Given a two-digit country code, returns the country name."""
+    """Return the full name of a country given its two-letter ISO 3166-1 alpha-2 code.
+
+    The name is passed through the ``word()`` function for translation.
+
+    Args:
+        country_code (str): A two-letter, capitalized country code (e.g., ``'US'``, ``'DE'``).
+
+    Returns:
+        str: The full name of the country in the current language.
+    """
     ensure_definition(country_code)
     return word(pycountry.countries.get(alpha_2=country_code).name)
 
 
 def state_name(state_code, country_code=None):
-    """Given a two-digit U.S. state abbreviation or the abbreviation of a
-    subdivision of another country, returns the state/subdivision
-    name."""
+    """Return the full name of a U.S. state or country subdivision given its abbreviation.
+
+    Args:
+        state_code (str): The abbreviated code for the state or subdivision
+            (e.g., ``'NY'`` for New York).
+        country_code (str, optional): A two-letter ISO 3166-1 alpha-2 country
+            code. Defaults to the current country as returned by ``get_country()``.
+
+    Returns:
+        str: The full name of the state or subdivision, passed through ``word()``
+            for translation. Returns the original ``state_code`` if not found.
+    """
     ensure_definition(state_code, country_code)
     if country_code is None:
         country_code = get_country() or 'US'
@@ -401,14 +569,21 @@ def state_name(state_code, country_code=None):
         if m and m.group(1) == state_code:
             return word(subdivision.name)
     return state_code
-    # return us.states.lookup(state_code).name
 
 
 def language_name(language_code):
-    """Given a 2 digit language code abbreviation, returns the full name
-    of the language. The language name will be passed through the
-    `word()` function.
+    """Return the full name of a language given its ISO-639-1 or ISO-639-3 code.
 
+    The language name is passed through the ``word()`` function for translation.
+    If the language cannot be found, the original code is returned (also via
+    ``word()``).
+
+    Args:
+        language_code (str): A two-letter ISO-639-1 code (e.g., ``'en'``) or
+            three-letter ISO-639-3 code (e.g., ``'eng'``).
+
+    Returns:
+        str: The full name of the language (e.g., ``'English'``).
     """
     ensure_definition(language_code)
     try:
@@ -420,8 +595,18 @@ def language_name(language_code):
 
 
 def subdivision_type(country_code):
-    """Returns the name of the most common country subdivision type for
-    the given country code."""
+    """Return the name of the primary subdivision type for the given country.
+
+    For example, returns ``'State'`` for ``'US'``, ``'Province'`` for ``'CA'``.
+    Returns None if the country has no subdivisions.
+
+    Args:
+        country_code (str): A two-letter ISO 3166-1 alpha-2 country code.
+
+    Returns:
+        str: The name of the most common first-level subdivision type, or None
+            if the country has no subdivisions.
+    """
     ensure_definition(country_code)
     counts = {}
     for subdivision in pycountry.subdivisions.get(country_code=country_code):
@@ -690,13 +875,33 @@ def subdivision_type(country_code):
 
 
 def countries_list():
-    """Returns a list of countries, suitable for use in a multiple choice field."""
+    """Return a list of countries sorted by name, suitable for use in a multiple-choice field.
+
+    Each element in the list is a single-key dictionary mapping the two-letter
+    ISO 3166-1 alpha-2 country code to the country name.
+
+    Returns:
+        list: A list of dicts, each mapping a country code (str) to a country name (str).
+    """
     return [{item[0]: item[1]} for item in sorted([[country.alpha_2, word(country.name)] for country in pycountry.countries], key=lambda x: x[1])]
 
 
 def states_list(country_code=None, abbreviate=False):
-    """Returns a list of U.S. states or subdivisions of another country,
-    suitable for use in a multiple choice field."""
+    """Return a dictionary of state or subdivision abbreviations to full names.
+
+    Returns the first-level subdivisions of the given country, sorted by name,
+    suitable for use in a multiple-choice field.
+
+    Args:
+        country_code (str, optional): A two-letter ISO 3166-1 alpha-2 country
+            code. Defaults to the current country as returned by ``get_country()``.
+        abbreviate (bool, optional): If True, both keys and values will be the
+            abbreviated subdivision code. Defaults to False.
+
+    Returns:
+        dict: A dictionary mapping subdivision abbreviations to full names,
+            or abbreviations to abbreviations if ``abbreviate=True``.
+    """
     ensure_definition(country_code)
     if country_code is None:
         country_code = get_country() or 'US'
@@ -717,21 +922,43 @@ def states_list(country_code=None, abbreviate=False):
 
 
 def interface():
-    """Returns web, json, api, sms, cron, or worker, depending on how the interview is being accessed."""
+    """Return a string describing how the interview is being accessed.
+
+    Possible return values are ``'web'`` (browser), ``'json'`` (web with JSON
+    parameter), ``'api'`` (REST API), ``'sms'`` (SMS/text message), ``'cron'``
+    (scheduled task), or ``'worker'`` (background process).
+
+    Returns:
+        str: The interface type, or None if unknown.
+    """
     return this_thread.current_info.get('interface', None)
 
 
 def user_privileges():
-    """Returns a list of the user's privileges.  For users who are not
-    logged in, this is always ['user']."""
+    """Return a list of the current user's privileges.
+
+    For users who are not logged in, this is always ``['user']``. For
+    scheduled tasks, this is ``['cron']``.
+
+    Returns:
+        list: A list of privilege strings (e.g., ``['user', 'admin']``).
+    """
     if user_logged_in():
         return list(this_thread.current_info['user']['roles'])
     return ['user']
 
 
 def user_has_privilege(*pargs):
-    """Given a privilege or a list of privileges, returns True if the user
-    has any of the privileges, False otherwise."""
+    """Return True if the current user has any of the given privileges.
+
+    Args:
+        *pargs: One or more privilege names (strings) or lists of privilege
+            names. Returns True if the user holds any of the named privileges.
+
+    Returns:
+        bool: True if the user has at least one of the specified privileges,
+            False otherwise.
+    """
     privileges = []
     for parg in pargs:
         if isinstance(parg, list):
@@ -756,7 +983,7 @@ def user_has_privilege(*pargs):
     return False
 
 
-class AttachmentInfo:
+class AttachmentInfo(SimpleNamespace):
     pass
 
 
@@ -808,7 +1035,7 @@ class TheContext:
     @property
     def current_section(self):
         try:
-            return this_thread.current_section or get_user_dict()['nav'].current
+            return this_thread.current_section or get_current_user_dict()['nav'].current
         except:
             return None
 
@@ -822,7 +1049,7 @@ class TheContext:
     @property
     def request_url(self):
         try:
-            info = server.get_url()
+            info = get_url()
         except:
             info = {}
         return info
@@ -958,7 +1185,7 @@ class TheUser:
     def permissions(self):
         enabled_privileges = set()
         for privilege in user_privileges():
-            enabled_privileges.update(server.get_permissions_of_privilege(privilege, privileged=True))
+            enabled_privileges.update(get_permissions_of_privilege(privilege, privileged=True))
         return list(enabled_privileges)
 
     @property
@@ -1015,7 +1242,7 @@ class TheUser:
     def current_section(self):
         warn_if_not_warned('user_info', 'current_section', 'current_context')
         try:
-            return this_thread.current_section or get_user_dict()['nav'].current
+            return this_thread.current_section or get_current_user_dict()['nav'].current
         except:
             return None
 
@@ -1024,24 +1251,44 @@ class TheUser:
 
 
 def current_context():
-    """Returns an object with information about the context in which
-    the Python code is currently operating."""
+    """Return an object describing the context in which Python code is executing.
+
+    The returned object has attributes including ``session``, ``filename``,
+    ``package``, ``question_id``, ``current_filename``, ``current_package``,
+    ``variable``, ``current_section``, ``inside_of``, ``attachment``, and
+    ``request_url``.
+
+    Returns:
+        TheContext: An object with context attributes for the current execution.
+    """
     return TheContext()
 
 
 def user_info():
-    """Returns an object with information from the user profile. Keys
-    include first_name, last_name, id, email, country,
-    subdivision_first, subdivision_second, subdivision_third, and
-    organization.
+    """Return an object with information about the current user's profile.
 
+    The returned object has attributes including ``id``, ``first_name``,
+    ``last_name``, ``email``, ``login_method``, ``phone_number``, ``country``,
+    ``subdivision_first``, ``subdivision_second``, ``subdivision_third``,
+    ``organization``, ``language``, ``timezone``, and ``privileges``.
+
+    Returns:
+        TheUser: An object with attributes describing the current user.
     """
     return TheUser()
 
 
 def action_arguments():
-    """Used when processing an "action."  Returns a dictionary with the
-    arguments passed to url_action() or interview_url_action()."""
+    """Return a dictionary of arguments passed to the current action.
+
+    Used when processing an action triggered by ``url_action()`` or
+    ``interview_url_action()``. The special keys ``_initial`` and ``_changed``
+    are excluded from the result.
+
+    Returns:
+        dict: A dictionary of keyword arguments passed to the action, or an
+            empty dictionary if no arguments were provided.
+    """
     if 'arguments' in this_thread.current_info:
         args = copy.deepcopy(this_thread.current_info['arguments'])
         if '_initial' in args and '_changed' in args:
@@ -1052,10 +1299,21 @@ def action_arguments():
 
 
 def action_argument(item=None):
-    """Used when processing an "action."  Returns the value of the given
-    argument, which is assumed to have been passed to url_action() or
-    interview_url_action().  If no argument is given, it returns the name
-    of the action itself, or None if no action is active."""
+    """Return the value of a named argument for the current action.
+
+    Used when processing an action triggered by ``url_action()`` or
+    ``interview_url_action()``. If called without an argument, returns the
+    name of the action itself (useful in ``initial`` blocks before calling
+    ``process_action()``). Returns None if no action is active.
+
+    Args:
+        item (str, optional): The name of the argument to retrieve. If omitted,
+            the name of the action itself is returned. Defaults to None.
+
+    Returns:
+        The value of the specified argument, the action name (if ``item`` is
+            None), or None if the action or argument is not found.
+    """
     # logmessage("action_argument: item is " + str(item) + " and arguments are " + repr(this_thread.current_info['arguments']))
     if item is None:
         return this_thread.current_info.get('action', None)
@@ -1065,10 +1323,15 @@ def action_argument(item=None):
 
 
 def location_returned():
-    """Returns True or False depending on whether an attempt has yet
-    been made to transmit the user's GPS location from the browser to
-    docassemble.  Will return true even if the attempt was not successful
-    or the user refused to consent to the transfer."""
+    """Return True if an attempt has been made to transmit the user's GPS location.
+
+    Returns True even if the attempt was unsuccessful or the user refused to
+    consent to the transfer. Use ``location_known()`` to test whether the
+    location was successfully obtained.
+
+    Returns:
+        bool: True if a location transmission has been attempted, False otherwise.
+    """
     # logmessage("Location returned")
     if 'user' in this_thread.current_info:
         # logmessage("user exists")
@@ -1080,13 +1343,22 @@ def location_returned():
 
 
 def location_known():
-    """Returns True or False depending on whether docassemble was able to learn the user's
-    GPS location through the web browser."""
+    """Return True if docassemble successfully obtained the user's GPS location.
+
+    Returns:
+        bool: True if the user's latitude and longitude are known, False otherwise.
+    """
     return bool('user' in this_thread.current_info and 'location' in this_thread.current_info['user'] and isinstance(this_thread.current_info['user']['location'], dict) and 'latitude' in this_thread.current_info['user']['location'])
 
 
 def user_lat_lon():
-    """Returns the user's latitude and longitude as a tuple."""
+    """Return the user's latitude and longitude as a tuple.
+
+    Returns:
+        tuple: A ``(latitude, longitude)`` tuple of floats if the location is
+            known, or ``(None, None)`` if the location is not available. If
+            there was a location error, returns ``(error_message, error_message)``.
+    """
     if 'user' in this_thread.current_info and 'location' in this_thread.current_info['user'] and isinstance(this_thread.current_info['user']['location'], dict):
         if 'latitude' in this_thread.current_info['user']['location'] and 'longitude' in this_thread.current_info['user']['location']:
             return this_thread.current_info['user']['location']['latitude'], this_thread.current_info['user']['location']['longitude']
@@ -1096,8 +1368,19 @@ def user_lat_lon():
 
 
 def chat_partners_available(*pargs, **kwargs):
-    """Given a list of partner roles, returns the number of operators and
-    peers available to chat with the user."""
+    """Return the number of chat partners available to the user.
+
+    Args:
+        *pargs: One or more partner role names (strings or lists of strings)
+            to include as valid chat partners.
+        partner_roles (list, optional): Additional partner roles. Defaults to [].
+        mode (str, optional): The chat mode, e.g., ``'peerhelp'``. Defaults to
+            ``'peerhelp'``.
+
+    Returns:
+        dict: A dictionary with keys ``'peer'`` and ``'help'``, each mapping to
+            an integer count of available partners.
+    """
     partner_roles = kwargs.get('partner_roles', [])
     mode = kwargs.get('mode', 'peerhelp')
     if not isinstance(partner_roles, list):
@@ -1125,20 +1408,48 @@ def chat_partners_available(*pargs, **kwargs):
     if the_user_id == 'tNone':
         logmessage("chat_partners_available: unable to get temporary user id")
         return {'peer': 0, 'help': 0}
-    return server.chat_partners_available(session_id, yaml_filename, the_user_id, mode, partner_roles)
+    return server_chat_partners_available(session_id, yaml_filename, the_user_id, mode, partner_roles)
 
 
 def interview_email(key=None, index=None):
-    """Returns an e-mail address that can be used to send e-mail messages to the case"""
+    """Return an e-mail address that routes incoming messages to this interview session.
+
+    The address is a unique random identifier at the configured incoming mail
+    domain. Every call with the same ``key`` and ``index`` returns the same address.
+
+    Args:
+        key (str, optional): A label to distinguish different e-mail addresses
+            for the same session (e.g., ``'evidence'``, ``'opposing counsel'``).
+            Defaults to None.
+        index (int, optional): An integer to further distinguish addresses under
+            the same ``key``. Requires ``key`` to be set. Defaults to None.
+
+    Returns:
+        str: An e-mail address string (e.g., ``'kgjeir@help.example.com'``).
+    """
     if key is None and index is not None:
         raise DAError("interview_email: if you provide an index you must provide a key")
-    domain = server.daconfig.get('incoming mail domain', server.daconfig.get('external hostname', server.hostname))
-    return server.get_short_code(key=key, index=index) + '@' + domain
+    domain = get_configuration().get('incoming mail domain', get_configuration().get('external hostname', get_hostname()))
+    return get_short_code({"key": key, "index": index}) + '@' + domain
 
 
 def get_emails(key=None, index=None):
-    """Returns a data structure representing existing e-mail addresses for the interview and any e-mails sent to those e-mail addresses"""
-    return server.retrieve_emails(key=key, index=index)
+    """Return information about e-mail addresses and messages for this interview session.
+
+    Returns a list of objects, each with attributes ``address``, ``emails``,
+    ``key``, and ``index``.
+
+    Args:
+        key (str, optional): Filter results to addresses created with this key.
+            Defaults to None (returns all addresses).
+        index (int, optional): Further filter to the address with this index
+            under the given ``key``. Defaults to None.
+
+    Returns:
+        list: A list of objects representing e-mail addresses and their received
+            messages.
+    """
+    return retrieve_emails(key=key, index=index)
 
 
 def modify_i_argument(args):
@@ -1159,9 +1470,17 @@ def modify_i_argument(args):
 
 
 def interview_url(**kwargs):
-    """Returns a URL that is direct link to the interview and the current
-    variable store.  This is used in multi-user interviews to invite
-    additional users to participate."""
+    """Return a URL that links directly to the current interview session.
+
+    Used in multi-user interviews to invite additional users to participate.
+    Keyword arguments are included as URL parameters. Special keyword arguments
+    include ``i`` (interview filename), ``session`` (session ID), ``local``
+    (return a relative URL), ``new_session``, ``reset``, ``style``,
+    ``temporary`` (expire in N hours), and ``once_temporary``.
+
+    Returns:
+        str: A URL string pointing to the interview session.
+    """
     do_local = False
     args = {}
     temporary = kwargs.pop('temporary', None)
@@ -1201,7 +1520,7 @@ def interview_url(**kwargs):
             is_new = False
         url = None
         if the_style == 'short':
-            for k, v in server.daconfig.get('dispatch').items():
+            for k, v in get_configuration().get('dispatch').items():
                 if v == args['i']:
                     args['dispatch'] = k
                     del args['i']
@@ -1242,12 +1561,13 @@ def interview_url(**kwargs):
 
 
 def temp_redirect(url, expire_seconds, do_local, one_time):
+    redis_server = get_server_redis()
     while True:
         code = random_string(32)
         the_key = 'da:temporary_url:' + code
-        if server.server_redis.get(the_key) is None:
+        if redis_server.get(the_key) is None:
             break
-    pipe = server.server_redis.pipeline()
+    pipe = redis_server.pipeline()
     if one_time:
         pipe.set(the_key, json.dumps({'url': url, 'once': True}))
     else:
@@ -1255,14 +1575,17 @@ def temp_redirect(url, expire_seconds, do_local, one_time):
     pipe.expire(the_key, expire_seconds)
     pipe.execute()
     if do_local:
-        return server.url_for('run_temp', c=code)
-    return server.url_for('run_temp', c=code, _external=True)
+        return url_for('main.run_temp', c=code)
+    return url_for('main.run_temp', c=code, _external=True)
 
 
 def set_parts(**kwargs):
-    """Sets parts of the page, such as words in the navigation bar and
-    HTML in the page.
+    """Set parts of the page display, such as the title, navigation bar text, and HTML.
 
+    Keyword arguments correspond to page part names. Recognized keywords include
+    ``title``, ``short``, ``tab``, ``subtitle``, ``logo``, ``exit link``,
+    ``exit label``, ``pre``, ``post``, ``submit``, ``continue button label``,
+    ``help label``, ``under``, ``right``, ``footer``, and others.
     """
     if 'short' in kwargs:
         this_thread.internal['short title'] = kwargs['short']
@@ -1277,7 +1600,7 @@ def set_parts(**kwargs):
 
 
 def set_title(**kwargs):
-    """Obsolete name for the set_parts function"""
+    """Set parts of the page display (deprecated; use ``set_parts()`` instead)."""
     logmessage("warning: the set_title() function has been renamed to set_parts()")
     return set_parts(**kwargs)
 
@@ -1392,9 +1715,13 @@ class DATagsSet():
 
 
 def session_tags():
-    """Returns the set of tags with which the interview and session have
-    been tagged.
+    """Return the set of tags associated with the current interview session.
 
+    The tags are initialized from the ``tags`` list in any ``metadata`` blocks
+    and can be modified using the returned set object.
+
+    Returns:
+        DATagsSet: A set-like object containing the current session tags.
     """
     if 'tags' not in this_thread.internal:
         this_thread.internal['tags'] = set()
@@ -1413,10 +1740,21 @@ def interview_path():
 
 
 def interview_url_action(action, **kwargs):
-    """Like interview_url, except it additionally specifies an action.
-    The keyword arguments are arguments to the action, except for the keyword
-    arguments local, i, and session, which are used the way they are used in
-    interview_url"""
+    """Return a URL that links to the interview and triggers a specified action.
+
+    Like ``interview_url()``, but additionally encodes an action to run when
+    the URL is visited. Keyword arguments are passed as action arguments, except
+    for ``i``, ``session``, ``local``, ``new_session``, ``reset``,
+    ``_forget_prior``, ``style``, ``temporary``, and ``once_temporary``, which
+    control the URL behavior.
+
+    Args:
+        action (str): The name of the action to trigger.
+        **kwargs: Arguments to the action and URL modifiers.
+
+    Returns:
+        str: A URL string that will trigger the specified action when visited.
+    """
     do_local = False
     if 'local' in kwargs:
         if kwargs['local']:
@@ -1479,7 +1817,7 @@ def interview_url_action(action, **kwargs):
             pass
         url = None
         if the_style == 'short':
-            for k, v in server.daconfig.get('dispatch').items():
+            for k, v in get_configuration().get('dispatch').items():
                 if v == args['i']:
                     args['dispatch'] = k
                     del args['i']
@@ -1520,9 +1858,15 @@ def interview_url_action(action, **kwargs):
 
 
 def interview_url_as_qr(**kwargs):
-    """Inserts into the markup a QR code linking to the interview.
-    This can be used to pass control from a web browser or a paper
-    handout to a mobile device."""
+    """Return markup for a QR code linking to the current interview session.
+
+    Can be used to pass control from a web browser or a paper handout to a
+    mobile device. Accepts the same keyword arguments as ``interview_url()``,
+    plus ``alt_text`` and ``width`` for the QR code image.
+
+    Returns:
+        str: Markup string containing a QR code image linking to the interview.
+    """
     alt_text = None
     width = None
     the_kwargs = {}
@@ -1537,8 +1881,19 @@ def interview_url_as_qr(**kwargs):
 
 
 def interview_url_action_as_qr(action, **kwargs):
-    """Like interview_url_as_qr, except it additionally specifies an
-    action.  The keyword arguments are arguments to the action."""
+    """Return markup for a QR code linking to the interview with a specified action.
+
+    Like ``interview_url_as_qr()``, but the URL encodes an action to run when
+    visited. Accepts the same keyword arguments as ``interview_url_action()``,
+    plus ``alt_text`` and ``width`` for the QR code image.
+
+    Args:
+        action (str): The name of the action to trigger when the QR code is scanned.
+        **kwargs: Arguments to the action and URL/image modifiers.
+
+    Returns:
+        str: Markup string containing a QR code image linking to the action URL.
+    """
     alt_text = None
     width = None
     the_kwargs = {}
@@ -1553,7 +1908,14 @@ def interview_url_action_as_qr(action, **kwargs):
 
 
 def get_info(att):
-    """Used to retrieve the values of global variables set through set_info()."""
+    """Return the value of a global variable previously set with ``set_info()``.
+
+    Args:
+        att (str): The name of the attribute to retrieve.
+
+    Returns:
+        The value that was set for the attribute, or None if it was never set.
+    """
     if hasattr(this_thread.global_vars, att):
         return getattr(this_thread.global_vars, att)
     return None
@@ -1564,23 +1926,49 @@ def get_current_info():
 
 
 def set_info(**kwargs):
-    """Used to set the values of global variables you wish to retrieve through get_info()."""
+    """Store global variables for later retrieval with ``get_info()``.
+
+    Typically called in an ``initial`` code block so the values are refreshed
+    on every page load. Common usage includes setting ``user`` and ``role``.
+
+    Args:
+        **kwargs: Keyword arguments whose names become attribute names and
+            whose values are stored for later retrieval.
+    """
     for att, val in kwargs.items():
         setattr(this_thread.global_vars, att, val)
 
 
 def set_progress(number):
-    """Sets the position of the progress meter."""
+    """Set the position of the interview progress meter.
+
+    Args:
+        number (int or float): The progress value to display. Pass None to
+            hide the progress meter.
+    """
     this_thread.internal['progress'] = number
 
 
 def get_progress():
-    """Returns the position of the progress meter."""
+    """Return the current value of the interview progress meter.
+
+    Returns:
+        int or float: The current progress value.
+    """
     return this_thread.internal['progress']
 
 
 def update_terms(dictionary, auto=False, language='*'):
-    """Defines terms and auto terms"""
+    """Define or override interview-wide terms or auto terms programmatically.
+
+    Args:
+        dictionary (dict or list): A dictionary mapping term strings to their
+            definitions, or a list of single-key dictionaries.
+        auto (bool, optional): If True, update ``auto terms`` instead of
+            ``terms``. Defaults to False.
+        language (str, optional): The language code for which to set the terms.
+            Use ``'*'`` for the default language. Defaults to ``'*'``.
+    """
     if auto:
         type_of_term = 'autoterms'
     else:
@@ -1617,7 +2005,13 @@ def update_terms(dictionary, auto=False, language='*'):
 
 
 def set_save_status(status):
-    """Indicates whether the current processing of the interview logic should result in a new step in the interview."""
+    """Control whether the current interview logic processing creates a new step.
+
+    Args:
+        status (str): One of ``'new'`` (create a new step, the default),
+            ``'overwrite'`` (overwrite the current step), or ``'ignore'``
+            (do not save a new step at all).
+    """
     if status in ('new', 'overwrite', 'ignore'):
         if this_thread.misc.get('save_status', SS_NEW) == SS_IGNORE:
             if status != 'ignore':
@@ -1629,7 +2023,7 @@ def set_save_status(status):
                 this_thread.misc['save_status'] = SS_OVERWRITE
             if status == 'ignore':
                 this_thread.misc['save_status'] = SS_IGNORE
-                server.release_lock(this_thread.current_info['session'], this_thread.current_info['yaml_filename'])
+                release_lock(this_thread.current_info['session'], this_thread.current_info['yaml_filename'])
 
 
 class DANav:
@@ -1796,186 +2190,170 @@ class DANav:
             else:
                 show_links = True
         if style == "inline":
-            the_class = 'danavlinks dainline'
-            interior_class = 'dainlineinside'
-            a_class = "btn " + server.button_class_prefix + "secondary danavlink "
+            the_class = 'danavlinks dainline list-inline m-0'
+            interior_class = 'dainlineinside list-inline m-0'
+            a_class = "btn " + get_button_class_prefix() + "secondary danavlink "
+            li_class = 'list-inline-item'
         else:
             if not self.visible():
                 return ''
-            the_class = 'danavlinks'
+            the_class = 'danavlinks list-unstyled m-0'
             interior_class = None
             a_class = None
-        return '  <div class="dasections"><div class="' + the_class + '">' + "\n" + server.navigation_bar(self, this_thread.interview, wrapper=False, inner_div_class=interior_class, a_class=a_class, show_links=show_links, show_nesting=False, include_arrows=True) + '  </div></div>' + "\n"
+            li_class = 'nav-item'
+        return '  <div class="dasections"><ol class="' + the_class + '" role="list">' + "\n" + navigation_bar(self, this_thread.interview, wrapper=False, inner_div_class=interior_class, a_class=a_class, show_links=show_links, show_nesting=False, include_arrows=True, li_class=li_class) + '  </ol></div>' + "\n"
 
 # word('This field is required.')
 # word('Country Code')
 # word('First Subdivision')
 # word('Second Subdivision')
 # word('Third Subdivision')
-word_collection = {
-    'en': {
-        'This field is required.': 'You need to fill this in.',
-        "Country Code": 'Country Code (e.g., "us")',
-        "First Subdivision": 'State Abbreviation (e.g., "NY")',
-        "Second Subdivision": "County",
-        "Third Subdivision": "Municipality",
-    }
-}
-
-ordinal_numbers = {
-}
-
-nice_numbers = {
-}
 
 
-class WebFunc:
-    pass
-server = WebFunc()
+# class WebFunc:
+#     pass
+# server = WebFunc()
 
 
-def null_func(*pargs, **kwargs):  # pylint: disable=unused-argument
-    return None
+# def null_func(*pargs, **kwargs):  # pylint: disable=unused-argument
+#     return None
 
 
-def null_func_dict(*pargs, **kwargs):  # pylint: disable=unused-argument
-    return {}
+# def null_func_dict(*pargs, **kwargs):  # pylint: disable=unused-argument
+#     return {}
 
 
-def null_func_str(*pargs, **kwargs):  # pylint: disable=unused-argument
-    return ''
+# def null_func_str(*pargs, **kwargs):  # pylint: disable=unused-argument
+#     return ''
 
 
-def null_func_obj(*pargs, **kwargs):  # pylint: disable=unused-argument
-    return WebFunc()
+# def null_func_obj(*pargs, **kwargs):  # pylint: disable=unused-argument
+#     return WebFunc()
 
 
-def null_func_func(*pargs, **kwargs):  # pylint: disable=unused-argument
-    return null_func
+# def null_func_func(*pargs, **kwargs):  # pylint: disable=unused-argument
+#     return null_func
 
-server.SavedFile = null_func_obj
-server.absolute_filename = null_func
-server.add_privilege = null_func
-server.add_user_privilege = null_func
-server.alchemy_url = null_func_str
-server.connect_args = null_func_str
-server.applock = null_func
-server.bg_action = null_func
-server.ocr_google_in_background = null_func
-server.button_class_prefix = 'btn-'
-server.chat_partners_available = null_func
-server.chord = null_func_func
-server.create_user = null_func
-server.invite_user = null_func
-server.daconfig = {}
-server.debug = False
-server.debug_status = False
-server.default_country = 'US'
-server.default_dialect = 'us'
-server.default_voice = None
-server.default_language = 'en'
-server.default_locale = 'US.utf8'
-try:
-    server.default_timezone = tzlocal.get_localzone_name()
-except:
-    server.default_timezone = 'America/New_York'
-server.delete_answer_json = null_func
-server.delete_record = null_func
-server.fg_make_pdf_for_word_path = null_func
-server.fg_make_png_for_pdf = null_func
-server.fg_make_png_for_pdf_path = null_func
-server.file_finder = null_func_dict
-server.file_number_finder = null_func_dict
-server.file_privilege_access = null_func
-server.file_set_attributes = null_func
-server.file_user_access = null_func
-server.fix_pickle_obj = null_func_dict
-server.generate_csrf = null_func
-server.get_chat_log = null_func
-server.get_ext_and_mimetype = null_func
-server.get_new_file_number = null_func
-server.get_privileges_list = null_func
-server.get_question_data = null_func
-server.get_secret = null_func
-server.get_session_variables = null_func
-server.get_short_code = null_func
-server.get_sms_session = null_func_dict
-server.get_user_info = null_func
-server.get_user_list = null_func
-server.get_user_object = null_func_obj
-server.go_back_in_session = null_func
-server.hostname = 'localhost'
-server.initiate_sms_session = null_func
-server.interview_menu = null_func
-server.main_page_parts = {}
-server.make_png_for_pdf = null_func
-server.make_user_inactive = null_func
-server.navigation_bar = null_func
-server.ocr_finalize = null_func
-server.ocr_page = null_func
-server.path_from_reference = null_func_str
-server.read_answer_json = null_func
-server.read_records = null_func
-server.remove_privilege = null_func
-server.remove_user_privilege = null_func
-server.retrieve_emails = null_func
-server.save_numbered_file = null_func
-server.send_fax = null_func
-server.send_mail = null_func
-server.server_redis = None
-server.server_redis_user = None
-server.server_sql_defined = null_func
-server.server_sql_delete = null_func
-server.server_sql_get = null_func
-server.server_sql_keys = null_func
-server.server_sql_set = null_func
-server.create_session = null_func
-server.set_session_variables = null_func
-server.set_user_info = null_func
-server.sms_body = null_func_dict
-server.task_ready = null_func
-server.terminate_sms_session = null_func
-server.twilio_config = {}
-server.url_finder = null_func_dict
-server.url_for = null_func
-server.user_id_dict = null_func
-server.user_interviews = null_func
-server.variables_snapshot_connection = null_func
-server.wait_for_task = null_func
-server.worker_convert = null_func
-server.write_answer_json = null_func
-server.write_record = null_func
-server.to_text = null_func_str
-server.transform_json_variables = null_func
-server.get_login_url = null_func_dict
-server.run_action_in_session = null_func_dict
-server.invite_user = null_func
-server.get_url = null_func_dict
-
-
-def write_record(key, data):
-    """Stores the data in a SQL database for later retrieval with the
-    key.  Returns the unique ID integers of the saved record.
-    """
-    return server.write_record(key, data)
-
-
-def read_records(key):
-    """Returns a dictionary of records that have been stored with
-    write_record() using the given key.  In the dictionary, the key is
-    the unique ID integer of the record and the value is the data that
-    had been stored.
-    """
-    return server.read_records(key)
-
-
-def delete_record(key, the_id):
-    """Deletes a record with the given key and id."""
-    return server.delete_record(key, the_id)
+# server.SavedFile = null_func_obj
+# server.absolute_filename = null_func
+# server.add_privilege = null_func
+# server.add_user_privilege = null_func
+# server.alchemy_url = null_func_str
+# server.connect_args = null_func_str
+# server.applock = null_func
+# server.bg_action = null_func
+# server.ocr_google_in_background = null_func
+# server.button_class_prefix = 'btn-'
+# server.chat_partners_available = null_func
+# server.chord = null_func_func
+# server.create_user = null_func
+# server.invite_user = null_func
+# server.daconfig = {}
+# server.debug = False
+# server.debug_status = False
+# server.default_country = 'US'
+# server.default_dialect = 'us'
+# server.default_voice = None
+# server.default_language = 'en'
+# server.default_locale = 'US.utf8'
+# try:
+#     server.default_timezone = tzlocal.get_localzone_name()
+# except:
+#     server.default_timezone = 'America/New_York'
+# server.delete_answer_json = null_func
+# server.delete_record = null_func
+# server.fg_make_pdf_for_word_path = null_func
+# server.fg_make_png_for_pdf = null_func
+# server.fg_make_png_for_pdf_path = null_func
+# server.file_finder = null_func_dict
+# server.file_number_finder = null_func_dict
+# server.file_privilege_access = null_func
+# server.file_set_attributes = null_func
+# server.file_user_access = null_func
+# server.fix_pickle_obj = null_func_dict
+# server.generate_csrf = null_func
+# server.get_chat_log = null_func
+# server.get_ext_and_mimetype = null_func
+# server.get_new_file_number = null_func
+# server.get_privileges_list = null_func
+# server.get_question_data = null_func
+# server.get_secret = null_func
+# server.get_session_variables = null_func
+# server.get_short_code = null_func
+# server.get_sms_session = null_func_dict
+# server.get_user_info = null_func
+# server.get_user_list = null_func
+# server.get_user_object = null_func_obj
+# server.go_back_in_session = null_func
+# server.hostname = 'localhost'
+# server.initiate_sms_session = null_func
+# server.interview_menu = null_func
+# server.main_page_parts = {}
+# server.make_png_for_pdf = null_func
+# server.make_user_inactive = null_func
+# server.navigation_bar = null_func
+# server.ocr_finalize = null_func
+# server.ocr_page = null_func
+# server.path_from_reference = null_func_str
+# server.read_answer_json = null_func
+# server.read_records = null_func
+# server.remove_privilege = null_func
+# server.remove_user_privilege = null_func
+# server.retrieve_emails = null_func
+# server.save_numbered_file = null_func
+# server.send_fax = null_func
+# server.send_mail = null_func
+# server.server_redis = None
+# server.server_redis_user = None
+# server.server_sql_defined = null_func
+# server.server_sql_delete = null_func
+# server.server_sql_get = null_func
+# server.server_sql_keys = null_func
+# server.server_sql_set = null_func
+# server.create_session = null_func
+# server.set_session_variables = null_func
+# server.set_user_info = null_func
+# server.sms_body = null_func_dict
+# server.task_ready = null_func
+# server.terminate_sms_session = null_func
+# server.twilio_config = {}
+# server.url_finder = null_func_dict
+# server.url_for = null_func
+# server.user_id_dict = null_func
+# server.user_interviews = null_func
+# server.variables_snapshot_connection = null_func
+# server.wait_for_task = null_func
+# server.worker_convert = null_func
+# server.write_answer_json = null_func
+# server.write_record = null_func
+# server.to_text = null_func_str
+# server.transform_json_variables = null_func
+# server.get_login_url = null_func_dict
+# server.run_action_in_session = null_func_dict
+# server.invite_user = null_func
+# server.get_url = null_func_dict
 
 
 def url_of(file_reference, **kwargs):
-    """Returns a URL to a file within a docassemble package, or another page in the application."""
+    """Return a URL to a file within a docassemble package or to a page in the application.
+
+    The ``file_reference`` can be a filename like ``'brochure.pdf'`` (relative
+    to the current package's ``static`` folder), a package-qualified reference
+    like ``'docassemble.mypackage:data/static/file.pdf'``, a ``DAFile`` object,
+    or one of several special strings (``'login'``, ``'register'``, ``'root'``,
+    ``'interview'``, ``'temp_url'``, ``'login_url'``, etc.). Keyword arguments
+    are passed as URL parameters.
+
+    Args:
+        file_reference: A filename, package-qualified reference, DAFile object,
+            or special string identifying the target.
+        **kwargs: Additional URL parameters or control arguments like
+            ``_external=True`` for a full URL or ``_attachment=True`` to
+            trigger a download.
+
+    Returns:
+        str: A URL string.
+    """
     if file_reference == 'temp_url':
         url = kwargs.get('url', None)
         if url is None:
@@ -2000,7 +2378,7 @@ def url_of(file_reference, **kwargs):
         for param in ('expire', 'url_args', 'next', 'i', 'session', 'resume_existing'):
             if param in kwargs and kwargs[param] is not None:
                 info[param] = kwargs[param]
-        result = server.get_login_url(**info)
+        result = get_login_url(**info)
         if result['status'] == 'success':
             return result['url']
         raise DAError("url_of: " + result['message'])
@@ -2010,26 +2388,36 @@ def url_of(file_reference, **kwargs):
         kwargs['_question'] = get_current_question()
     if kwargs.get('attachment', False):
         kwargs['_attachment'] = True
-    return server.url_finder(file_reference, **kwargs)
+    return url_finder(file_reference, **kwargs)
 
 
 def server_capabilities():
-    """Returns a dictionary with true or false values indicating various capabilities of the server."""
+    """Return a dictionary of boolean flags indicating what the server supports.
+
+    Keys include ``'sms'``, ``'fax'``, ``'google_login'``, ``'facebook_login'``,
+    ``'auth0_login'``, ``'keycloak_login'``, ``'authentik_login'``,
+    ``'azure_login'``, ``'phone_login'``, ``'voicerss'``, ``'s3'``,
+    ``'azure'``, ``'github'``, ``'pypi'``, ``'googledrive'``, and
+    ``'google_maps'``.
+
+    Returns:
+        dict: A dictionary mapping capability names to True/False values.
+    """
     result = {'sms': False, 'fax': False, 'google_login': False, 'facebook_login': False, 'auth0_login': False, 'keycloak_login': False, 'authentik_login': False, 'azure_login': False, 'miniorange_login': False, 'phone_login': False, 'voicerss': False, 's3': False, 'azure': False, 'github': False, 'pypi': False, 'googledrive': False, 'google_maps': False}
-    if 'twilio' in server.daconfig and isinstance(server.daconfig['twilio'], (list, dict)):
-        if isinstance(server.daconfig['twilio'], list):
-            tconfigs = server.daconfig['twilio']
+    if 'twilio' in get_configuration() and isinstance(get_configuration()['twilio'], (list, dict)):
+        if isinstance(get_configuration()['twilio'], list):
+            tconfigs = get_configuration()['twilio']
         else:
-            tconfigs = [server.daconfig['twilio']]
+            tconfigs = [get_configuration()['twilio']]
         for tconfig in tconfigs:
             if 'enable' in tconfig and not tconfig['enable']:
                 continue
             result['sms'] = True
             if tconfig.get('fax', False):
                 result['fax'] = True
-            if 'phone login' in server.daconfig:
+            if 'phone login' in get_configuration():
                 result['phone_login'] = True
-    if 'oauth' in server.daconfig and isinstance(server.daconfig['oauth'], dict):
+    if 'oauth' in get_configuration() and isinstance(get_configuration()['oauth'], dict):
         oauth_providers = [
             ('google', 'google_login'),
             ('facebook', 'facebook_login'),
@@ -2042,35 +2430,35 @@ def server_capabilities():
             ('github', 'github')
         ]
         for provider, result_key in oauth_providers:
-            if provider in server.daconfig['oauth'] and isinstance(server.daconfig['oauth'][provider], dict) and ('enable' not in server.daconfig['oauth'][provider] or server.daconfig['oauth'][provider]['enable']):
+            if provider in get_configuration()['oauth'] and isinstance(get_configuration()['oauth'][provider], dict) and ('enable' not in get_configuration()['oauth'][provider] or get_configuration()['oauth'][provider]['enable']):
                 result[result_key] = True
-    if 'pypi' in server.daconfig and server.daconfig['pypi'] is True:
+    if 'pypi' in get_configuration() and get_configuration()['pypi'] is True:
         result['pypi'] = True
-    if 'google' in server.daconfig and isinstance(server.daconfig['google'], dict) and ('google maps api key' in server.daconfig['google'] or 'api key' in server.daconfig['google']):
+    if 'google' in get_configuration() and isinstance(get_configuration()['google'], dict) and ('google maps api key' in get_configuration()['google'] or 'api key' in get_configuration()['google']):
         result['google_maps'] = True
     for key in ['voicerss', 's3', 'azure']:
-        if key in server.daconfig and isinstance(server.daconfig[key], dict):
-            if not ('enable' in server.daconfig[key] and not server.daconfig[key]['enable']):
+        if key in get_configuration() and isinstance(get_configuration()[key], dict):
+            if not ('enable' in get_configuration()[key] and not get_configuration()[key]['enable']):
                 result[key] = True
     return result
 
 # def generate_csrf(*pargs, **kwargs):
-#     return server.generate_csrf(*pargs, **kwargs)
+#     return generate_csrf(*pargs, **kwargs)
 # def chat_partners(*pargs, **kwargs):
 #     return dict(peer=0, help=0)
 # def absolute_filename(*pargs, **kwargs):
-#     return server.absolute_filename(*pargs, **kwargs)
+#     return absolute_filename(*pargs, **kwargs)
 
 
-def update_server(**kwargs):
-    for arg, func in kwargs.items():
-        # logmessage("Setting " + str(arg))
-        if arg == 'bg_action':
-            def worker_wrapper(action, ui_notification, the_func=func, **kwargs):
-                return worker_caller(the_func, ui_notification, {'action': action, 'arguments': kwargs})
-            setattr(server, arg, worker_wrapper)
-        else:
-            setattr(server, arg, func)
+# def update_server(**kwargs):
+#     for arg, func in kwargs.items():
+#         # logmessage("Setting " + str(arg))
+#         if arg == 'bg_action':
+#             def worker_wrapper(action, ui_notification, the_func=func, **kwargs):
+#                 return worker_caller(the_func, ui_notification, {'action': action, 'arguments': kwargs})
+#             setattr(server, arg, worker_wrapper)
+#         else:
+#             setattr(server, arg, func)
 
 # the_write_record = basic_write_record
 
@@ -2148,10 +2536,10 @@ class GenericObject:
         self.role = 'user'
 
 # class ThreadVariables(threading.local):
-#     language = server.default_language
-#     dialect = server.default_dialect
-#     country = server.default_country
-#     locale = server.default_locale
+#     language = get_default_language()
+#     dialect = get_default_dialect()
+#     country = get_default_country()
+#     locale = get_default_locale()
 #     current_info = {}
 #     internal = {}
 #     # user_dict = None
@@ -2182,162 +2570,157 @@ class GenericObject:
 #         self.initialized = True
 #         self.__dict__.update(kw)
 
-this_thread = threading.local()
 
-def populate_this_thread_defaults():
-    this_thread.language = server.default_language
-    this_thread.dialect = server.default_dialect
-    this_thread.voice = server.default_voice
-    this_thread.country = server.default_country
-    this_thread.locale = server.default_locale
-    this_thread.current_info = {}
-    this_thread.internal = {}
-    this_thread.initialized = False
-    this_thread.session_id = None
-    this_thread.current_package = None
-    this_thread.interview = None
-    this_thread.interview_status = None
-    this_thread.evaluation_context = None
-    this_thread.gathering_mode = {}
-    this_thread.global_vars = GenericObject()
-    this_thread.current_variable = []
-    this_thread.open_files = set()
-    this_thread.markdown = markdown.Markdown(extensions=['smarty', 'markdown.extensions.sane_lists', 'markdown.extensions.tables', 'markdown.extensions.attr_list', 'markdown.extensions.md_in_html', 'footnotes'], output_format='html5')
-    this_thread.saved_files = {}
-    this_thread.message_log = []
-    this_thread.misc = {}
-    this_thread.probing = False
-    this_thread.prevent_going_back = False
-    this_thread.current_question = None
-    this_thread.current_section = None
+# exec with user_dict
+# docassemble_base/docassemble/base/parse.py
+# docassemble_base/docassemble/base/functions.py
+# docassemble_webapp/docassemble/webapp/tasks/worker_tasks.py
+# docassemble_webapp/docassemble/webapp/interview/helpers.py
+# docassemble_webapp/docassemble/webapp/interview/views.py
+# docassemble_webapp/docassemble/webapp/sms/views.py
 
-populate_this_thread_defaults()
+# reset_local_variables:
+# docassemble_base/docassemble/base/parse.py
+#   - commented out
+# docassemble_base/docassemble/base/functions.py
+#   - function definition
+# docassemble_webapp/docassemble/webapp/cron.py
+#   - before running assemble
+# docassemble_webapp/docassemble/webapp/tasks/worker_tasks.py
+#   - within each task
+# docassemble_webapp/docassemble/webapp/tasks/worker_common.py
+#   - bg_context contextmanager
+# docassemble_webapp/docassemble/webapp/main/views.py
+#   - before_request
 
-
-def enable_threading():
-    global this_thread
-    this_thread = SimpleNamespace()
-    populate_this_thread_defaults()
-
-
-def backup_thread_variables():
-    reset_context()
-    for key in ('pending_error', 'docx_subdocs', 'dbcache'):
-        if key in this_thread.misc:
-            del this_thread.misc[key]
-    backup = {}
-    for key in ('interview', 'interview_status', 'open_files', 'current_question'):
-        if hasattr(this_thread, key):
-            backup[key] = getattr(this_thread, key)
-    for key in ['language', 'dialect', 'country', 'locale', 'current_info', 'internal', 'initialized', 'session_id', 'current_package', 'interview', 'interview_status', 'evaluation_context', 'gathering_mode', 'global_vars', 'current_variable', 'saved_files', 'message_log', 'misc', 'probing', 'prevent_going_back', 'current_question']:
-        if hasattr(this_thread, key):
-            backup[key] = getattr(this_thread, key)
-            if key == 'global_vars':
-                this_thread.global_vars = GenericObject()
-            elif key == 'misc':
-                for key in [item for item in this_thread.misc.keys() if item.startswith('yaml_')]:
-                    del this_thread.misc[key]
-                setattr(this_thread, key, copy.deepcopy(this_thread.misc))
-            elif key == 'current_info':
-                setattr(this_thread, key, copy.deepcopy(getattr(this_thread, key)))
-            elif key in ('internal', 'gathering_mode', 'saved_files'):
-                setattr(this_thread, key, {})
-            elif key in ('current_variable', 'message_log'):
-                setattr(this_thread, key, [])
-    return backup
+# backup_thread_variables:
+# docassemble_base/docassemble/base/functions.py
+#  - function definition
+# docassemble_webapp/docassemble/webapp/interview/helpers.py
+#  - get_session_variables
+#  - go_back_in_session
+#  - set_session_variables
+#  - create_new_interview
+#  - get_question_data
+#  - run_action_in_session
+# docassemble_webapp/docassemble/webapp/sms/helpers.py
+#  - sms_body, before calling do_sms. Called by send_sms_invite
 
 
-def restore_thread_variables(backup):
-    # logmessage("restore_thread_variables")
-    for key in list(backup.keys()):
-        setattr(this_thread, key, backup[key])
+
+# def backup_thread_variables():
+#     reset_context()
+#     for key in ('pending_error', 'docx_subdocs', 'dbcache'):
+#         if key in this_thread.misc:
+#             del this_thread.misc[key]
+#     backup = {}
+#     for key in ('interview', 'interview_status', 'open_files', 'current_question'):
+#         if hasattr(this_thread, key):
+#             backup[key] = getattr(this_thread, key)
+#     for key in ['language', 'dialect', 'country', 'locale', 'current_info', 'internal', 'initialized', 'session_id', 'current_package', 'interview', 'interview_status', 'evaluation_context', 'gathering_mode', 'global_vars', 'current_variable', 'saved_files', 'message_log', 'misc', 'probing', 'prevent_going_back', 'current_question']:
+#         if hasattr(this_thread, key):
+#             backup[key] = getattr(this_thread, key)
+#             if key == 'global_vars':
+#                 this_thread.global_vars = GenericObject()
+#             elif key == 'misc':
+#                 for key in [item for item in this_thread.misc.keys() if item.startswith('yaml_')]:
+#                     del this_thread.misc[key]
+#                 setattr(this_thread, key, copy.deepcopy(this_thread.misc))
+#             elif key == 'current_info':
+#                 setattr(this_thread, key, copy.deepcopy(getattr(this_thread, key)))
+#             elif key in ('internal', 'gathering_mode', 'saved_files'):
+#                 setattr(this_thread, key, {})
+#             elif key in ('current_variable', 'message_log'):
+#                 setattr(this_thread, key, [])
+#     return backup
+
+
+# def restore_thread_variables(backup):
+#     # logmessage("restore_thread_variables")
+#     for key in list(backup.keys()):
+#         setattr(this_thread, key, backup[key])
 
 
 def background_response(*pargs, **kwargs):
-    """Finishes a background task."""
+    """Finish a background task and optionally return a result.
+
+    Must be called at the end of every background action code block.
+    When called with a value, that value is retrievable via ``.get()``
+    on the task object.  Can also be called with keyword arguments to
+    populate target areas on the screen, set field values, run
+    JavaScript, or trigger a screen refresh.
+
+    Args:
+        *pargs: An optional return value, or special control strings
+            such as ``'refresh'``, ``'javascript'``, ``'flash'``, or
+            ``'fields'``.
+        **kwargs: Optional keyword arguments such as ``target`` and
+            ``content`` for populating ``[TARGET ...]`` areas.
+    """
     raise BackgroundResponseError(*pargs, **kwargs)
 
 
 def background_response_action(*pargs, **kwargs):
-    """Finishes a background task by running an action to save values."""
+    """Finish a background task by triggering an action to save values to the interview dictionary.
+
+    Use this instead of :func:`background_response` when the background task
+    needs to persist changes to interview variables.  The first argument is
+    the name of the action to run; keyword arguments are passed to that action.
+
+    Args:
+        *pargs: The action name as the first positional argument.
+        **kwargs: Arguments to pass to the specified action.
+    """
     raise BackgroundResponseActionError(*pargs, **kwargs)
 
 
 def background_error_action(*pargs, **kwargs):
-    """Indicates an action that should be run if the current background task results in an error."""
+    """Register an action to run if the current background task raises an error.
+
+    Sets up an error handler for the background task.  If the task raises an
+    exception, the specified action will be run.
+
+    Args:
+        *pargs: The action name as the first positional argument.
+        **kwargs: Arguments to pass to the error-handling action.
+    """
     this_thread.current_info['on_error'] = {'action': pargs[0], 'arguments': kwargs}
 
 
 def background_action(*pargs, **kwargs):
-    """Runs an action in the background."""
+    """Start an interview action as a background (Celery) task and return immediately.
+
+    The specified action runs asynchronously in a Celery worker.  Returns a
+    task object whose ``.ready()``, ``.failed()``, ``.wait()``, ``.get()``,
+    and ``.result()`` methods can be used to monitor and retrieve the result.
+
+    Args:
+        *pargs: The action name as the first positional argument, and an
+            optional second argument for the UI notification mode.
+        **kwargs: Arguments to pass to the action, accessible inside the
+            action via :func:`action_argument`.
+
+    Returns:
+        A task object representing the background task.
+    """
     action = pargs[0]
     if len(pargs) > 1:
         ui_notification = pargs[1]
     else:
         ui_notification = None
-    return server.bg_action(action, ui_notification, **kwargs)
+    return bg_action(action, ui_notification, **kwargs)
 
 
-class BackgroundResult:
-
-    def __init__(self, result):
-        for attr in ('value', 'error_type', 'error_trace', 'error_message', 'variables'):
-            if hasattr(result, attr):
-                setattr(self, attr, getattr(result, attr))
-            else:
-                setattr(self, attr, None)
-
-
-class MyAsyncResult:
-
-    def wait(self):
-        if not hasattr(self, '_cached_result'):
-            self._cached_result = BackgroundResult(server.worker_convert(self.obj).get())
-        return True
-
-    def failed(self):
-        if not hasattr(self, '_cached_result'):
-            self._cached_result = BackgroundResult(server.worker_convert(self.obj).get())
-        if self._cached_result.error_type is not None:
-            return True
-        return False
-
-    def ready(self):
-        return server.worker_convert(self.obj).ready()
-
-    def result(self):
-        if not hasattr(self, '_cached_result'):
-            self._cached_result = BackgroundResult(server.worker_convert(self.obj).get())
-        return self._cached_result
-
-    def get(self):
-        if not hasattr(self, '_cached_result'):
-            self._cached_result = BackgroundResult(server.worker_convert(self.obj).get())
-        return self._cached_result.value
-
-    def revoke(self, terminate=True):
-        return server.worker_convert(self.obj).revoke(terminate=terminate)
-
-    def status(self):
-        return server.worker_convert(self.obj).status
-
-    def state(self):
-        return server.worker_convert(self.obj).state
-
-    def date_done(self):
-        return server.worker_convert(self.obj).date_done
-
-
-def worker_caller(func, ui_notification, action):
-    # logmessage("Got to worker_caller in functions")
-    result = MyAsyncResult()
-    result.obj = func.delay(this_thread.current_info['yaml_filename'], this_thread.current_info['user'], this_thread.current_info['session'], this_thread.current_info['secret'], this_thread.current_info['url'], this_thread.current_info['url_root'], action, extra=ui_notification)
-    if ui_notification is not None:
-        worker_key = 'da:worker:uid:' + str(this_thread.current_info['session']) + ':i:' + str(this_thread.current_info['yaml_filename']) + ':userid:' + str(this_thread.current_info['user']['the_user_id'])
-        # logmessage("worker_caller: id is " + str(result.obj.id) + " and key is " + worker_key)
-        server.server_redis.rpush(worker_key, result.obj.id)
-    # logmessage("worker_caller: id is " + str(result.obj.id))
-    return result
+# def worker_caller(func, ui_notification, action):
+#     # logmessage("Got to worker_caller in functions")
+#     result = MyAsyncResult()
+#     result.obj = func.delay(this_thread.current_info['yaml_filename'], this_thread.current_info['user'], this_thread.current_info['session'], this_thread.current_info['secret'], this_thread.current_info['url'], this_thread.current_info['url_root'], action, extra=ui_notification)
+#     if ui_notification is not None:
+#         worker_key = 'da:worker:uid:' + str(this_thread.current_info['session']) + ':i:' + str(this_thread.current_info['yaml_filename']) + ':userid:' + str(this_thread.current_info['user']['the_user_id'])
+#         # logmessage("worker_caller: id is " + str(result.obj.id) + " and key is " + worker_key)
+#         get_server_redis().rpush(worker_key, result.obj.id)
+#     # logmessage("worker_caller: id is " + str(result.obj.id))
+#     return result
 
 # def null_chat_partners(*pargs, **kwargs):
 #     return dict(peer=0, help=0)
@@ -2370,26 +2753,26 @@ class SafeYaml:
 
     def _get_yaml(self):
         if self._yaml_type not in this_thread.misc:
-            if self._yaml_type == 'bytesyaml':
+            if self._yaml_type == 'yaml_bytesyaml':
                 the_yaml = ruamel.yaml.YAML(typ=['safe', 'bytes'])
             else:
                 the_yaml = ruamel.yaml.YAML(typ=['safe', 'string'])
-            if self._yaml_type == 'prettyyaml':
+            if self._yaml_type == 'yaml_prettyyaml':
                 the_yaml.indent(mapping=2, sequence=4, offset=2)
                 the_yaml.default_flow_style = False
                 the_yaml.default_style = '|'
                 the_yaml.allow_unicode = True
-            elif self._yaml_type == 'altyaml':
+            elif self._yaml_type == 'yaml_altyaml':
                 the_yaml.indent(mapping=2, sequence=4, offset=2)
                 the_yaml.default_flow_style = False
                 the_yaml.default_style = '|'
                 the_yaml.allow_unicode = True
-            elif self._yaml_type == 'bytesyaml':
+            elif self._yaml_type == 'yaml_bytesyaml':
                 the_yaml.default_flow_style = False
                 the_yaml.default_style = '"'
                 the_yaml.allow_unicode = True
                 the_yaml.width = 10000
-            elif self._yaml_type == 'altyamlstring':
+            elif self._yaml_type == 'yaml_altyamlstring':
                 the_yaml.default_flow_style = False
                 the_yaml.default_style = '"'
                 the_yaml.allow_unicode = True
@@ -2416,49 +2799,22 @@ bytesyaml = SafeYaml('yaml_bytesyaml')
 altyamlstring = SafeYaml('yaml_altyamlstring')
 
 
-def ordinal_function_en(i, **kwargs):
-    try:
-        i = int(i)
-    except:
-        i = 0
-    use_word = kwargs.get('use_word', None)
-    if use_word is True:
-        kwargs['function'] = 'ordinal'
-    elif use_word is False:
-        kwargs['function'] = 'ordinal_num'
-    else:
-        if i < 11:
-            kwargs['function'] = 'ordinal'
-        else:
-            kwargs['function'] = 'ordinal_num'
-    return number_to_word(i, **kwargs)
-
-ordinal_functions = {
-    'en': ordinal_function_en,
-    '*': ordinal_function_en
-}
-
-
-def fix_punctuation(text, mark=None, other_marks=None):
-    """Ensures the text ends with punctuation."""
-    ensure_definition(text, mark, other_marks)
-    if other_marks is None:
-        other_marks = ['.', '?', '!']
-    if not isinstance(other_marks, list):
-        other_marks = list(other_marks)
-    if mark is None:
-        mark = '.'
-    text = text.rstrip()
-    if mark == '':
-        return text
-    for end_mark in set([mark] + other_marks):
-        if text.endswith(end_mark):
-            return text
-    return text + mark
-
-
 def item_label(num, level=None, punctuation=True):
-    """Given an index and an outline level, returns I., II., A., etc."""
+    """Return a formatted list item label for a given zero-based index and outline level.
+
+    Args:
+        num (int): The zero-based index of the item.
+        level (int, optional): The outline level (0–6).  Level 0 uses
+            Roman numerals, 1 uses uppercase letters, 2 and 4 use Arabic
+            numerals, 3 and 5 use lowercase letters, 6 uses lowercase Roman
+            numerals. Defaults to ``0``.
+        punctuation (bool, optional): If ``True``, appends the appropriate
+            punctuation mark. Defaults to ``True``.
+
+    Returns:
+        str: The formatted label (e.g. ``'I.'``, ``'A.'``, ``'1.'``,
+            ``'a)'``, ``'(1)'``, ``'(a)'``, ``'i)'``).
+    """
     ensure_definition(num, level, punctuation)
     if level is None:
         level = 0
@@ -2489,7 +2845,17 @@ def item_label(num, level=None, punctuation=True):
 
 
 def alpha(num, case=None):
-    """Given an index, returns A, B, C ... Z, AA, AB, etc."""
+    """Return a letter label for a zero-based index (A, B, … Z, AA, AB, …).
+
+    Args:
+        num (int): The zero-based index.
+        case (str, optional): ``'upper'`` for uppercase (default) or
+            ``'lower'`` for lowercase.
+
+    Returns:
+        str: The alphabetical label (e.g. ``alpha(0)`` returns ``'A'``,
+            ``alpha(25)`` returns ``'Z'``, ``alpha(26)`` returns ``'AA'``).
+    """
     ensure_definition(num, case)
     if case is None:
         case = 'upper'
@@ -2505,7 +2871,21 @@ def alpha(num, case=None):
 
 
 def roman(num, case=None):
-    """Given an index between 0 and 3999, returns a roman numeral between 1 and 4000."""
+    """Return a Roman numeral for a zero-based index.
+
+    Args:
+        num (int): The zero-based index (0–3998).
+        case (str, optional): ``'upper'`` for uppercase (default) or
+            ``'lower'`` for lowercase.
+
+    Returns:
+        str: The Roman numeral for ``num + 1`` (e.g. ``roman(0)`` returns
+            ``'I'``, ``roman(65)`` returns ``'LXVI'``).
+
+    Raises:
+        ValueError: If ``num + 1`` is not between 1 and 3999.
+        TypeError: If ``num`` is not an integer.
+    """
     ensure_definition(num, case)
     if case is None:
         case = 'upper'
@@ -2526,141 +2906,8 @@ def roman(num, case=None):
     return result
 
 
-def words():
-    return word_collection[this_thread.language]
 
 
-class LazyWord:
-
-    def __init__(self, *args, **kwargs):
-        if len(kwargs) > 0:
-            self.original = args[0] % kwargs
-        else:
-            self.original = args[0]
-
-    def __mod__(self, other):
-        return word(self.original) % other
-
-    def __str__(self):
-        return word(self.original)
-
-
-class LazyArray:
-
-    def __init__(self, array):
-        self.original = array
-
-    def compute(self):
-        return [word(item) for item in self.original]
-
-    def copy(self):
-        return self.compute().copy()
-
-    def pop(self, *pargs):
-        return str(self.original.pop(*pargs))
-
-    def __add__(self, other):
-        return self.compute() + other
-
-    def index(self, *pargs, **kwargs):
-        return self.compute().index(*pargs, **kwargs)
-
-    def clear(self):
-        self.original = []
-
-    def append(self, other):
-        self.original.append(other)
-
-    def remove(self, other):
-        self.original.remove(other)
-
-    def extend(self, other):
-        self.original.extend(other)
-
-    def __contains__(self, item):
-        return self.compute().__contains__(item)
-
-    def __iter__(self):
-        return self.compute().__iter__()
-
-    def __len__(self):
-        return self.compute().__len__()
-
-    def __delitem__(self, index):
-        self.original.__delitem__(index)
-
-    def __reversed__(self):
-        return self.compute().__reversed__()
-
-    def __setitem__(self, index, the_value):
-        return self.original.__setitem__(index, the_value)
-
-    def __getitem__(self, index):
-        return self.compute()[index]
-
-    def __str__(self):
-        return str(self.compute())
-
-    def __repr__(self):
-        return repr(self.compute())
-
-    def __eq__(self, other):
-        return self.original == other
-
-
-def word(the_word, **kwargs):
-    """Returns the word translated into the current language.  If a translation
-    is not known, the input is returned."""
-    # Currently, no kwargs are used, but in the future, this function could be
-    # expanded to use kwargs.  For example, for languages with gendered words,
-    # the gender could be passed as a keyword argument.
-    if the_word is True:
-        the_word = 'yes'
-    elif the_word is False:
-        the_word = 'no'
-    elif the_word is None:
-        the_word = "I don't know"
-    if isinstance(the_word, LazyWord):
-        the_word = the_word.original
-    try:
-        the_word = word_collection[kwargs.get('language', this_thread.language)][the_word]
-    except:
-        the_word = str(the_word)
-    if kwargs.get('capitalize', False):
-        return capitalize(the_word)
-    return the_word
-
-
-def update_language_function(lang, term, func):
-    if term not in language_functions:
-        language_functions[term] = {}
-    language_functions[term][lang] = func
-
-
-def update_nice_numbers(lang, defs):
-    if lang not in nice_numbers:
-        nice_numbers[lang] = {}
-    for number, the_word in defs.items():
-        nice_numbers[lang][str(number)] = the_word
-
-
-def update_ordinal_numbers(lang, defs):
-    if lang not in ordinal_numbers:
-        ordinal_numbers[lang] = {}
-    for number, the_word in defs.items():
-        ordinal_numbers[lang][str(number)] = the_word
-
-
-def update_ordinal_function(lang, func):
-    ordinal_functions[lang] = func
-
-
-def update_word_collection(lang, defs):
-    if lang not in word_collection:
-        word_collection[lang] = {}
-    for the_word, translation in defs.items():
-        if translation is not None:
-            word_collection[lang][the_word] = translation
 
 # def set_da_config(config):
 #     global daconfig
@@ -2668,12 +2915,18 @@ def update_word_collection(lang, defs):
 
 
 def get_config(key, none_value=None):
-    """Returns a value from the docassemble configuration.  If not
-    defined, returns None or the value of the optional keyword
-    argument, none_value.
+    """Return a value from the docassemble configuration file.
 
+    Args:
+        key (str): The configuration directive to look up.
+        none_value (optional): The value to return if the key is not found in
+            the configuration. Defaults to None.
+
+    Returns:
+        The configuration value associated with the key, or ``none_value``
+            if the key is not present.
     """
-    return server.daconfig.get(key, none_value)
+    return get_configuration().get(key, none_value)
 
 # def set_default_language(lang):
 #     global default_language
@@ -2695,14 +2948,6 @@ def get_config(key, none_value=None):
 #     return
 
 
-def get_default_timezone():
-    """Returns the default timezone (e.g., 'America/New_York').  This is
-    the time zone of the server, unless the default timezone is set in
-    the docassemble configuration.
-
-    """
-    return server.default_timezone
-
 # def reset_thread_local():
 #     this_thread.open_files = set()
 #     this_thread.temporary_resources = set()
@@ -2712,196 +2957,42 @@ def get_default_timezone():
 #     this_thread.message_log = []
 
 
-def reset_local_variables():
-    # logmessage("reset_local_variables")
-    this_thread.language = server.default_language
-    this_thread.dialect = server.default_dialect
-    this_thread.voice = server.default_voice
-    this_thread.country = server.default_country
-    this_thread.locale = server.default_locale
-    this_thread.session_id = None
-    this_thread.interview = None
-    this_thread.interview_status = None
-    this_thread.evaluation_context = None
-    this_thread.gathering_mode = {}
-    this_thread.global_vars = GenericObject()
-    this_thread.current_variable = []
-    # this_thread.template_vars = []
-    this_thread.open_files = set()
-    this_thread.saved_files = {}
-    this_thread.message_log = []
-    this_thread.misc = {}
-    this_thread.probing = False
-    this_thread.current_info = {}
-    this_thread.current_package = None
-    this_thread.current_question = None
-    this_thread.current_section = None
-    this_thread.internal = {}
-    this_thread.markdown = markdown.Markdown(extensions=['smarty', 'markdown.extensions.sane_lists', 'markdown.extensions.tables', 'markdown.extensions.attr_list', 'markdown.extensions.md_in_html', 'footnotes'], output_format='html5')
-    this_thread.prevent_going_back = False
+# def reset_local_variables():
+#     # logmessage("reset_local_variables")
+#     this_thread.language = server.default_language
+#     this_thread.dialect = server.default_dialect
+#     this_thread.voice = server.default_voice
+#     this_thread.country = server.default_country
+#     this_thread.locale = server.default_locale
+#     this_thread.session_id = None
+#     this_thread.interview = None
+#     this_thread.interview_status = None
+#     this_thread.evaluation_context = None
+#     this_thread.gathering_mode = {}
+#     this_thread.global_vars = GenericObject()
+#     this_thread.current_variable = []
+#     # this_thread.template_vars = []
+#     this_thread.open_files = set()
+#     this_thread.saved_files = {}
+#     this_thread.message_log = []
+#     this_thread.misc = {}
+#     this_thread.probing = False
+#     this_thread.current_info = {}
+#     this_thread.current_package = None
+#     this_thread.current_question = None
+#     this_thread.current_section = None
+#     this_thread.internal = {}
+#     this_thread.markdown = markdown.Markdown(extensions=['smarty', 'markdown.extensions.sane_lists', 'markdown.extensions.tables', 'markdown.extensions.attr_list', 'markdown.extensions.md_in_html', 'footnotes'], output_format='html5')
+#     this_thread.prevent_going_back = False
 
 
 def prevent_going_back():
-    """Instructs docassemble to disable the user's back button, so that the user cannot
-    go back and change any answers before this point in the interview."""
+    """Disable the back button so the user cannot revisit previous questions.
+
+    Once called, the user will not be able to go back and change any answers
+    entered before this point in the interview.
+    """
     this_thread.prevent_going_back = True
-
-
-def set_language(lang, dialect=None, voice=None):
-    """Sets the language to use for linguistic functions.  E.g.,
-    set_language('es') to set the language to Spanish.  Use the
-    keyword argument "dialect" to set a dialect. Use the keyword
-    argument "voice" to set a voice.
-
-    """
-    try:
-        if dialect:
-            this_thread.dialect = dialect
-        elif lang != this_thread.language:
-            this_thread.dialect = None
-    except:
-        pass
-    try:
-        if voice:
-            this_thread.voice = voice
-        elif lang != this_thread.language:
-            this_thread.voice = None
-    except:
-        pass
-    this_thread.language = lang
-
-
-def get_language():
-    """Returns the current language (e.g., "en")."""
-    return this_thread.language
-
-
-def set_country(country):
-    """Sets the current country (e.g., "US")."""
-    this_thread.country = country
-
-
-def get_country():
-    """Returns the current country (e.g., "US")."""
-    return this_thread.country
-
-
-def get_dialect():
-    """Returns the current dialect."""
-    return this_thread.dialect
-
-
-def get_voice():
-    """Returns the current voice."""
-    return this_thread.voice
-
-
-def set_locale(*pargs, **kwargs):
-    """Sets the current locale.  See also update_locale()."""
-    if len(pargs) == 1:
-        this_thread.locale = pargs[0]
-    if len(kwargs):
-        this_thread.misc['locale_overrides'] = kwargs
-
-
-def get_locale(*pargs):
-    """Given no argments, returns the current locale setting. Given one
-    argument, returns the locale convention indicated by the argument.
-
-    """
-    if len(pargs) == 1:
-        if 'locale_overrides' in this_thread.misc and pargs[0] in this_thread.misc['locale_overrides']:
-            return this_thread.misc['locale_overrides'][pargs[0]]
-        return locale.localeconv().get(pargs[0], None)
-    return this_thread.locale
-
-
-def get_currency_symbol():
-    """Returns the current setting for the currency symbol if there is
-    one, and otherwise returns the default currency symbol.
-
-    """
-    if 'locale_overrides' in this_thread.misc and 'currency_symbol' in this_thread.misc['locale_overrides']:
-        return this_thread.misc['locale_overrides']['currency_symbol']
-    return currency_symbol()
-
-
-def update_locale():
-    """Updates the system locale based on the value set by set_locale()."""
-    if '_' in this_thread.locale:
-        the_locale = str(this_thread.locale)
-    else:
-        the_locale = str(this_thread.language) + '_' + str(this_thread.locale)
-    try:
-        locale.setlocale(locale.LC_ALL, the_locale)
-    except BaseException as err:
-        logmessage("update_locale error: unable to set the locale to " + the_locale)
-        logmessage(err.__class__.__name__ + ": " + str(err))
-        locale.setlocale(locale.LC_ALL, 'en_US.utf8')
-
-
-def comma_list_en(*pargs, **kwargs):
-    """Returns the arguments separated by commas.  If the first argument is a list,
-    that list is used.  Otherwise, the arguments are treated as individual items.
-    See also comma_and_list()."""
-    ensure_definition(*pargs, **kwargs)
-    comma_string = kwargs.get('comma_string', ', ')
-    the_list = []
-    for parg in pargs:
-        if isinstance(parg, str):
-            the_list.append(parg)
-        elif (hasattr(parg, 'instanceName') and hasattr(parg, 'elements')) or isinstance(parg, Iterable):
-            for sub_parg in parg:
-                the_list.append(str(sub_parg))
-        else:
-            the_list.append(str(parg))
-    return comma_string.join(the_list)
-
-
-def comma_and_list_es(*pargs, **kwargs):
-    if 'and_string' not in kwargs:
-        kwargs['and_string'] = 'y'
-    return comma_and_list_en(*pargs, **kwargs)
-
-
-def comma_and_list_de(*pargs, **kwargs):
-    if 'and_string' not in kwargs:
-        kwargs['and_string'] = 'und'
-    if 'oxford' not in kwargs:
-        kwargs['oxford'] = False
-    return comma_and_list_en(*pargs, **kwargs)
-
-
-def comma_and_list_en(*pargs, **kwargs):
-    """Returns an English-language listing of the arguments.  If the first argument is a list,
-    that list is used.  Otherwise, the arguments are treated as individual items in the list.
-    Use the optional argument oxford=False if you do not want a comma before the "and."
-    See also comma_list()."""
-    ensure_definition(*pargs, **kwargs)
-    and_string = kwargs.get('and_string', word('and'))
-    comma_string = kwargs.get('comma_string', ', ')
-    if 'oxford' in kwargs and kwargs['oxford'] is False:
-        extracomma = ""
-    else:
-        extracomma = comma_string.strip()
-    before_and = kwargs.get('before_and', ' ')
-    after_and = kwargs.get('after_and', ' ')
-    the_list = []
-    for parg in pargs:
-        if isinstance(parg, str):
-            the_list.append(parg)
-        elif (hasattr(parg, 'instanceName') and hasattr(parg, 'elements')) or isinstance(parg, Iterable):
-            for sub_parg in parg:
-                the_list.append(str(sub_parg))
-        else:
-            the_list.append(str(parg))
-    if len(the_list) == 0:
-        return str('')
-    if len(the_list) == 1:
-        return the_list[0]
-    if len(the_list) == 2:
-        return the_list[0] + before_and + and_string + after_and + the_list[1]
-    return comma_string.join(the_list[:-1]) + extracomma + before_and + and_string + after_and + the_list[-1]
 
 
 def manual_line_breaks(text):
@@ -2911,42 +3002,20 @@ def manual_line_breaks(text):
     return re.sub(r' *\r?\n *', ' [BR] ', str(text))
 
 
-def add_separators_en(*pargs, **kwargs):
-    """Accepts a list and returns a list, with semicolons after each item,
-    except "and" after the penultimate item and a period after the
-    last.
-
-    """
-    ensure_definition(*pargs, **kwargs)
-    separator = kwargs.get('separator', ';')
-    last_separator = kwargs.get('last_separator', '; ' + word("and"))
-    end_mark = kwargs.get('end_mark', '.')
-    the_list = []
-    for parg in pargs:
-        if isinstance(parg, str):
-            the_list.append(parg.rstrip())
-        elif (hasattr(parg, 'instanceName') and hasattr(parg, 'elements')) or isinstance(parg, Iterable):
-            for sub_parg in parg:
-                the_list.append(str(sub_parg).rstrip())
-        else:
-            the_list.append(str(parg).rstrip())
-    if len(the_list) == 0:
-        return the_list
-    if len(the_list) == 1:
-        return [fix_punctuation(the_list[0], mark=end_mark)]
-    for indexno in range(len(the_list) - 2):  # for 4: 0, 1; for 3: 0; for 2: []
-        the_list[indexno] = the_list[indexno].rstrip(',')
-        the_list[indexno] = fix_punctuation(the_list[indexno], mark=separator)
-    if not the_list[-2].endswith(last_separator):
-        the_list[-2] = the_list[-2].rstrip(last_separator[0])
-        the_list[-2] += last_separator
-    the_list[-1] = fix_punctuation(the_list[-1], mark=end_mark)
-    return the_list
-
-
 def need(*pargs):
-    """Given one or more variables, this function instructs docassemble
-    to do what is necessary to define the variables."""
+    """Ensure that the given variables are defined, asking questions if necessary.
+
+    Evaluating each argument causes docassemble to seek its definition
+    through the normal interview logic.  The function always returns
+    ``True``.  Using ``need()`` is purely for readability; writing
+    ``need(x, y)`` is equivalent to writing ``x; y`` in a code block.
+
+    Args:
+        *pargs: Variables whose definitions should be ensured.
+
+    Returns:
+        bool: Always ``True``.
+    """
     ensure_definition(*pargs)
     for argument in pargs:
         argument  # pylint: disable=pointless-statement
@@ -2964,1200 +3033,111 @@ def pickleable_objects(input_dict):
     return output_dict
 
 
-def ordinal_number_default(the_number, **kwargs):
-    """Returns the "first," "second," "third," etc. for a given number.
-    ordinal_number(1) returns "first."  For a function that can be used
-    on index numbers that start with zero, see ordinal()."""
-    num = str(the_number)
-    if kwargs.get('use_word', True):
-        if this_thread.language in ordinal_numbers and num in ordinal_numbers[this_thread.language]:
-            return ordinal_numbers[this_thread.language][num]
-        if '*' in ordinal_numbers and num in ordinal_numbers['*']:
-            return ordinal_numbers['*'][num]
-    if this_thread.language in ordinal_functions:
-        language_to_use = this_thread.language
-    elif '*' in ordinal_functions:
-        language_to_use = '*'
-    else:
-        language_to_use = 'en'
-    return ordinal_functions[language_to_use](the_number, **kwargs)
-
-
-def salutation_default(indiv, **kwargs):
-    """Returns Mr., Ms., etc. for an individual."""
-    with_name = kwargs.get('with_name', False)
-    with_name_and_punctuation = kwargs.get('with_name_and_punctuation', False)
-    ensure_definition(indiv, with_name, with_name_and_punctuation)
-    used_gender = False
-    if hasattr(indiv, 'salutation_to_use') and indiv.salutation_to_use is not None:
-        salut = indiv.salutation_to_use
-    elif hasattr(indiv, 'is_doctor') and indiv.is_doctor:
-        salut = 'Dr.'
-    elif hasattr(indiv, 'is_judge') and indiv.is_judge:
-        salut = 'Judge'
-    elif hasattr(indiv, 'name') and hasattr(indiv.name, 'suffix') and indiv.name.suffix in ('MD', 'PhD'):
-        salut = 'Dr.'
-    elif hasattr(indiv, 'name') and hasattr(indiv.name, 'suffix') and indiv.name.suffix == 'J':
-        salut = 'Judge'
-    elif indiv.gender == 'female':
-        used_gender = True
-        salut = 'Ms.'
-    else:
-        used_gender = True
-        salut = 'Mr.'
-    if with_name_and_punctuation or with_name:
-        if used_gender and indiv.gender not in ('male', 'female'):
-            salut_and_name = indiv.name.full()
-        else:
-            salut_and_name = salut + ' ' + indiv.name.last
-        if with_name_and_punctuation:
-            if hasattr(indiv, 'is_friendly') and indiv.is_friendly:
-                punct = ','
-            else:
-                punct = ':'
-            return salut_and_name + punct
-        if with_name:
-            return salut_and_name
-    return salut
-
-
-def string_to_number(number):
-    try:
-        float_number = float(number)
-        int_number = int(number)
-        if float_number == int_number:
-            return int_number
-        return float_number
-    except:
-        return number
-
-
-def number_to_word(number, **kwargs):
-    language = kwargs.get('language', None)
-    capitalize_arg = kwargs.get('capitalize', False)
-    function = kwargs.get('function', None)
-    raise_on_error = kwargs.get('raise_on_error', False)
-    if function not in ('ordinal', 'ordinal_num'):
-        function = 'cardinal'
-    if language is None:
-        language = get_language()
-    for lang, loc in (('en', 'en_GB'), ('en', 'en_IN'), ('es', 'es_CO'), ('es', 'es_VE'), ('fr', 'fr_CH'), ('fr', 'fr_BE'), ('fr', 'fr_DZ'), ('pt', 'pt_BR')):
-        if language == lang and this_thread.locale.startswith(loc):
-            language = loc
-            break
-    number = string_to_number(number)
-    if raise_on_error:
-        the_word = num2words.num2words(number, lang=language, to=function)
-    else:
-        try:
-            the_word = num2words.num2words(number, lang=language, to=function)
-        except NotImplementedError:
-            the_word = str(number)
-    if capitalize_arg:
-        return capitalize_function(the_word)
-    return the_word
-
-
-def ordinal_default(the_number, **kwargs):
-    """Returns the "first," "second," "third," etc. for a given number, which is expected to
-    be an index starting with zero.  ordinal(0) returns "first."  For a more literal ordinal
-    number function, see ordinal_number()."""
-    result = ordinal_number(int(float(the_number)) + 1, **kwargs)
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(result)
-    return result
-
-
-def nice_number_default(the_number, **kwargs):
-    """Returns the number as a word in the current language."""
-    capitalize_arg = kwargs.get('capitalize', False)
-    language = kwargs.get('language', None)
-    use_word = kwargs.get('use_word', None)
-    ensure_definition(the_number, capitalize_arg, language)
-    if language is None:
-        language = this_thread.language
-    if language in nice_numbers:
-        language_to_use = language
-    elif '*' in nice_numbers:
-        language_to_use = '*'
-    else:
-        language_to_use = 'en'
-    if isinstance(the_number, float):
-        the_number = float(decimal.Context(prec=8).create_decimal_from_float(the_number))
-    if int(float(the_number)) == float(the_number):
-        the_number = int(float(the_number))
-        is_integer = True
-    else:
-        is_integer = False
-    if language_to_use in nice_numbers and str(the_number) in nice_numbers[language_to_use]:
-        the_word = nice_numbers[language_to_use][str(the_number)]
-        if capitalize_arg:
-            return capitalize_function(the_word)
-        return the_word
-    if use_word or (is_integer and 0 <= the_number < 11 and use_word is not False):
-        try:
-            return number_to_word(the_number, **kwargs)
-        except:
-            pass
-    if isinstance(the_number, int):
-        return str(locale.format_string("%d", the_number, grouping=True))
-    return str(locale.format_string("%.2f", float(the_number), grouping=True)).rstrip('0')
-
-
-def quantity_noun_default(the_number, noun, **kwargs):
-    as_integer = kwargs.get('as_integer', True)
-    capitalize_arg = kwargs.get('capitalize', False)
-    language = kwargs.get('language', None)
-    ensure_definition(the_number, noun, as_integer, capitalize_arg, language)
-    if as_integer:
-        the_number = int(round(the_number))
-    result = nice_number(the_number, language=language) + " " + noun_plural(noun, the_number, language=language)
-    if capitalize_arg:
-        return capitalize_function(result)
-    return result
-
-
-def capitalize_default(a, **kwargs):  # pylint: disable=unused-argument
-    ensure_definition(a)
-    if not isinstance(a, str):
-        a = str(a)
-    if a and len(a) > 1:
-        return a[0].upper() + a[1:]
-    return a
-
-
-def currency_symbol_default(**kwargs):  # pylint: disable=unused-argument
-    """Returns the currency symbol for the current locale."""
-    return str(locale.localeconv()['currency_symbol'])
-
-
-def currency_default(the_value, **kwargs):
-    """Returns the value as a currency, according to the conventions of
-    the current locale.  Use the optional keyword argument
-    decimals=False if you do not want to see decimal places in the
-    number, and the optional currency_symbol for a different symbol
-    than the default.
-
-    """
-    decimals = kwargs.get('decimals', True)
-    symbol = kwargs.get('symbol', None)
-    symbol_precedes = kwargs.get('symbol_precedes', None)
-    ensure_definition(the_value, decimals, symbol)
-    obj_type = type(the_value).__name__
-    if obj_type in ['FinancialList', 'PeriodicFinancialList']:
-        the_value = the_value.total()
-    elif obj_type in ['Value', 'PeriodicValue']:
-        if the_value.exists:
-            the_value = the_value.amount()
-        else:
-            the_value = 0
-    elif obj_type == 'DACatchAll':
-        the_value = float(the_value)
-    try:
-        float(the_value)
-    except:
-        return ''
-    the_float_value = float(the_value)
-    the_symbol = None
-    if symbol is not None:
-        the_symbol = symbol
-    elif 'locale_overrides' in this_thread.misc and 'currency_symbol' in this_thread.misc['locale_overrides']:
-        the_symbol = this_thread.misc['locale_overrides']['currency_symbol']
-    elif language_functions['currency_symbol']['*'] is not currency_symbol_default:
-        the_symbol = currency_symbol()
-    the_symbol_precedes = None
-    if symbol_precedes is not None:
-        the_symbol_precedes = symbol_precedes
-    elif 'locale_overrides' in this_thread.misc and the_float_value < 0 and 'n_cs_precedes' in this_thread.misc['locale_overrides']:
-        the_symbol_precedes = bool(this_thread.misc['locale_overrides']['n_cs_precedes'])
-    elif 'locale_overrides' in this_thread.misc and 'p_cs_precedes' in this_thread.misc['locale_overrides']:
-        the_symbol_precedes = bool(this_thread.misc['locale_overrides']['p_cs_precedes'])
-    if the_symbol is None and the_symbol_precedes is None and decimals:
-        return str(locale.currency(the_float_value, symbol=True, grouping=True))
-    if the_symbol is None:
-        the_symbol = currency_symbol()
-    if the_symbol_precedes is None:
-        if the_float_value < 0:
-            the_symbol_precedes = bool(get_locale('n_cs_precedes'))
-        else:
-            the_symbol_precedes = bool(get_locale('p_cs_precedes'))
-    output = ''
-    if the_symbol_precedes:
-        output += the_symbol
-        if the_float_value < 0:
-            if get_locale('n_sep_by_space'):
-                output += ' '
-        elif get_locale('p_sep_by_space'):
-            output += ' '
-    if decimals:
-        output += locale.format_string('%.' + str(server.daconfig.get('currency decimal places', locale.localeconv()['frac_digits'])) + 'f', the_float_value, grouping=True, monetary=True)
-    else:
-        output += locale.format_string("%d", int(the_float_value), grouping=True, monetary=True)
-    if not the_symbol_precedes:
-        if the_float_value < 0:
-            if get_locale('n_sep_by_space'):
-                output += ' '
-        elif get_locale('p_sep_by_space'):
-            output += ' '
-        output += the_symbol
-    return output
-
-
-def prefix_constructor(prefix):
-
-    def func(the_word, **kwargs):
-        ensure_definition(the_word, **kwargs)
-        if 'capitalize' in kwargs and kwargs['capitalize']:
-            return capitalize(str(prefix)) + str(the_word)
-        return str(prefix) + str(the_word)
-    return func
-
-
-def double_prefix_constructor_reverse(prefix_one, prefix_two):
-
-    def func(word_one, word_two, **kwargs):
-        ensure_definition(word_one, word_two, **kwargs)
-        if 'capitalize' in kwargs and kwargs['capitalize']:
-            return capitalize(str(prefix_one)) + str(word_two) + str(prefix_two) + str(word_one)
-        return str(prefix_one) + str(word_two) + str(prefix_two) + str(word_one)
-    return func
-
-
-def prefix_constructor_two_arguments(prefix, **kwargs):  # pylint: disable=unused-argument
-
-    def func(word_one, word_two, **kwargs):
-        if 'capitalize' in kwargs and kwargs['capitalize']:
-            return capitalize(str(prefix)) + str(word_one) + ' ' + str(word_two)
-        return str(prefix) + str(word_one) + ' ' + str(word_two)
-    return func
-
-
-def middle_constructor(middle, **kwargs):  # pylint: disable=unused-argument
-
-    def func(a, b, **kwargs):
-        ensure_definition(a, b, **kwargs)
-        if 'capitalize' in kwargs and kwargs['capitalize']:
-            return capitalize(str(a)) + str(middle) + str(b)
-        return str(a) + str(middle) + str(b)
-    return func
-
-
-def possessify_en(a, b, **kwargs):
-    ensure_definition(a, b, **kwargs)
-    if this_thread.evaluation_context == 'docx':
-        apostrophe = "’"
-    else:
-        apostrophe = "'"
-    if 'plural' in kwargs and kwargs['plural']:
-        middle = apostrophe + " "
-    else:
-        middle = apostrophe + "s "
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(str(a)) + str(middle) + str(b)
-    return str(a) + str(middle) + str(b)
-
-
-def a_preposition_b_default(a, b, **kwargs):
-    ensure_definition(a, b, **kwargs)
-    if hasattr(a, 'preposition'):
-        preposition = word(a.preposition)
-    else:
-        preposition = word('in the')
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(str(a)) + str(' ' + preposition + ' ') + str(b)
-    return str(a) + str(' ' + preposition + ' ') + str(b)
-
-
-def verb_present_en(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    new_args = []
-    for arg in pargs:
-        new_args.append(str(arg))
-    if len(new_args) < 2:
-        new_args.append('3sg')
-    output = docassemble_pattern.en.conjugate(*new_args, **kwargs)
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def verb_past_en(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    new_args = []
-    for arg in pargs:
-        new_args.append(arg)
-    if len(new_args) < 2:
-        new_args.append('3sgp')
-    output = docassemble_pattern.en.conjugate(*new_args, **kwargs)
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def number_or_length(target):
-    if isinstance(target, (int, float)):
-        return target
-    if isinstance(target, (list, dict, set, tuple)) or (hasattr(target, 'elements') and isinstance(target.elements, (list, dict, set))):
-        return len(target)
-    if target:
-        return 2
-    return 1
-
-
-def noun_plural_en(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    if kwargs.get('noun_is_singular', False):
-        noun = pargs[0]
-    else:
-        noun = noun_singular_en(pargs[0])
-    if len(pargs) >= 2 and number_or_length(pargs[1]) == 1:
-        return str(noun)
-    output = docassemble_pattern.en.pluralize(str(noun))
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def noun_singular_en(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    if len(pargs) >= 2 and number_or_length(pargs[1]) != 1:
-        return pargs[0]
-    output = docassemble_pattern.en.singularize(str(pargs[0]))
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def indefinite_article_en(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    output = docassemble_pattern.en.article(str(pargs[0]).lower()) + " " + str(pargs[0])
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def verb_present_es(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    new_args = []
-    for arg in pargs:
-        new_args.append(str(arg))
-    if len(new_args) < 2:
-        new_args.append('3sg')
-    if new_args[1] == 'pl':
-        new_args[1] = '3pl'
-    output = docassemble_pattern.es.conjugate(*new_args, **kwargs)
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def verb_past_es(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    new_args = []
-    for arg in pargs:
-        new_args.append(arg)
-    if len(new_args) < 2:
-        new_args.append('3sgp')
-    if new_args[1] == 'ppl':
-        new_args[1] = '3ppl'
-    output = docassemble_pattern.es.conjugate(*new_args, **kwargs)
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def noun_plural_es(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    if kwargs.get('noun_is_singular', False):
-        noun = pargs[0]
-    else:
-        noun = noun_singular_es(pargs[0])
-    if len(pargs) >= 2 and number_or_length(pargs[1]) == 1:
-        return str(noun)
-    output = docassemble_pattern.es.pluralize(str(noun))
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def noun_singular_es(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    if len(pargs) >= 2 and number_or_length(pargs[1]) != 1:
-        return pargs[0]
-    output = docassemble_pattern.es.singularize(str(pargs[0]))
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def indefinite_article_es(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    output = docassemble_pattern.es.article(str(pargs[0]).lower()) + " " + str(pargs[0])
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def verb_present_de(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    new_args = []
-    for arg in pargs:
-        new_args.append(str(arg))
-    if len(new_args) < 2:
-        new_args.append('3sg')
-    if new_args[1] == 'pl':
-        new_args[1] = '3pl'
-    output = docassemble_pattern.de.conjugate(*new_args, **kwargs)
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def verb_past_de(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    new_args = []
-    for arg in pargs:
-        new_args.append(arg)
-    if len(new_args) < 2:
-        new_args.append('3sgp')
-    if new_args[1] == 'ppl':
-        new_args[1] = '3ppl'
-    output = docassemble_pattern.de.conjugate(*new_args, **kwargs)
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def noun_plural_de(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    if kwargs.get('noun_is_singular', False):
-        noun = pargs[0]
-    else:
-        noun = noun_singular_de(pargs[0])
-    if len(pargs) >= 2 and number_or_length(pargs[1]) == 1:
-        return str(noun)
-    output = docassemble_pattern.de.pluralize(str(noun))
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def noun_singular_de(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    if len(pargs) >= 2 and number_or_length(pargs[1]) != 1:
-        return pargs[0]
-    output = docassemble_pattern.de.singularize(str(pargs[0]))
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def indefinite_article_de(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    output = docassemble_pattern.de.article(str(pargs[0]).lower()) + " " + str(pargs[0])
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def verb_present_fr(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    new_args = []
-    for arg in pargs:
-        new_args.append(str(arg))
-    if len(new_args) < 2:
-        new_args.append('3sg')
-    if new_args[1] == 'pl':
-        new_args[1] = '3pl'
-    output = docassemble_pattern.fr.conjugate(*new_args, **kwargs)
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def verb_past_fr(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    new_args = []
-    for arg in pargs:
-        new_args.append(arg)
-    if len(new_args) < 2:
-        new_args.append('3sgp')
-    if new_args[1] == 'ppl':
-        new_args[1] = '3ppl'
-    output = docassemble_pattern.fr.conjugate(*new_args, **kwargs)
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def noun_plural_fr(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    if kwargs.get('noun_is_singular', False):
-        noun = pargs[0]
-    else:
-        noun = noun_singular_fr(pargs[0])
-    if len(pargs) >= 2 and number_or_length(pargs[1]) == 1:
-        return str(noun)
-    output = docassemble_pattern.fr.pluralize(str(noun))
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def noun_singular_fr(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    if len(pargs) >= 2 and number_or_length(pargs[1]) != 1:
-        return pargs[0]
-    output = docassemble_pattern.fr.singularize(str(pargs[0]))
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def indefinite_article_fr(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    output = docassemble_pattern.fr.article(str(pargs[0]).lower()) + " " + str(pargs[0])
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def verb_present_it(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    new_args = []
-    for arg in pargs:
-        new_args.append(str(arg))
-    if len(new_args) < 2:
-        new_args.append('3sg')
-    if new_args[1] == 'pl':
-        new_args[1] = '3pl'
-    output = docassemble_pattern.it.conjugate(*new_args, **kwargs)
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def verb_past_it(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    new_args = []
-    for arg in pargs:
-        new_args.append(arg)
-    if len(new_args) < 2:
-        new_args.append('3sgp')
-    if new_args[1] == 'ppl':
-        new_args[1] = '3ppl'
-    output = docassemble_pattern.it.conjugate(*new_args, **kwargs)
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def noun_plural_it(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    if kwargs.get('noun_is_singular', False):
-        noun = pargs[0]
-    else:
-        noun = noun_singular_it(pargs[0])
-    if len(pargs) >= 2 and number_or_length(pargs[1]) == 1:
-        return str(noun)
-    output = docassemble_pattern.it.pluralize(str(noun))
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def noun_singular_it(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    if len(pargs) >= 2 and number_or_length(pargs[1]) != 1:
-        return pargs[0]
-    output = docassemble_pattern.it.singularize(str(pargs[0]))
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def indefinite_article_it(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    output = docassemble_pattern.it.article(str(pargs[0]).lower()) + " " + str(pargs[0])
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def verb_present_nl(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    new_args = []
-    for arg in pargs:
-        new_args.append(str(arg))
-    if len(new_args) < 2:
-        new_args.append('3sg')
-    if new_args[1] == 'pl':
-        new_args[1] = '3pl'
-    output = docassemble_pattern.nl.conjugate(*new_args, **kwargs)
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def verb_past_nl(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    new_args = []
-    for arg in pargs:
-        new_args.append(arg)
-    if len(new_args) < 2:
-        new_args.append('3sgp')
-    if new_args[1] == 'ppl':
-        new_args[1] = '3ppl'
-    output = docassemble_pattern.nl.conjugate(*new_args, **kwargs)
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def noun_plural_nl(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    if kwargs.get('noun_is_singular', False):
-        noun = pargs[0]
-    else:
-        noun = noun_singular_nl(pargs[0])
-    if len(pargs) >= 2 and number_or_length(pargs[1]) == 1:
-        return str(noun)
-    output = docassemble_pattern.nl.pluralize(str(noun))
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def noun_singular_nl(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    if len(pargs) >= 2 and number_or_length(pargs[1]) != 1:
-        return pargs[0]
-    output = docassemble_pattern.nl.singularize(str(pargs[0]))
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def indefinite_article_nl(*pargs, **kwargs):
-    ensure_definition(*pargs, **kwargs)
-    output = docassemble_pattern.nl.article(str(pargs[0]).lower()) + " " + str(pargs[0])
-    if 'capitalize' in kwargs and kwargs['capitalize']:
-        return capitalize(output)
-    return output
-
-
-def titlecasestr(text):
-    return titlecase.titlecase(str(text))
-
-language_functions = {
-    'in_the': {
-        'en': prefix_constructor('in the ')
-    },
-    'a_preposition_b': {
-        'en': a_preposition_b_default
-    },
-    'a_in_the_b': {
-        'en': middle_constructor(' in the ')
-    },
-    'i_subjective': {
-        'en': lambda *pargs, **kwargs: word('I', **kwargs)
-    },
-    'he_subjective': {
-        'en': lambda *pargs, **kwargs: word('he', **kwargs)
-    },
-    'she_subjective': {
-        'en': lambda *pargs, **kwargs: word('she', **kwargs)
-    },
-    'genderless_subjective': {
-        'en': lambda *pargs, **kwargs: word('they', **kwargs)
-    },
-    'myself': {
-        'en': lambda *pargs, **kwargs: word('myself', **kwargs)
-    },
-    'itself': {
-        'en': lambda *pargs, **kwargs: word('itself', **kwargs)
-    },
-    'herself': {
-        'en': lambda *pargs, **kwargs: word('herself', **kwargs)
-    },
-    'himself': {
-        'en': lambda *pargs, **kwargs: word('himself', **kwargs)
-    },
-    'themselves': {
-        'en': lambda *pargs, **kwargs: word('themselves', **kwargs)
-    },
-    'genderless_self': {
-        'en': lambda *pargs, **kwargs: word('themself', **kwargs)
-    },
-    'yourself': {
-        'en': lambda *pargs, **kwargs: word('yourself', **kwargs)
-    },
-    'yourselves': {
-        'en': lambda *pargs, **kwargs: word('yourselves', **kwargs)
-    },
-    'ourselves': {
-        'en': lambda *pargs, **kwargs: word('ourselves', **kwargs)
-    },
-    'you_subjective': {
-        'en': lambda *pargs, **kwargs: word('you', **kwargs)
-    },
-    'you_subjective_plural': {
-        'en': lambda *pargs, **kwargs: word('you', **kwargs)
-    },
-    'we_subjective': {
-        'en': lambda *pargs, **kwargs: word('we', **kwargs)
-    },
-    'they_subjective': {
-        'en': lambda *pargs, **kwargs: word('they', **kwargs)
-    },
-    'it_subjective': {
-        'en': lambda *pargs, **kwargs: word('it', **kwargs)
-    },
-    'it_objective': {
-        'en': lambda *pargs, **kwargs: word('it', **kwargs)
-    },
-    'them_objective': {
-        'en': lambda *pargs, **kwargs: word('them', **kwargs)
-    },
-    'genderless_objective': {
-        'en': lambda *pargs, **kwargs: word('them', **kwargs)
-    },
-    'me_objective': {
-        'en': lambda *pargs, **kwargs: word('me', **kwargs)
-    },
-    'him_objective': {
-        'en': lambda *pargs, **kwargs: word('him', **kwargs)
-    },
-    'her_objective': {
-        'en': lambda *pargs, **kwargs: word('her', **kwargs)
-    },
-    'you_objective': {
-        'en': lambda *pargs, **kwargs: word('you', **kwargs)
-    },
-    'you_objective_plural': {
-        'en': lambda *pargs, **kwargs: word('you', **kwargs)
-    },
-    'us_objective': {
-        'en': lambda *pargs, **kwargs: word('us', **kwargs)
-    },
-    'are_we': {
-        'en': lambda *pargs, **kwargs: word('are we', **kwargs)
-    },
-    'are_you': {
-        'en': lambda *pargs, **kwargs: word('are you', **kwargs)
-    },
-    'are_you_plural': {
-        'en': lambda *pargs, **kwargs: word('are you', **kwargs)
-    },
-    'am_i': {
-        'en': lambda *pargs, **kwargs: word('am I', **kwargs)
-    },
-    'her': {
-        'en': prefix_constructor('her ')
-    },
-    'his': {
-        'en': prefix_constructor('his ')
-    },
-    'are_word': {
-        'en': prefix_constructor('are ')
-    },
-    'is_word': {
-        'en': prefix_constructor('is ')
-    },
-    'their': {
-        'en': prefix_constructor('their ')
-    },
-    'my_possessive': {
-        'en': prefix_constructor('my ')
-    },
-    'our_possessive': {
-        'en': prefix_constructor('our ')
-    },
-    'of_the': {
-        'en': prefix_constructor('of the ')
-    },
-    'your': {
-        'en': prefix_constructor('your ')
-    },
-    'your_plural': {
-        'en': prefix_constructor('your ')
-    },
-    'some': {
-        'en': prefix_constructor('some ')
-    },
-    'its': {
-        'en': prefix_constructor('its ')
-    },
-    'the': {
-        'en': prefix_constructor('the ')
-    },
-    'these': {
-        'en': prefix_constructor('these ')
-    },
-    'this': {
-        'en': prefix_constructor('this ')
-    },
-    'does_a_b': {
-        'en': prefix_constructor_two_arguments('does ')
-    },
-    'do_a_b': {
-        'en': prefix_constructor_two_arguments('do ')
-    },
-    'did_a_b': {
-        'en': prefix_constructor_two_arguments('did ')
-    },
-    'did_a_b_plural': {
-        'en': prefix_constructor_two_arguments('did ')
-    },
-    'do_i': {
-        'en': prefix_constructor('do I ')
-    },
-    'do_we': {
-        'en': prefix_constructor('do we ')
-    },
-    'do_you': {
-        'en': prefix_constructor('do you ')
-    },
-    'do_you_plural': {
-        'en': prefix_constructor('do you ')
-    },
-    'did_i': {
-        'en': prefix_constructor('did I ')
-    },
-    'did_we': {
-        'en': prefix_constructor('did we ')
-    },
-    'did_you': {
-        'en': prefix_constructor('did you ')
-    },
-    'did_you_plural': {
-        'en': prefix_constructor('did you ')
-    },
-    'was_i': {
-        'en': prefix_constructor('was I ')
-    },
-    'were_we': {
-        'en': prefix_constructor('were we ')
-    },
-    'were_you': {
-        'en': prefix_constructor('were you ')
-    },
-    'were_you_plural': {
-        'en': prefix_constructor('were you ')
-    },
-    'was_a_b': {
-        'en': prefix_constructor_two_arguments('was ')
-    },
-    'were_a_b': {
-        'en': prefix_constructor_two_arguments('were ')
-    },
-    'were_a_b_plural': {
-        'en': prefix_constructor_two_arguments('were ')
-    },
-    'have_i': {
-        'en': prefix_constructor('have I ')
-    },
-    'have_we': {
-        'en': prefix_constructor('have we ')
-    },
-    'have_you': {
-        'en': prefix_constructor('have you ')
-    },
-    'have_you_plural': {
-        'en': prefix_constructor('have you ')
-    },
-    'has_a_b': {
-        'en': prefix_constructor_two_arguments('has ')
-    },
-    'have_a_b': {
-        'en': prefix_constructor_two_arguments('have ')
-    },
-    'verb_past': {
-        'en': verb_past_en,
-        'es': verb_past_es,
-        'de': verb_past_de,
-        'fr': verb_past_fr,
-        'it': verb_past_it,
-        'nl': verb_past_nl
-    },
-    'verb_present': {
-        'en': verb_present_en,
-        'es': verb_present_es,
-        'de': verb_present_de,
-        'fr': verb_present_fr,
-        'it': verb_present_it,
-        'nl': verb_present_nl
-    },
-    'noun_plural': {
-        'en': noun_plural_en,
-        'es': noun_plural_es,
-        'de': noun_plural_de,
-        'fr': noun_plural_fr,
-        'it': noun_plural_it,
-        'nl': noun_plural_nl
-    },
-    'noun_singular': {
-        'en': noun_singular_en,
-        'es': noun_singular_es,
-        'de': noun_singular_de,
-        'fr': noun_singular_fr,
-        'it': noun_singular_it,
-        'nl': noun_singular_nl
-    },
-    'indefinite_article': {
-        'en': indefinite_article_en,
-        'es': indefinite_article_es,
-        'de': indefinite_article_de,
-        'it': indefinite_article_it
-    },
-    'currency_symbol': {
-        '*': currency_symbol_default
-    },
-    'period_list': {
-        '*': lambda: [[12, word("Per Month")], [1, word("Per Year")], [52, word("Per Week")], [24, word("Twice Per Month")], [26, word("Every Two Weeks")]]
-    },
-    'name_suffix': {
-        '*': lambda: ['Jr', 'Sr', 'II', 'III', 'IV', 'V', 'VI']
-    },
-    'currency': {
-        '*': currency_default
-    },
-    'possessify': {
-        'en': possessify_en
-    },
-    'possessify_long': {
-        'en': double_prefix_constructor_reverse('the ', ' of the ')
-    },
-    'comma_and_list': {
-        'en': comma_and_list_en,
-        'es': comma_and_list_es,
-        'de': comma_and_list_de
-    },
-    'comma_list': {
-        'en': comma_list_en
-    },
-    'add_separators': {
-        'en': add_separators_en
-    },
-    'nice_number': {
-        '*': nice_number_default
-    },
-    'quantity_noun': {
-        '*': quantity_noun_default
-    },
-    'ordinal_number': {
-        '*': ordinal_number_default
-    },
-    'ordinal': {
-        '*': ordinal_default
-    },
-    'capitalize': {
-        '*': capitalize_default
-    },
-    'title_case': {
-        '*': titlecasestr
-    },
-    'salutation': {
-        '*': salutation_default
-    }
-}
-
-
-def language_function_constructor(term):
-
-    def func(*args, **kwargs):
-        ensure_definition(*args, **kwargs)
-        language = kwargs.get('language', None)
-        if language is None:
-            language = this_thread.language
-        if language in language_functions[term]:
-            return language_functions[term][language](*args, **kwargs)
-        if '*' in language_functions[term]:
-            return language_functions[term]['*'](*args, **kwargs)
-        if 'en' in language_functions[term]:
-            logmessage("Term " + str(term) + " is not defined for language " + str(language))
-            return language_functions[term]['en'](*args, **kwargs)
-        raise SystemError("term " + str(term) + " not defined in language_functions for English or *")
-    return func
-
-in_the = language_function_constructor('in_the')
-a_preposition_b = language_function_constructor('a_preposition_b')
-a_in_the_b = language_function_constructor('a_in_the_b')
-i_subjective = language_function_constructor('i_subjective')
-he_subjective = language_function_constructor('he_subjective')
-she_subjective = language_function_constructor('she_subjective')
-genderless_subjective = language_function_constructor('genderless_subjective')
-myself = language_function_constructor('myself')
-itself = language_function_constructor('itself')
-herself = language_function_constructor('herself')
-himself = language_function_constructor('himself')
-themselves = language_function_constructor('themselves')
-genderless_self = language_function_constructor('genderless_self')
-yourself = language_function_constructor('yourself')
-yourselves = language_function_constructor('yourselves')
-ourselves = language_function_constructor('ourselves')
-you_subjective = language_function_constructor('you_subjective')
-you_subjective_plural = language_function_constructor('you_subjective_plural')
-we_subjective = language_function_constructor('we_subjective')
-they_subjective = language_function_constructor('they_subjective')
-it_subjective = language_function_constructor('it_subjective')
-it_objective = language_function_constructor('it_objective')
-them_objective = language_function_constructor('them_objective')
-genderless_objective = language_function_constructor('genderless_objective')
-me_objective = language_function_constructor('me_objective')
-him_objective = language_function_constructor('him_objective')
-her_objective = language_function_constructor('her_objective')
-you_objective = language_function_constructor('you_objective')
-you_objective_plural = language_function_constructor('you_objective_plural')
-us_objective = language_function_constructor('us_objective')
-are_we = language_function_constructor('are_we')
-are_you = language_function_constructor('are_you')
-are_you_plural = language_function_constructor('are_you_plural')
-am_i = language_function_constructor('am_i')
-her = language_function_constructor('her')
-his = language_function_constructor('his')
-are_word = language_function_constructor('are_word')
-is_word = language_function_constructor('is_word')
-their = language_function_constructor('their')
-my_possessive = language_function_constructor('my_possessive')
-our_possessive = language_function_constructor('our_possessive')
-of_the = language_function_constructor('of_the')
-your = language_function_constructor('your')
-your_plural = language_function_constructor('your_plural')
-some = language_function_constructor('some')
-its = language_function_constructor('its')
-the = language_function_constructor('the')
-these = language_function_constructor('these')
-this = language_function_constructor('this')
-does_a_b = language_function_constructor('does_a_b')
-do_a_b = language_function_constructor('do_a_b')
-did_a_b = language_function_constructor('did_a_b')
-did_a_b_plural = language_function_constructor('did_a_b_plural')
-do_i = language_function_constructor('do_i')
-do_we = language_function_constructor('do_we')
-do_you = language_function_constructor('do_you')
-do_you_plural = language_function_constructor('do_you_plural')
-did_i = language_function_constructor('did_i')
-did_we = language_function_constructor('did_we')
-did_you = language_function_constructor('did_you')
-did_you_plural = language_function_constructor('did_you_plural')
-was_i = language_function_constructor('was_i')
-were_we = language_function_constructor('were_we')
-were_you = language_function_constructor('were_you')
-were_you_plural = language_function_constructor('were_you_plural')
-was_a_b = language_function_constructor('was_a_b')
-were_a_b = language_function_constructor('were_a_b')
-were_a_b_plural = language_function_constructor('were_a_b_plural')
-have_i = language_function_constructor('have_i')
-have_we = language_function_constructor('have_we')
-have_you = language_function_constructor('have_you')
-have_you_plural = language_function_constructor('have_you_plural')
-has_a_b = language_function_constructor('has_a_b')
-have_a_b = language_function_constructor('have_a_b')
-verb_past = language_function_constructor('verb_past')
-verb_present = language_function_constructor('verb_present')
-noun_plural = language_function_constructor('noun_plural')
-noun_singular = language_function_constructor('noun_singular')
-indefinite_article = language_function_constructor('indefinite_article')
-period_list = language_function_constructor('period_list')
-name_suffix = language_function_constructor('name_suffix')
-currency = language_function_constructor('currency')
-currency_symbol = language_function_constructor('currency_symbol')
-possessify = language_function_constructor('possessify')
-possessify_long = language_function_constructor('possessify_long')
-comma_list = language_function_constructor('comma_list')
-comma_and_list = language_function_constructor('comma_and_list')
-add_separators = language_function_constructor('add_separators')
-nice_number = language_function_constructor('nice_number')
-quantity_noun = language_function_constructor('quantity_noun')
-capitalize = language_function_constructor('capitalize')
-capitalize_function = capitalize
-title_case = language_function_constructor('title_case')
-ordinal_number = language_function_constructor('ordinal_number')
-ordinal = language_function_constructor('ordinal')
-salutation = language_function_constructor('salutation')
-
-if verb_past.__doc__ is None:
-    verb_past.__doc__ = """Given a verb, returns the past tense of the verb."""
-if verb_present.__doc__ is None:
-    verb_present.__doc__ = """Given a verb, returns the present tense of the verb."""
-if noun_plural.__doc__ is None:
-    noun_plural.__doc__ = """Given a noun, returns the plural version of the noun, unless the optional second argument indicates a quantity of 1."""
-if noun_singular.__doc__ is None:
-    noun_singular.__doc__ = """Given a noun, returns the singular version of the noun, unless the optional second argument indicates a quantity other than 1."""
-if indefinite_article.__doc__ is None:
-    indefinite_article.__doc__ = """Given a noun, returns the noun with an indefinite article attached
-                                 (e.g., indefinite_article("fish") returns "a fish")."""
-if capitalize.__doc__ is None:
-    capitalize.__doc__ = """Capitalizes the first letter of the word or phrase."""
-if period_list.__doc__ is None:
-    period_list.__doc__ = """Returns an array of arrays where the first element of each array is a number,
-                          and the second element is a word expressing what that numbers means as a per-year
-                          period.  This is meant to be used in code for a multiple-choice field."""
-if name_suffix.__doc__ is None:
-    name_suffix.__doc__ = """Returns an array of choices for the suffix of a name.
-                          This is meant to be used in code for a multiple-choice field."""
-if period_list.__doc__ is None:
-    period_list.__doc__ = """Returns a list of periods of a year, for inclusion in dropdown items."""
-if name_suffix.__doc__ is None:
-    name_suffix.__doc__ = """Returns a list of name suffixes, for inclusion in dropdown items."""
-if currency.__doc__ is None:
-    currency.__doc__ = """Formats the argument as a currency value, according to language and locale."""
-if currency_symbol.__doc__ is None:
-    currency_symbol.__doc__ = """Returns the symbol for currency, according to the locale."""
-if possessify.__doc__ is None:
-    possessify.__doc__ = """Given two arguments, a and b, returns "a's b." """
-if possessify_long.__doc__ is None:
-    possessify_long.__doc__ = """Given two arguments, a and b, returns "the b of a." """
-if comma_list.__doc__ is None:
-    comma_list.__doc__ = """Returns the arguments separated by commas."""
-if comma_and_list.__doc__ is None:
-    comma_and_list.__doc__ = """Returns the arguments separated by commas with "and" before the last one."""
-if nice_number.__doc__ is None:
-    nice_number.__doc__ = """Takes a number as an argument and returns the number as a word if ten or below."""
-if quantity_noun.__doc__ is None:
-    quantity_noun.__doc__ = """Takes a number and a singular noun as an argument and returns the number as a word if ten or below, followed by the noun in a singular or plural form depending on the number."""
-if capitalize.__doc__ is None:
-    capitalize.__doc__ = """Returns the argument with the first letter capitalized."""
-if title_case.__doc__ is None:
-    title_case.__doc__ = """Returns the argument with the first letter of each word capitalized, as in a title."""
-if ordinal_number.__doc__ is None:
-    ordinal_number.__doc__ = """Given a number, returns "first" or "23rd" for 1 or 23, respectively."""
-if ordinal.__doc__ is None:
-    ordinal.__doc__ = """Given a number that is expected to be an index, returns "first" or "23rd" for 0 or 22, respectively."""
-
-
 def underscore_to_space(a):
     return re.sub('_', ' ', str(a))
 
 
 def space_to_underscore(a):
-    """Converts spaces in the input to underscores in the output and removes characters not safe for filenames."""
+    """Convert spaces to underscores and sanitize the input for use as a filename.
+
+    Replaces spaces with underscores and removes characters that are not safe
+    for filenames using Werkzeug's ``secure_filename``.
+
+    Args:
+        a: The value to convert (coerced to a string).
+
+    Returns:
+        str: A filename-safe string with spaces replaced by underscores.
+    """
     return werkzeug.utils.secure_filename(str(a).encode('ascii', errors='ignore').decode())
 
 
 def message(*pargs, **kwargs):
-    """Presents a screen to the user with the given message."""
+    """Stop the interview and present a message screen to the user.
+
+    Raises a ``QuestionError`` so that docassemble immediately shows a screen
+    with the given title and optional subquestion text.  Code after
+    ``message()`` is never executed.
+
+    Args:
+        *pargs: Positional arguments passed to the underlying
+            ``QuestionError``.  The first argument is the title
+            (``question``) and the optional second argument is the body
+            (``subquestion``).
+        **kwargs: Keyword arguments such as ``question``, ``subquestion``,
+            ``show_restart``, ``show_exit``, ``show_leave``, ``url``, and
+            ``buttons``.
+    """
     raise QuestionError(*pargs, **kwargs)
 
 
 def response(*pargs, **kwargs):
-    """Sends a custom HTTP response."""
+    """Send a custom HTTP response instead of the normal interview screen.
+
+    Raises a ``ResponseError`` so that docassemble immediately returns the
+    specified content to the client.  Code after ``response()`` is never
+    executed.
+
+    Args:
+        *pargs: Positional arguments passed to the underlying
+            ``ResponseError``.
+        **kwargs: Keyword arguments specifying the response type and
+            content.  Use one of: ``response`` (text), ``binaryresponse``
+            (bytes), ``file`` (``DAFile`` or package reference), or ``url``
+            (redirect target).  Optional: ``content_type`` and
+            ``response_code`` (default ``200``).
+    """
     raise ResponseError(*pargs, **kwargs)
 
 
 def json_response(data, response_code=None):
-    """Sends data in JSON format as an HTTP response."""
+    """Send the given data as a JSON HTTP response.
+
+    A shorthand for calling :func:`response` with a JSON-encoded binary
+    body and ``content_type='application/json'``.  Code after
+    ``json_response()`` is never executed.
+
+    Args:
+        data: The data to serialize and return as JSON.
+        response_code (int, optional): The HTTP response code. Defaults to
+            ``200``.
+    """
     raise ResponseError(binaryresponse=(json.dumps(data, sort_keys=True, indent=2) + "\n").encode('utf-8'), content_type="application/json", response_code=response_code)
 
 
 def variables_as_json(include_internal=False):
-    """Sends an HTTP response with all variables in JSON format."""
+    """Send all interview session variables as a JSON HTTP response.
+
+    Like :func:`all_variables` combined with :func:`json_response`: returns
+    all interview variables in simplified, JSON-serializable form.  Code
+    after ``variables_as_json()`` is never executed.
+
+    Args:
+        include_internal (bool, optional): If ``True``, includes the
+            ``_internal`` and ``nav`` variables in the output. Defaults to
+            ``False``.
+    """
     raise ResponseError(None, all_variables=True, include_internal=include_internal)
 
 
 def store_variables_snapshot(data=None, include_internal=False, key=None, persistent=False):
-    """Stores a snapshot of the interview answers in non-encrypted JSON format."""
+    """Store a snapshot of the interview answers in unencrypted JSON format.
+
+    Writes the current interview variables (or provided ``data``) to the
+    database in plain JSON so they can be retrieved later without the user's
+    encryption key.
+
+    Args:
+        data (optional): Data to store instead of the current interview
+            variables. Defaults to ``None`` (uses current interview
+            variables).
+        include_internal (bool, optional): If ``True``, includes
+            ``_internal`` variables in the snapshot. Defaults to ``False``.
+        key (str, optional): A tag string to associate with the snapshot.
+            Defaults to ``None``.
+        persistent (bool, optional): If ``True``, the snapshot persists
+            after the session ends. Defaults to ``False``.
+    """
     session = get_uid()
     filename = this_thread.current_info.get('yaml_filename', None)
     if session is None or filename is None:
@@ -4165,27 +3145,49 @@ def store_variables_snapshot(data=None, include_internal=False, key=None, persis
     if key is not None and not isinstance(key, str):
         raise DAError("store_variables_snapshot: key must be a string")
     if data is None:
-        the_data = serializable_dict(get_user_dict(), include_internal=include_internal)
+        the_data = serializable_dict(get_current_user_dict(), include_internal=include_internal)
     else:
         the_data = safe_json(data)
-    server.write_answer_json(session, filename, the_data, tags=key, persistent=bool(persistent))
+    write_answer_json(session, filename, the_data, tags=key, persistent=bool(persistent))
 
 
 def all_variables(simplify=True, include_internal=False, special=False, make_copy=False):
-    """Returns the interview variables as a dictionary suitable for export to JSON or other formats."""
+    """Return the interview session variables as a dictionary.
+
+    By default, returns a simplified dictionary suitable for JSON
+    serialization (objects converted to dicts, dates to ISO strings).
+    Use ``simplify=False`` for the raw Python dictionary.
+
+    Args:
+        simplify (bool, optional): If ``True`` (default), converts objects
+            to JSON-friendly representations. If ``False``, returns the raw
+            Python dictionary.
+        include_internal (bool, optional): If ``True``, includes the
+            ``_internal`` and ``nav`` variables. Defaults to ``False``.
+        special (str or bool, optional): Pass ``'titles'`` to return
+            interview title metadata, ``'metadata'`` to return consolidated
+            metadata, or ``'tags'`` to return the current session tags.
+            Defaults to ``False``.
+        make_copy (bool, optional): When ``simplify=False``, if ``True``
+            returns a deep copy of the dictionary. Defaults to ``False``.
+
+    Returns:
+        dict or set: The interview variables dictionary, or a set of tags
+            when ``special='tags'``.
+    """
     if special == 'titles':
-        return this_thread.interview.get_title(get_user_dict(), adapted=True)
+        return this_thread.interview.get_title(get_current_user_dict(), adapted=True)
     if special == 'metadata':
         return copy.deepcopy(this_thread.interview.consolidated_metadata)
     if special == 'tags':
         session_tags()
         return copy.deepcopy(this_thread.internal['tags'])
     if simplify:
-        return serializable_dict(get_user_dict(), include_internal=include_internal)
+        return serializable_dict(get_current_user_dict(), include_internal=include_internal)
     if make_copy:
-        new_dict = copy.deepcopy(pickleable_objects(get_user_dict()))
+        new_dict = copy.deepcopy(pickleable_objects(get_current_user_dict()))
     else:
-        new_dict = pickleable_objects(get_user_dict())
+        new_dict = pickleable_objects(get_current_user_dict())
     if not include_internal and '_internal' in new_dict:
         new_dict = copy.copy(new_dict)
         del new_dict['_internal']
@@ -4193,7 +3195,19 @@ def all_variables(simplify=True, include_internal=False, special=False, make_cop
 
 
 def command(*pargs, **kwargs):
-    """Executes a command, such as exit, logout, restart, leave, or wait."""
+    """Trigger an interview exit command such as exit, logout, or restart.
+
+    Raises a ``CommandError`` so that docassemble immediately processes the
+    specified command.  Code after ``command()`` is never executed.
+
+    Args:
+        *pargs: The command string as the first positional argument.  Valid
+            values are ``'restart'``, ``'new_session'``, ``'exit'``,
+            ``'logout'``, ``'exit_logout'``, ``'leave'``, and
+            ``'signin'``.
+        **kwargs: Optional keyword arguments such as ``url`` (the redirect
+            target) and ``sleep`` (seconds to pause in scheduled tasks).
+    """
     raise CommandError(*pargs, **kwargs)
 
 
@@ -4209,13 +3223,20 @@ def unpack_pargs(args):
 
 
 def force_ask(*pargs, **kwargs):
-    """Given a variable name, instructs docassemble to ask a question that
-    would define the variable, even if the variable has already been
-    defined.  This does not change the interview logic, but merely
-    diverts from the interview logic, temporarily, in order to attempt
-    to ask a question.  If more than one variable name is provided,
-    questions will be asked serially.
+    """Force docassemble to ask one or more questions, even if the variables are already defined.
 
+    Triggers the actions mechanism so that the interview shows a question
+    corresponding to each specified variable name, regardless of whether the
+    variable is already defined.  Code after ``force_ask()`` is never reached.
+    Variable names must be passed as strings.
+
+    Args:
+        *pargs: Variable name strings (or action dictionaries) identifying
+            the questions to ask.
+        **kwargs: Optional keyword arguments including ``forget_prior``
+            (bool, default ``False``) to clear pending actions before
+            adding new ones, and ``evaluate`` (bool, default ``False``) to
+            resolve alias variable names to their intrinsic names.
     """
     the_pargs = unpack_pargs(pargs)
     if kwargs.get('forget_prior', False):
@@ -4226,7 +3247,7 @@ def force_ask(*pargs, **kwargs):
         for item in the_pargs:
             if isinstance(item, str) and illegal_variable_name(item):
                 raise DAError("Illegal variable name")
-        raise ForcedNameError(*the_pargs, user_dict=get_user_dict(), evaluate=kwargs.get('evaluate', False))
+        raise ForcedNameError(*the_pargs, user_dict=get_current_user_dict(), evaluate=kwargs.get('evaluate', False))
     force_ask_nameerror(the_pargs[0])
 
 
@@ -4237,20 +3258,27 @@ def force_ask_nameerror(variable_name, priority=False):  # pylint: disable=unuse
 
 
 def force_gather(*pargs, forget_prior=False, evaluate=False):
-    """Similar to force_ask(), except it works globally across all users
-    and sessions and it does not seek definitions of already-defined
-    variables. In addition to making a single attempt to ask a
-    question that offers to define the variable, it enlists the
-    process_action() function to seek the definition of the variable.
-    The process_action() function will keep trying to define the
-    variable until it is defined.
+    """Force docassemble to keep seeking a definition for one or more variables.
 
+    Unlike :func:`force_ask`, this function affects the global interview
+    logic (for all users) and does not require the variable to be
+    undefined.  It adds each variable to an internal gather list so that
+    :func:`process_action` continues to seek its definition until it is
+    defined.  Code after ``force_gather()`` is never reached.
+
+    Args:
+        *pargs: Variable name strings identifying the variables to gather.
+        forget_prior (bool, optional): If ``True``, clears any pending
+            actions before adding the new ones. Defaults to ``False``.
+        evaluate (bool, optional): If ``True``, resolves alias variable
+            names to their intrinsic names before gathering. Defaults to
+            ``False``.
     """
     if forget_prior:
         unique_id = this_thread.current_info['user']['session_uid']
         if 'event_stack' in this_thread.internal and unique_id in this_thread.internal['event_stack']:
             this_thread.internal['event_stack'][unique_id] = []
-    the_user_dict = get_user_dict()
+    the_user_dict = get_current_user_dict()
     the_context = {}
     for var_name in ('x', 'i', 'j', 'k', 'l', 'm', 'n'):
         if var_name in the_user_dict:
@@ -4276,7 +3304,7 @@ def static_filename_path(filereference, return_nonexistent=False):
     else:
         result = package_data_filename(static_filename(filereference), return_nonexistent=return_nonexistent)
     # if result is None or not os.path.isfile(result):
-    #    result = server.absolute_filename("/playgroundstatic/" + re.sub(r'[^A-Za-z0-9\-\_\. ]', '', filereference)).path
+    #    result = absolute_filename("/playgroundstatic/" + re.sub(r'[^A-Za-z0-9\-\_\. ]', '', filereference)).path
     return result
 
 
@@ -4300,11 +3328,23 @@ def static_filename(filereference):
 
 
 def static_image(filereference, width=None):
-    """Inserts appropriate markup to include a static image.  If you know
-    the image path, you can just use the "[FILE ...]" markup.  This function is
-    useful when you want to assemble the image path programmatically.
-    Takes an optional keyword argument "width"
-    (e.g., static_image('docassemble.demo:crawling.png', width='2in'))."""
+    """Return the markup string to embed a static image.
+
+    Produces a ``[FILE ...]`` markup tag that docassemble renders as an
+    image.  Useful when the image path is assembled programmatically
+    rather than written literally in a template.
+
+    Args:
+        filereference (str): A package-qualified file reference such as
+            ``'docassemble.demo:crawling.png'``, or just ``'crawling.png'``
+            for a file in the current package.
+        width (str, optional): The display width, e.g. ``'2in'`` or
+            ``'50%'``. Defaults to ``None`` (no explicit width).
+
+    Returns:
+        str: A ``[FILE ...]`` markup string, or an error string if the
+            reference is invalid.
+    """
     ensure_definition(filereference, width)
     filename = static_filename(filereference)
     if filename is None:
@@ -4315,12 +3355,22 @@ def static_image(filereference, width=None):
 
 
 def qr_code(string, width=None, alt_text=None):
-    """Inserts appropriate markup to include a QR code image.  If you know
-    the string you want to encode, you can just use the "[QR ...]" markup.
-    This function is useful when you want to assemble the string programmatically.
-    Takes an optional keyword argument "width"
-    (e.g., qr_code('https://google.com', width='2in')).  Also takes an optional
-    keyword argument "alt_text" for the alt text."""
+    """Return the markup string to embed a QR code image for the given string.
+
+    Produces a ``[QR ...]`` markup tag that docassemble renders as a QR
+    code image.  Useful when the string to encode is assembled
+    programmatically rather than written literally in a template.
+
+    Args:
+        string (str): The text or URL to encode in the QR code.
+        width (str, optional): The display width, e.g. ``'2in'``. Defaults
+            to ``None`` (no explicit width).
+        alt_text (str, optional): The alt text for the image. Defaults to
+            ``None``.
+
+    Returns:
+        str: A ``[QR ...]`` markup string.
+    """
     ensure_definition(string, width)
     if width is None:
         if alt_text is None:
@@ -4344,6 +3394,34 @@ def standard_template_filename(the_file, return_nonexistent=False):
     return None
 
 
+def package_data_path(package, relative_path):
+    """Resolve a file inside an installed package to a filesystem Path
+    without importing the package's modules.
+
+    Uses the import system's finders (``importlib.util.find_spec``) to
+    locate the package on disk.  Unlike ``importlib.resources.files()``,
+    this does not execute the named module, so a request that supplies an
+    arbitrary dotted package name cannot trigger module-level code.
+    Returns None if the package cannot be located.
+    """
+    try:
+        spec = importlib.util.find_spec(package)
+    except (ImportError, AttributeError, ValueError):
+        return None
+    if spec is None:
+        return None
+    directory = None
+    if spec.submodule_search_locations:
+        for loc in spec.submodule_search_locations:
+            directory = loc
+            break
+    elif spec.origin and spec.origin not in ('built-in', 'frozen'):
+        directory = os.path.dirname(spec.origin)
+    if directory is None:
+        return None
+    return Path(directory, relative_path)
+
+
 def package_template_filename(the_file, **kwargs):
     the_file = the_file.strip()
     parts = the_file.split(":")
@@ -4355,7 +3433,7 @@ def package_template_filename(the_file, **kwargs):
         m = re.search(r'^docassemble\.playground([0-9]+)([A-Za-z]?[A-Za-z0-9]*)$', parts[0])
         if m:
             parts[1] = re.sub(r'^data/templates/', '', parts[1])
-            abs_file = server.absolute_filename("/playgroundtemplate/" + m.group(1) + '/' + (m.group(2) or 'default') + '/' + re.sub(r'[^A-Za-z0-9\-\_\. ]', '', parts[1]))  # pylint: disable=assignment-from-none
+            abs_file = absolute_filename("/playgroundtemplate/" + m.group(1) + '/' + (m.group(2) or 'default') + '/' + re.sub(r'[^A-Za-z0-9\-\_\. ]', '', parts[1]))  # pylint: disable=assignment-from-none
             if abs_file is None:
                 return None
             return abs_file.path
@@ -4363,9 +3441,8 @@ def package_template_filename(the_file, **kwargs):
             parts[1] = 'data/templates/' + parts[1]
         if filename_invalid(parts[1]) or package_name_invalid(parts[0]):
             return None
-        try:
-            path = Path(importlib.resources.files(parts[0]), parts[1])
-        except:
+        path = package_data_path(parts[0], parts[1])
+        if path is None:
             return None
         if path.exists() or kwargs.get('return_nonexistent', False):
             return str(path)
@@ -4402,27 +3479,26 @@ def package_data_filename(the_file, return_nonexistent=False):
         if m:
             if re.search(r'^data/sources/', parts[1]):
                 parts[1] = re.sub(r'^data/sources/', '', parts[1])
-                abs_file = server.absolute_filename("/playgroundsources/" + m.group(1) + '/' + (m.group(2) or 'default') + '/' + re.sub(r'[^A-Za-z0-9\-\_\. ]', '', parts[1]))  # pylint: disable=assignment-from-none
+                abs_file = absolute_filename("/playgroundsources/" + m.group(1) + '/' + (m.group(2) or 'default') + '/' + re.sub(r'[^A-Za-z0-9\-\_\. ]', '', parts[1]))  # pylint: disable=assignment-from-none
                 if abs_file is None:
                     return None
                 return abs_file.path
             parts[1] = re.sub(r'^data/static/', '', parts[1])
-            abs_file = server.absolute_filename("/playgroundstatic/" + m.group(1) + '/' + (m.group(2) or 'default') + '/' + re.sub(r'[^A-Za-z0-9\-\_\. ]', '', parts[1]))  # pylint: disable=assignment-from-none
+            abs_file = absolute_filename("/playgroundstatic/" + m.group(1) + '/' + (m.group(2) or 'default') + '/' + re.sub(r'[^A-Za-z0-9\-\_\. ]', '', parts[1]))  # pylint: disable=assignment-from-none
             if abs_file is None:
                 return None
             return abs_file.path
         if filename_invalid(parts[1]) or package_name_invalid(parts[0]):
             return None
-        try:
-            path = Path(importlib.resources.files(parts[0]), parts[1])
-        except:
+        path = package_data_path(parts[0], parts[1])
+        if path is None:
             return None
         if path.exists() or return_nonexistent:
             result = str(path)
         else:
             result = None
     # if result is None or not os.path.isfile(result):
-    #    result = server.absolute_filename("/playgroundstatic/" + re.sub(r'[^A-Za-z0-9\-\_\.]', '', the_file)).path
+    #    result = absolute_filename("/playgroundstatic/" + re.sub(r'[^A-Za-z0-9\-\_\.]', '', the_file)).path
     return result
 
 
@@ -4433,9 +3509,8 @@ def package_question_filename(the_file, return_nonexistent=False):
             parts[1] = 'data/questions/' + parts[1]
         if filename_invalid(parts[1]) or package_name_invalid(parts[0]):
             raise DAInvalidFilename("Invalid filename")
-        try:
-            path = Path(importlib.resources.files(parts[0]), parts[1])
-        except:
+        path = package_data_path(parts[0], parts[1])
+        if path is None:
             return None
         if path.exists() or return_nonexistent:
             return str(path)
@@ -4479,7 +3554,15 @@ def list_list_same(a, b):
 
 
 def process_action():
-    """If an action is waiting to be processed, it processes the action."""
+    """Process any pending interview action.
+
+    Checks whether an action has been requested (e.g., via a URL created by
+    :func:`url_action`) and, if so, handles it by calling :func:`force_ask`
+    on the indicated variable.  If no action is pending, returns without
+    doing anything.  This function is normally called automatically by
+    docassemble before evaluating ``initial`` and ``mandatory`` blocks, but
+    you can call it explicitly to control when actions are processed.
+    """
     # logmessage("process_action() started")
     # logmessage("process_action: starting")
     if 'action' not in this_thread.current_info:
@@ -4494,7 +3577,7 @@ def process_action():
             else:
                 # logmessage("process_action: doing a gather of " + variable_name)
                 if len(variable_dict['context']) > 0:
-                    the_user_dict = get_user_dict()
+                    the_user_dict = get_current_user_dict()
                     for var_name, var_val in variable_dict['context'].items():
                         the_user_dict[var_name] = var_val
                     del the_user_dict
@@ -4506,10 +3589,10 @@ def process_action():
                 # else:
                 event_info = this_thread.internal['event_stack'][this_thread.current_info['user']['session_uid']][0]
                 # logmessage("process_action: adding " + event_info['action'] + " to current_info")
-                this_thread.current_info.update(event_info)
+                this_thread.current_info.update({key: val for key, val in event_info.items() if key in ('action', 'arguments')})
                 the_context = event_info.get('context', {})
                 if len(the_context) > 0:
-                    the_user_dict = get_user_dict()
+                    the_user_dict = get_current_user_dict()
                     for var_name, var_val in the_context.items():
                         the_user_dict[var_name] = var_val
                     del the_user_dict
@@ -4546,6 +3629,8 @@ def process_action():
         force_ask(*this_thread.current_info['arguments']['variables'])
     if the_action == '_da_compute' and 'variables' in this_thread.current_info['arguments']:
         for variable_name in this_thread.current_info['arguments']['variables']:
+            if illegal_variable_name(variable_name):
+                raise DAError("Illegal variable name")
             if variable_name not in [(variable_dict if isinstance(variable_dict, str) else variable_dict['var']) for variable_dict in this_thread.internal['gather']]:
                 the_context = {}
                 the_user_dict = get_user_dict()
@@ -4562,9 +3647,11 @@ def process_action():
         force_ask_nameerror(this_thread.current_info['arguments']['variables'][0])
     if the_action == '_da_define' and 'variables' in this_thread.current_info['arguments']:
         for variable_name in this_thread.current_info['arguments']['variables']:
+            if illegal_variable_name(variable_name):
+                raise DAError("Illegal variable name")
             if variable_name not in [(variable_dict if isinstance(variable_dict, str) else variable_dict['var']) for variable_dict in this_thread.internal['gather']]:
                 the_context = {}
-                the_user_dict = get_user_dict()
+                the_user_dict = get_current_user_dict()
                 for var_name in ('x', 'i', 'j', 'k', 'l', 'm', 'n'):
                     if var_name in the_user_dict:
                         the_context[var_name] = the_user_dict[var_name]
@@ -4615,6 +3702,7 @@ def process_action():
                     del this_thread.current_info['action_list']._necessary_length
                 if hasattr(this_thread.current_info['action_list'], 'ask_number') and this_thread.current_info['action_list'].ask_number and hasattr(this_thread.current_info['action_list'], 'target_number') and int(this_thread.current_info['action_list'].target_number) > 0:
                     this_thread.current_info['action_list'].target_number = int(this_thread.current_info['action_list'].target_number) - 1
+                log(word('Deleted'), 'aria')
             except BaseException as err:
                 logmessage("process_action: _da_list_remove error: " + str(err))
                 try:
@@ -4639,6 +3727,7 @@ def process_action():
                     this_thread.current_info['action_dict'].there_are_any = False
                 if hasattr(this_thread.current_info['action_dict'], 'ask_number') and this_thread.current_info['action_dict'].ask_number and hasattr(this_thread.current_info['action_dict'], 'target_number') and int(this_thread.current_info['action_dict'].target_number) > 0:
                     this_thread.current_info['action_dict'].target_number = int(this_thread.current_info['action_dict'].target_number) - 1
+                log(word('Deleted'), 'aria')
             except BaseException as err:
                 logmessage("process_action: _da_dict_remove error: " + str(err))
                 try:
@@ -4772,22 +3861,28 @@ def process_action():
             if key in this_thread.current_info['arguments']:
                 if isinstance(this_thread.current_info['arguments'][key], list):
                     for var in this_thread.current_info['arguments'][key]:
+                        if illegal_variable_name(var):
+                            raise DAError("Illegal variable name")
                         if var not in [(variable_dict if isinstance(variable_dict, str) else variable_dict['var']) for variable_dict in this_thread.internal['gather']]:
                             the_context = {}
-                            the_user_dict = get_user_dict()
+                            the_user_dict = get_current_user_dict()
                             for var_name in ('x', 'i', 'j', 'k', 'l', 'm', 'n'):
                                 if var_name in the_user_dict:
                                     the_context[var_name] = the_user_dict[var_name]
                             del the_user_dict
                             this_thread.internal['gather'].append({'var': var, 'context': the_context})
-                elif this_thread.current_info['arguments'][key] not in [(variable_dict if isinstance(variable_dict, str) else variable_dict['var']) for variable_dict in this_thread.internal['gather']]:
-                    the_context = {}
-                    the_user_dict = get_user_dict()
-                    for var_name in ('x', 'i', 'j', 'k', 'l', 'm', 'n'):
-                        if var_name in the_user_dict:
-                            the_context[var_name] = the_user_dict[var_name]
-                    del the_user_dict
-                    this_thread.internal['gather'].append({'var': this_thread.current_info['arguments'][key], 'context': the_context})
+                else:
+                    var = this_thread.current_info['arguments'][key]
+                    if not isinstance(var, str) or illegal_variable_name(var):
+                        raise DAError("Illegal variable name")
+                    if this_thread.current_info['arguments'][key] not in [(variable_dict if isinstance(variable_dict, str) else variable_dict['var']) for variable_dict in this_thread.internal['gather']]:
+                        the_context = {}
+                        the_user_dict = get_current_user_dict()
+                        for var_name in ('x', 'i', 'j', 'k', 'l', 'm', 'n'):
+                            if var_name in the_user_dict:
+                                the_context[var_name] = the_user_dict[var_name]
+                        del the_user_dict
+                        this_thread.internal['gather'].append({'var': var, 'context': the_context})
                 del this_thread.current_info['arguments'][key]
         to_be_gathered = [({'var': variable_dict, 'context': {}} if isinstance(variable_dict, str) else variable_dict) for variable_dict in this_thread.internal['gather']]
         for variable_dict in to_be_gathered:
@@ -4808,7 +3903,21 @@ def process_action():
 
 
 def url_action(action, **kwargs):
-    """Returns a URL to run an action in the interview."""
+    """Return a URL that triggers an action in the current interview.
+
+    When visited, the URL causes :func:`process_action` to run the specified
+    action.  The action can run a code block labeled with ``event``, ask a
+    question, or define a variable.
+
+    Args:
+        action (str): The name of the action (variable or event) to trigger.
+        **kwargs: Arguments to pass to the action.  The special keyword
+            argument ``_forget_prior`` (bool), if ``True``, discards any
+            currently pending actions before running this one.
+
+    Returns:
+        str: A URL string that triggers the action when visited.
+    """
     if contains_volatile.search(action):
         raise DAError("url_action cannot be used with a generic object or a variable iterator")
     if '_forget_prior' in kwargs:
@@ -4833,21 +3942,26 @@ def myb64unquote(text):
 
 
 def debug_status():
-    return server.debug
+    return get_debug_status()
 # grep -E -R -o -h "word\(['\"][^\)]+\)" * | sed "s/^[^'\"]+['\"]//g"
 
 
 def action_menu_item(label, action, **kwargs):
-    """Takes two arguments, a label and an action, and optionally takes
-    keyword arguments that are passed on to the action.  The label is
-    what the user will see and the action is the action that will be
-    performed when the user clicks on the item in the menu.  This is
-    only used when setting the special variable menu_items.  E.g.,
-    menu_items = [ action_menu_item('Ask for my favorite food',
-    'favorite_food') ]  There is a special optional keyword argument,
-    _screen_size, which can be set to 'small' or 'large' and will result
-    in the menu item being only shown on small screen or large screens,
-    respectively.
+    """Return a menu item dictionary that triggers an action when clicked.
+
+    Constructs a dictionary with a ``label`` and a ``url`` (created via
+    :func:`url_action`) for use in the ``menu_items`` special variable.
+
+    Args:
+        label (str): The text displayed in the menu.
+        action (str): The action name to trigger when the item is clicked.
+        **kwargs: Arguments passed on to the action via :func:`url_action`.
+            The special argument ``_screen_size`` (``'small'`` or
+            ``'large'``) restricts the item to the given screen size.
+
+    Returns:
+        dict: A dictionary with keys ``label`` and ``url``, and optionally
+            ``screen_size``.
     """
     args = copy.deepcopy(kwargs)
     if '_screen_size' in args:
@@ -4857,9 +3971,18 @@ def action_menu_item(label, action, **kwargs):
 
 
 def from_b64_json(string):
-    """Converts the string from base-64, then parses the string as JSON, and returns the object.
-    This is an advanced function that is used by software developers to integrate other systems
-    with docassemble."""
+    """Decode a base-64 string and parse it as JSON, returning the resulting object.
+
+    This is an advanced function used to integrate external systems with
+    docassemble by decoding data that was encoded with base-64 JSON encoding.
+
+    Args:
+        string (str): A base-64-encoded JSON string, or ``None``.
+
+    Returns:
+        The Python object represented by the decoded JSON, or ``None`` if
+            ``string`` is ``None``.
+    """
     if string is None:
         return None
     return json.loads(base64.b64decode(repad(string)))
@@ -4873,20 +3996,20 @@ def repad_byte(text):
     return text + (equals_byte * ((4 - len(text) % 4) % 4))
 
 
-class lister(ast.NodeVisitor):
+class Lister(ast.NodeVisitor):
 
     def __init__(self):
         self.stack = []
 
-    def visit_Name(self, node):
+    def visit_Name(self, node):  # pylint: disable=invalid-name
         self.stack.append(['name', node.id])
         ast.NodeVisitor.generic_visit(self, node)
 
-    def visit_Attribute(self, node):
+    def visit_Attribute(self, node):  # pylint: disable=invalid-name
         self.stack.append(['attr', node.attr])
         ast.NodeVisitor.generic_visit(self, node)
 
-    def visit_Subscript(self, node):
+    def visit_Subscript(self, node):  # pylint: disable=invalid-name
         self.stack.append(['index', re.sub(r'\n', '', astunparse.unparse(node.slice))])
         ast.NodeVisitor.generic_visit(self, node)
     # def visit_BinOp(self, node):
@@ -4898,7 +4021,7 @@ class lister(ast.NodeVisitor):
 
 def components_of(full_variable):
     node = ast.parse(full_variable, mode='eval')
-    crawler = lister()
+    crawler = Lister()
     crawler.visit(node)
     components = list(reversed(crawler.stack))
     start_index = 0
@@ -4908,35 +4031,30 @@ def components_of(full_variable):
     return components[start_index:]
 
 
-def get_user_dict():
-    frame = sys._getframe(1)
-    the_user_dict = frame.f_locals
-    while '_internal' not in the_user_dict:
-        frame = frame.f_back
-        if frame is None:
-            return {}
-        if 'user_dict' in frame.f_locals:
-            the_user_dict = eval('user_dict', frame.f_locals)
-            if '_internal' in the_user_dict:
-                break
-            return None
-        the_user_dict = frame.f_locals
-    return the_user_dict
+get_user_dict = get_current_user_dict
 
 
 def invalidate(*pargs):
-    """Invalidates the variable or variables if they exist."""
+    """Make one or more variables undefined while remembering their prior values as defaults.
+
+    Like :func:`undefine`, but also stores the current value so that it is
+    offered as a default when the question is re-asked.
+
+    Args:
+        *pargs: Variable name strings to invalidate.
+    """
     undefine(*pargs, invalidate=True)
 
 
-def undefine(*pargs, invalidate=False):  # pylint: disable=redefined-outer-name
-    """Deletes the variable or variables if they exist."""
+def _undefine_internal_old(*pargs, invalidate=False):  # pylint: disable=redefined-outer-name
     vars_to_delete = []
     the_pargs = unpack_pargs(pargs)
     for var in the_pargs:
         str(var)
         if not isinstance(var, str):
             raise DAError("undefine() must be given a string, not " + repr(var) + ", a " + str(var.__class__.__name__))
+        if illegal_variable_name(var):
+            raise DAError("undefine: variable " + repr(var) + " is not a valid variable name")
         try:
             eval(var, {})
             continue
@@ -4947,18 +4065,7 @@ def undefine(*pargs, invalidate=False):  # pylint: disable=redefined-outer-name
             raise DAError("undefine: variable " + repr(var) + " is not a valid variable name")
     if len(vars_to_delete) == 0:
         return
-    frame = sys._getframe(1)
-    the_user_dict = frame.f_locals
-    while '_internal' not in the_user_dict:
-        frame = frame.f_back
-        if frame is None:
-            return
-        if 'user_dict' in frame.f_locals:
-            the_user_dict = eval('user_dict', frame.f_locals)
-            if '_internal' in the_user_dict:
-                break
-            return
-        the_user_dict = frame.f_locals
+    the_user_dict = get_current_user_dict()
     this_thread.probing = True
     if invalidate:
         for var in vars_to_delete:
@@ -4974,8 +4081,91 @@ def undefine(*pargs, invalidate=False):  # pylint: disable=redefined-outer-name
     this_thread.probing = False
 
 
+# def _undefine_internal_new(*pargs, invalidate=False):  # pylint: disable=redefined-outer-name
+#     vars_to_delete = []
+#     the_pargs = unpack_pargs(pargs)
+#     for var in the_pargs:
+#         str(var)
+#         if not isinstance(var, str):
+#             raise DAError("undefine() must be given a string, not " + repr(var) + ", a " + str(var.__class__.__name__))
+#         try:
+#             eval(var, {})
+#             continue
+#         except:
+#             vars_to_delete.append(var)
+#         components = components_of(var)
+#         if len(components) == 0 or len(components[0]) < 2:
+#             raise DAError("undefine: variable " + repr(var) + " is not a valid variable name")
+#     if len(vars_to_delete) == 0:
+#         return
+#     frame = sys._getframe(1)
+#     the_user_dict = frame.f_locals
+#     the_user_dict_g = frame.f_globals
+#     while '_internal' not in the_user_dict:
+#         frame = frame.f_back
+#         if frame is None:
+#             return
+#         if 'user_dict' in frame.f_locals:
+#             the_user_dict = frame.f_locals['user_dict']
+#             the_user_dict_g = frame.f_globals
+#             if '_internal' in the_user_dict:
+#                 break
+#             return
+#         the_user_dict = frame.f_locals
+#         the_user_dict_g = frame.f_globals
+#     this_thread.probing = True
+#     if invalidate:
+#         for var in vars_to_delete:
+#             try:
+#                 exec("_internal['dirty'][" + repr(var) + "] = " + var, the_user_dict_g, the_user_dict)
+#             except:
+#                 pass
+#     for var in vars_to_delete:
+#         try:
+#             exec('del ' + var, the_user_dict_g, the_user_dict)
+#         except:
+#             pass
+#     this_thread.probing = False
+
+
+# if python313:
+#     _undefine_internal = _undefine_internal_new
+# else:
+#     _undefine_internal = _undefine_internal_old
+
+_undefine_internal = _undefine_internal_old
+
+def undefine(*pargs, invalidate=False):  # pylint: disable=redefined-outer-name
+    """Delete one or more interview variables, making them undefined.
+
+    If a variable is not defined, this function does nothing (no error is
+    raised).  Multiple variable names can be passed at once.
+
+    Args:
+        *pargs: Variable name strings to undefine.
+        invalidate (bool, optional): Internal flag; when ``True``, also
+            saves the current value for use as a default. Use
+            :func:`invalidate` instead of setting this directly. Defaults
+            to ``False``.
+    """
+    _undefine_internal(*pargs, invalidate=invalidate)
+
+
 def dispatch(var):
-    """Shows a menu screen."""
+    """Present a nested menu driven by the value of a variable.
+
+    Repeatedly evaluates the variable named by ``var``.  When the variable
+    is set to the name of another variable, that variable is evaluated and
+    then undefined, allowing the user to visit sub-menus or pages.  The
+    loop ends when the variable is set to ``None``.
+
+    Args:
+        var (str): The name of the variable that controls the menu
+            selection.
+
+    Returns:
+        bool: Always ``True``.
+    """
     if not isinstance(var, str):
         raise DAError("dispatch() must be given a string")
     if illegal_variable_name(var):
@@ -4989,17 +4179,30 @@ def dispatch(var):
 
 
 def set_variables(variables, process_objects=False):
-    """Updates the interview answers using variable names and values specified in a dictionary"""
+    """Update the current interview answers using a dictionary of variable names and values.
+
+    Similar to calling :func:`define` repeatedly, but accepts a dictionary.
+
+    Args:
+        variables (dict): A dictionary mapping variable name strings to
+            their new values.
+        process_objects (bool, optional): If ``True``, converts the
+            dictionary from docassemble's serializable object representation
+            (e.g., from ``.as_serializable()``) into actual Python objects.
+            Defaults to ``False``.
+    """
     if hasattr(variables, 'instanceName') and hasattr(variables, 'elements'):
         variables = variables.elements
     if not isinstance(variables, dict):
         raise DAError("set_variables: argument must be a dictionary")
-    user_dict = get_user_dict()
+    user_dict = get_current_user_dict()
     if user_dict is None:
         raise DAError("set_variables: could not find interview answers")
     if process_objects:
-        variables = server.transform_json_variables(variables)  # pylint: disable=assignment-from-none
+        variables = transform_json_variables(variables)  # pylint: disable=assignment-from-none
     for var, val in variables.items():
+        if not isinstance(var, str) or illegal_variable_name(var):
+            raise DAError("set_variables: invalid variable name")
         exec(var + " = None", user_dict)
         user_dict['__define_val'] = val
         exec(var + " = __define_val", user_dict)
@@ -5008,20 +4211,30 @@ def set_variables(variables, process_objects=False):
 
 
 def define(var, val):
-    """Sets the given variable, expressed as a string, to the given value."""
+    """Set an interview variable by name to the given value.
+
+    Equivalent to writing ``var_name = val`` in a code block, but uses a
+    string for the variable name.
+
+    Args:
+        var (str): The name of the variable to define (must be a valid
+            Python identifier or expression).
+        val: The value to assign to the variable.
+    """
     ensure_definition(var, val)
     if not isinstance(var, str) or not re.search(r'^[A-Za-z_]', var):
         raise DAError("define() must be given a string as the variable name")
-    user_dict = get_user_dict()
+    if illegal_variable_name(var):
+        raise DAError("define() must be given a valid variable name")
+    user_dict = get_current_user_dict()
     if user_dict is None:
         raise DAError("define: could not find interview answers")
-    # Trigger exceptions for the left hand side before creating __define_val
-    exec(var + " = None", user_dict)
-    # logmessage("Got past the lhs check")
     user_dict['__define_val'] = val
-    exec(var + " = __define_val", user_dict)
-    if '__define_val' in user_dict:
-        del user_dict['__define_val']
+    try:
+        exec(var + " = __define_val", user_dict)
+    finally:
+        if '__define_val' in user_dict:
+            del user_dict['__define_val']
 
 
 class DefCaller(Enum):
@@ -5039,15 +4252,15 @@ class DefCaller(Enum):
         return self == self.DEFINED
 
 
-def _defined_internal_with_prior(var, caller: DefCaller, alt=None):
+def _inspect_user_dict_with_prior(var, caller: DefCaller, alt=None):
     try:
-        return _defined_internal(var, caller, alt=alt, prior=True)
+        return _inspect_user_dict(var, caller, alt=alt, prior=True)
     except:
-        return _defined_internal(var, caller, alt=alt)
+        return _inspect_user_dict(var, caller, alt=alt)
 
 
-def _defined_internal(var, caller: DefCaller, alt=None, prior=False):
-    """Checks if a variable is defined at all in the stack. Used by defined(),
+def _inspect_user_dict(var, caller: DefCaller, alt=None, prior=False):
+    """Checks if a variable is defined. Used by defined(),
     value(), and showifdef(). `var` is the name of the variable to check,
     `caller` is the name of the function calling (which determines what to do
     if the variable is found to be defined or not).
@@ -5058,30 +4271,13 @@ def _defined_internal(var, caller: DefCaller, alt=None, prior=False):
       user all of the questions necessary to answer it
     * SHOWIFDEF, then the value if returned, but only if no questions have to be asked
     """
-    frame = sys._getframe(1)
     components = components_of(var)
     if len(components) == 0 or len(components[0]) < 2:
         raise DAError("defined: variable " + repr(var) + " is not a valid variable name")
     variable = components[0][1]
-    the_user_dict = frame.f_locals
+    the_user_dict = get_old_user_dict() if prior else get_current_user_dict()
     failure_val = False if caller.is_predicate() else alt
-    user_dict_name = 'old_user_dict' if prior else 'user_dict'
-    while (variable not in the_user_dict) or prior:
-        frame = frame.f_back
-        if frame is None:
-            if caller.is_pure():
-                return failure_val
-            force_ask_nameerror(variable)
-        if user_dict_name in frame.f_locals:
-            the_user_dict = eval(user_dict_name, frame.f_locals)
-            if variable in the_user_dict:
-                break
-            if caller.is_pure():
-                return failure_val
-            force_ask_nameerror(variable)
-        else:
-            the_user_dict = frame.f_locals
-    if variable not in the_user_dict:
+    if the_user_dict is None or variable not in the_user_dict:
         if caller.is_pure():
             return failure_val
         force_ask_nameerror(variable)
@@ -5174,49 +4370,229 @@ def _defined_internal(var, caller: DefCaller, alt=None, prior=False):
     return eval(cum_variable, the_user_dict)
 
 
+# def _inspect_user_dict_new(var, caller: DefCaller, alt=None, prior=False):
+#     """Checks if a variable is defined at all in the stack. Used by defined(),
+#     value(), and showifdef(). `var` is the name of the variable to check,
+#     `caller` is the name of the function calling (which determines what to do
+#     if the variable is found to be defined or not).
+
+#     if caller is:
+#     * DEFINED, then True/False is returned depending on if the variable is defined
+#     * VALUE, then the actual value of the variable is returned, after asking the
+#       user all of the questions necessary to answer it
+#     * SHOWIFDEF, then the value if returned, but only if no questions have to be asked
+#     """
+#     frame = sys._getframe(1)
+#     components = components_of(var)
+#     if len(components) == 0 or len(components[0]) < 2:
+#         raise DAError("defined: variable " + repr(var) + " is not a valid variable name")
+#     variable = components[0][1]
+#     the_user_dict = frame.f_locals
+#     the_user_dict_g = frame.f_globals
+#     failure_val = False if caller.is_predicate() else alt
+#     user_dict_name = 'old_user_dict' if prior else 'user_dict'
+#     while (variable not in the_user_dict) or prior:
+#         frame = frame.f_back
+#         if frame is None:
+#             if caller.is_pure():
+#                 return failure_val
+#             force_ask_nameerror(variable)
+#         if user_dict_name in frame.f_locals:
+#             the_user_dict = frame.f_locals[user_dict_name]
+#             the_user_dict_g = frame.f_globals
+#             if variable in the_user_dict:
+#                 break
+#             if caller.is_pure():
+#                 return failure_val
+#             force_ask_nameerror(variable)
+#         else:
+#             the_user_dict = frame.f_locals
+#             the_user_dict_g = frame.f_globals
+#     if variable not in the_user_dict:
+#         if caller.is_pure():
+#             return failure_val
+#         force_ask_nameerror(variable)
+#     if len(components) == 1:
+#         if caller.is_predicate():
+#             return True
+#         return eval(variable, the_user_dict_g, the_user_dict)
+#     cum_variable = ''
+#     if caller.is_pure():
+#         this_thread.probing = True
+#     has_random_instance_name = False
+#     for elem in components:
+#         if elem[0] == 'name':
+#             cum_variable = elem[1]
+#             continue
+#         if elem[0] == 'attr':
+#             base_var = cum_variable
+#             to_eval = "hasattr(" + cum_variable + ", " + repr(elem[1]) + ")"
+#             cum_variable += '.' + elem[1]
+#             try:
+#                 result = eval(to_eval, the_user_dict_g, the_user_dict)
+#             except:
+#                 if caller.is_pure():
+#                     this_thread.probing = False
+#                     return failure_val
+#                 force_ask_nameerror(base_var)
+#             if result:
+#                 continue
+#             if caller.is_pure():
+#                 this_thread.probing = False
+#                 return failure_val
+#             the_cum = eval(base_var, the_user_dict_g, the_user_dict)
+#             try:
+#                 if not the_cum.has_nonrandom_instance_name:
+#                     has_random_instance_name = True
+#             except:
+#                 pass
+#             if has_random_instance_name:
+#                 force_ask_nameerror(cum_variable)
+#             getattr(the_cum, elem[1])
+#         elif elem[0] == 'index':
+#             try:
+#                 the_index = eval(elem[1], the_user_dict_g, the_user_dict)
+#             except:
+#                 if caller.is_pure():
+#                     this_thread.probing = False
+#                     return failure_val
+#                 value(elem[1])
+#             try:
+#                 the_cum = eval(cum_variable, the_user_dict_g, the_user_dict)
+#             except:
+#                 if caller.is_pure():
+#                     this_thread.probing = False
+#                     return failure_val
+#                 force_ask_nameerror(cum_variable)
+#             if hasattr(the_cum, 'instanceName') and hasattr(the_cum, 'elements'):
+#                 var_elements = cum_variable + '.elements'
+#             else:
+#                 var_elements = cum_variable
+#             if isinstance(the_index, int):
+#                 to_eval = 'len(' + var_elements + ') > ' + str(the_index)
+#             else:
+#                 to_eval = elem[1] + " in " + var_elements
+#             cum_variable += '[' + elem[1] + ']'
+#             try:
+#                 result = eval(to_eval, the_user_dict_g, the_user_dict)
+#             except:
+#                 # the evaluation probably will never fail because we know the base variable is defined
+#                 if caller.is_pure():
+#                     this_thread.probing = False
+#                     return failure_val
+#                 force_ask_nameerror(cum_variable)
+#             if result:
+#                 continue
+#             if caller.is_pure():
+#                 this_thread.probing = False
+#                 return failure_val
+#             try:
+#                 if not the_cum.has_nonrandom_instance_name:
+#                     has_random_instance_name = True
+#             except:
+#                 pass
+#             if has_random_instance_name:
+#                 force_ask_nameerror(cum_variable)
+#             the_cum[the_index]  # pylint: disable=pointless-statement
+#     if caller.is_pure():
+#         this_thread.probing = False
+#     if caller.is_predicate():
+#         return True
+#     return eval(cum_variable, the_user_dict_g, the_user_dict)
+
+
+# if python313:
+#     _inspect_user_dict = _inspect_user_dict_new
+# else:
+#     _inspect_user_dict = _inspect_user_dict_old
+
 def value(var: str, prior=False):
-    """Returns the value of the variable given by the string 'var'."""
+    """Return the value of an interview variable specified by name.
+
+    Equivalent to evaluating the variable directly, but uses a string for
+    the variable name.  If the variable is not yet defined, docassemble will
+    ask questions to define it.
+
+    Args:
+        var (str): The name of the variable whose value to return.
+        prior (bool, optional): If ``True``, on screens loaded after the
+            user pressed the Back button, look in the previous set of
+            interview answers. Defaults to ``False``.
+
+    Returns:
+        The value of the specified variable.
+    """
     str(var)
     if not isinstance(var, str):
         raise DAError("value() must be given a string")
+    if illegal_variable_name(var):
+        raise DAError("value() must be given a valid variable name")
+    if re.search(r'[\(\)\n\r]|lambda:|lambda ', var):
+        raise DAError("value() is invalid: " + repr(var))
     try:
         return eval(var, {})
     except:
         pass
-    if re.search(r'[\(\)\n\r]|lambda:|lambda ', var):
-        raise DAError("value() is invalid: " + repr(var))
     if prior:
-        return _defined_internal_with_prior(var, DefCaller.VALUE)
-    return _defined_internal(var, DefCaller.VALUE)
+        return _inspect_user_dict_with_prior(var, DefCaller.VALUE)
+    return _inspect_user_dict(var, DefCaller.VALUE)
 
 
 def defined(var: str, prior=False) -> bool:
-    """Returns true if the variable has already been defined.  Otherwise, returns false."""
+    """Return ``True`` if the named interview variable is already defined.
+
+    Checks whether the variable is defined without triggering docassemble's
+    question-asking process.  The variable name must be passed as a string.
+
+    Args:
+        var (str): The name of the variable to check.
+        prior (bool, optional): If ``True``, on screens loaded after the
+            user pressed the Back button, also check the previous set of
+            interview answers. Defaults to ``False``.
+
+    Returns:
+        bool: ``True`` if the variable is defined, ``False`` otherwise.
+    """
     str(var)
     if not isinstance(var, str):
         raise DAError("defined() must be given a string")
     if not re.search(r'[A-Za-z][A-Za-z0-9\_]*', var):
         raise DAError("defined() must be given a valid Python variable name")
+    if illegal_variable_name(var):
+        raise DAError("defined() must be given a valid variable name")
     try:
         eval(var, {})
         return True
     except:
         pass
     if prior:
-        return _defined_internal_with_prior(var, DefCaller.VALUE)
-    return _defined_internal(var, DefCaller.DEFINED)
+        return _inspect_user_dict_with_prior(var, DefCaller.VALUE)
+    return _inspect_user_dict(var, DefCaller.DEFINED)
 
 
 def showifdef(var: str, alternative='', prior=False):
-    """Returns the variable indicated by the variable name if it is
-     defined, but otherwise returns empty text, or other alternative text.
-     """
+    """Return the value of a variable if it is defined, otherwise return alternative text.
+
+    Args:
+        var (str): The name of the variable whose value to return.
+        alternative (optional): The value to return when the variable is
+            not defined. Defaults to ``''``.
+        prior (bool, optional): If ``True``, on screens loaded after the
+            user pressed the Back button, also check the previous set of
+            interview answers. Defaults to ``False``.
+
+    Returns:
+        The value of the variable if it is defined, otherwise
+            ``alternative``.
+    """
     # A combination of the preambles of defined and value
     str(var)
     if not isinstance(var, str):
         raise DAError("showifdef() must be given a string")
     if not re.search(r'[A-Za-z][A-Za-z0-9\_]*', var):
         raise DAError("showifdef() must be given a valid Python variable name")
+    if illegal_variable_name(var):
+        raise DAError("showifdef() must be given a valid variable name")
     try:
         return eval(var, {})
     except:
@@ -5224,8 +4600,8 @@ def showifdef(var: str, alternative='', prior=False):
     if re.search(r'[\(\)\n\r]|lambda:|lambda ', var):
         raise DAError("showifdef() is invalid: " + repr(var))
     if prior:
-        return _defined_internal_with_prior(var, DefCaller.SHOWIFDEF, alt=alternative)
-    return _defined_internal(var, DefCaller.SHOWIFDEF, alt=alternative, prior=prior)
+        return _inspect_user_dict_with_prior(var, DefCaller.SHOWIFDEF, alt=alternative)
+    return _inspect_user_dict(var, DefCaller.SHOWIFDEF, alt=alternative, prior=prior)
 
 
 def illegal_variable_name(var):
@@ -5235,28 +4611,53 @@ def illegal_variable_name(var):
         t = ast.parse(var)
     except:
         return True
-    detector = docassemble.base.astparser.detectIllegal()
+    detector = docassemble.base.astparser.DetectIllegal()
     detector.visit(t)
     return detector.illegal
 
 
 def single_paragraph(text):
-    """Reduces the text to a single paragraph.  Useful when using Markdown
-    to indent user-supplied text."""
+    """Replace all line breaks in the text with spaces, collapsing it to a single paragraph.
+
+    Useful when embedding user-supplied text in a Markdown block-quote or
+    similar context where internal line breaks would break the formatting.
+
+    Args:
+        text (str): The text to process.
+
+    Returns:
+        str: The text with all newline characters replaced by spaces.
+    """
     return newlines.sub(' ', str(text))
 
 
 def quote_paragraphs(text):
-    """Adds Markdown to quote all paragraphs in the text."""
+    """Wrap each paragraph in the text with Markdown block-quote formatting.
+
+    Adds ``> `` before each paragraph so that the text is displayed as a
+    Markdown block-quote.
+
+    Args:
+        text (str): The text to quote.
+
+    Returns:
+        str: The text with each paragraph prefixed by ``'> '``.
+    """
     return '> ' + single_newline.sub('\n> ', str(text).strip())
 
 
 def set_live_help_status(availability=None, mode=None, partner_roles=None):
-    """Defines whether live help features are available, the mode of chat,
-    the roles that the interview user will assume in the live chat
-    system, and the roles of people with which the interview user
-    would like to live chat.
+    """Configure the live help (chat) feature for the current interview session.
 
+    Args:
+        availability (str or bool, optional): Set to ``'available'`` or
+            ``True`` to enable live help, ``'unavailable'`` or ``False``
+            to disable it, or ``'observeonly'`` to allow the monitor to
+            observe but not chat.
+        mode (str, optional): Chat mode; one of ``'help'``, ``'peer'``,
+            or ``'peerhelp'``.
+        partner_roles (str or list, optional): The roles of monitors with
+            whom the user may chat.
     """
     if availability in ['available', True]:
         this_thread.internal['livehelp']['availability'] = 'available'
@@ -5293,8 +4694,18 @@ def set_live_help_status(availability=None, mode=None, partner_roles=None):
 
 
 def phone_number_in_e164(number, country=None):
-    """Given a phone number and a country code, returns the number in
-    E.164 format.  Returns None if the number could not be so formatted."""
+    """Return a phone number formatted in E.164 international format.
+
+    Args:
+        number (str): The phone number to format.
+        country (str, optional): An ISO 3166-1 alpha-2 country code (e.g.
+            ``'US'``, ``'SE'``) used to interpret the number. Defaults to
+            the result of :func:`get_country`.
+
+    Returns:
+        str or None: The number in E.164 format (e.g. ``'+12025551234'``),
+            or ``None`` if the number could not be formatted.
+    """
     ensure_definition(number, country)
     if country is None:
         country = get_country() or 'US'
@@ -5315,7 +4726,17 @@ def phone_number_in_e164(number, country=None):
 
 
 def phone_number_is_valid(number, country=None):
-    """Given a phone number and a country code, returns True if the phone number is valid, otherwise False."""
+    """Return ``True`` if the phone number is valid for the specified country.
+
+    Args:
+        number (str): The phone number to validate.
+        country (str, optional): An ISO 3166-1 alpha-2 country code used
+            to determine applicable standards. Defaults to the result of
+            :func:`get_country`.
+
+    Returns:
+        bool: ``True`` if the number is valid, ``False`` otherwise.
+    """
     ensure_definition(number, country)
     if country is None:
         country = get_country() or 'US'
@@ -5333,6 +4754,24 @@ def phone_number_is_valid(number, country=None):
 
 
 def phone_number_part(number, part, country=None):
+    """Return a specific segment of a phone number's national format.
+
+    Splits the nationally formatted phone number on non-digit separators and
+    returns the segment at the given zero-based index.
+
+    Args:
+        number (str): The phone number to parse.
+        part (int): The zero-based index of the segment to return
+            (e.g. ``0`` for area code, ``1`` for exchange, ``2`` for
+            subscriber number).
+        country (str, optional): An ISO 3166-1 alpha-2 country code used
+            to format the number. Defaults to the result of
+            :func:`get_country`.
+
+    Returns:
+        str: The requested segment, or an empty string if parsing fails or
+            the index is out of range.
+    """
     ensure_definition(number, part, country)
     if country is None:
         country = get_country() or 'US'
@@ -5352,9 +4791,18 @@ def phone_number_part(number, part, country=None):
 
 
 def phone_number_formatted(number, country=None):
-    """Given a phone number and a country code, returns the number in
-    the standard format for the country.  Returns None if the number
-    could not be so formatted."""
+    """Return a phone number in the national format for the specified country.
+
+    Args:
+        number (str): The phone number to format.
+        country (str, optional): An ISO 3166-1 alpha-2 country code used
+            to determine national formatting conventions. Defaults to the
+            result of :func:`get_country`.
+
+    Returns:
+        str or None: The number in national format, or ``None`` if the
+            number could not be formatted.
+    """
     ensure_definition(number, country)
     if number.__class__.__name__ == 'DAEmpty':
         return str(number)
@@ -5456,14 +4904,31 @@ def safe_json(the_object, level=0, is_key=False):
 
 
 def referring_url(default=None, current=False):
-    """Returns the URL that the user was visiting when the session was created."""
+    """Return the URL that the user was visiting when the interview session was created.
+
+    Retrieves the HTTP Referer URL recorded when the session started.  If
+    the URL is unavailable (e.g., the user typed the URL directly), returns
+    the ``default`` value or the ``exitpage`` configuration setting.
+
+    Args:
+        default (optional): Value to return if the referring URL is not
+            available. If ``None``, falls back to the ``exitpage``
+            configuration setting. Defaults to ``None``.
+        current (bool, optional): If ``True``, returns the Referer of the
+            current request instead of the session-start Referer. Defaults
+            to ``False``.
+
+    Returns:
+        str: The referring URL, the ``default`` value, or the ``exitpage``
+            URL.
+    """
     if current:
-        url = server.get_referer()
+        url = get_referer()
     else:
         url = this_thread.internal.get('referer', None)
     if url is None:
         if default is None:
-            default = server.daconfig.get('exitpage', 'https://docassemble.org')
+            default = get_configuration().get('exitpage', 'https://docassemble.org')
         url = default
     return url
 
@@ -5485,7 +4950,19 @@ def class_name(the_object):
 
 
 def plain(text, default=None):
-    """Substitutes empty string or the value of the default parameter if the text is empty."""
+    """Return the text as-is, or an empty string (or default) if the text is blank.
+
+    Useful in templates when you want blank values to produce no output
+    instead of an empty string.
+
+    Args:
+        text: The value to return.
+        default (optional): Value to return if ``text`` is blank or
+            ``None``. Defaults to ``None`` (returns ``''``).
+
+    Returns:
+        str: The text, or the default value if the text is empty.
+    """
     ensure_definition(text, default)
     if text is None or str(text).strip() == '':
         if default is None:
@@ -5495,7 +4972,20 @@ def plain(text, default=None):
 
 
 def bold(text, default=None):
-    """Adds Markdown tags to make the text bold if it is not blank."""
+    """Return the text wrapped in Markdown bold formatting, or an empty string if blank.
+
+    If ``text`` is empty and ``default`` is provided, wraps ``default`` in
+    bold formatting instead.
+
+    Args:
+        text: The value to make bold.
+        default (optional): Fallback value (also bolded) if ``text`` is
+            blank. Defaults to ``None`` (returns ``''``).
+
+    Returns:
+        str: The text wrapped in ``**...**`` Markdown, or ``''`` if blank
+            and no default is given.
+    """
     ensure_definition(text, default)
     if text is None or str(text).strip() == '':
         if default is None:
@@ -5505,7 +4995,20 @@ def bold(text, default=None):
 
 
 def italic(text, default=None):
-    """Adds Markdown tags to make the text italic if it is not blank."""
+    """Return the text wrapped in Markdown italic formatting, or an empty string if blank.
+
+    If ``text`` is empty and ``default`` is provided, wraps ``default`` in
+    italic formatting instead.
+
+    Args:
+        text: The value to make italic.
+        default (optional): Fallback value (also italicized) if ``text``
+            is blank. Defaults to ``None`` (returns ``''``).
+
+    Returns:
+        str: The text wrapped in ``_..._`` Markdown, or ``''`` if blank
+            and no default is given.
+    """
     ensure_definition(text, default)
     if text is None or str(text).strip() == '':
         if default is None:
@@ -5513,17 +5016,21 @@ def italic(text, default=None):
         return '_' + str(default) + '_'
     return '_' + re.sub(r'\_', '', str(text)) + '_'
 
-# def inspector():
-#     frame = inspect.stack()[1][0]
-#     for key in frame.__dict__.keys():
-#         logmessage(str(key))
-
 
 def indent(text, by=None):
-    """Indents multi-line text by four spaces.  To indent by a different
-    amount, use the optional keyword argument 'by' to specify a
-    different number of spaces.
+    """Indent each line of the text by a number of spaces.
 
+    Useful when embedding a paragraph or table inside a Markdown bulleted
+    list to keep the content associated with the list item.
+
+    Args:
+        text (str): The text to indent.
+        by (int, optional): Number of spaces to add at the start of each
+            line. Defaults to ``4``.
+
+    Returns:
+        str: The text with each line prefixed by the specified number of
+            spaces.
     """
     ensure_definition(text, by)
     if by is None:
@@ -5535,9 +5042,18 @@ def indent(text, by=None):
 
 
 def yesno(the_value, invert=False):
-    """Returns 'Yes' or 'No' depending on whether the given value is true.
-    This is used for populating PDF checkboxes.
+    """Return ``'Yes'`` or ``'No'`` based on the truth value of the argument.
 
+    Useful for populating PDF checkbox fields that expect ``'Yes'`` or
+    ``'No'`` strings.
+
+    Args:
+        the_value: The value to evaluate.
+        invert (bool, optional): If ``True``, returns ``'No'`` for truthy
+            values and ``'Yes'`` for falsy values. Defaults to ``False``.
+
+    Returns:
+        str: ``'Yes'`` or ``'No'``, or ``''`` if the value is empty.
     """
     ensure_definition(the_value, invert)
     if the_value is None or the_value == '' or the_value.__class__.__name__ == 'DAEmpty':
@@ -5552,10 +5068,18 @@ def yesno(the_value, invert=False):
 
 
 def noyes(the_value, invert=False):
-    """Returns 'No' or 'Yes' depending on whether the given value is true
-    or false, respectively.  This is used for populating PDF
-    checkboxes.
+    """Return ``'No'`` or ``'Yes'`` based on the truth value of the argument.
 
+    The inverse of :func:`yesno`: returns ``'No'`` for truthy values and
+    ``'Yes'`` for falsy values.  Useful for populating PDF checkbox fields.
+
+    Args:
+        the_value: The value to evaluate.
+        invert (bool, optional): If ``True``, reverses the output (same
+            behavior as :func:`yesno`). Defaults to ``False``.
+
+    Returns:
+        str: ``'No'`` or ``'Yes'``, or ``''`` if the value is empty.
     """
     ensure_definition(the_value, invert)
     if the_value is None or the_value == '' or the_value.__class__.__name__ == 'DAEmpty':
@@ -5570,7 +5094,23 @@ def noyes(the_value, invert=False):
 
 
 def split(text, breaks, index):
-    """Splits text at particular breakpoints and returns the given piece."""
+    """Split text into character-length segments at word boundaries and return one segment.
+
+    Useful for filling in PDF form fields when a single phrase must be
+    distributed across multiple fields.  Splits on word breaks where possible.
+
+    Args:
+        text (str): The phrase to split.
+        breaks (int or list): Maximum character length of each segment.
+            A single integer splits into two parts; a list of integers
+            splits into ``len(breaks) + 1`` parts.
+        index (int or str): The zero-based index of the segment to return,
+            or ``'all'`` to return a list of all segments.
+
+    Returns:
+        str or list: The requested segment string, ``''`` if the index is
+            out of range, or a list of all segments when ``index='all'``.
+    """
     ensure_definition(text, breaks, index)
     text = re.sub(r'[\n\r]+', "\n", str(text).strip())
     if not isinstance(breaks, list):
@@ -5622,9 +5162,21 @@ def split(text, breaks, index):
 
 
 def showif(var, condition, alternative=''):
-    """Returns the variable indicated by the variable name if the
-    condition is true, but otherwise returns empty text, or other alternative text.
+    """Return the value of a variable if a condition is true, otherwise return alternative text.
 
+    The variable name is only evaluated when the condition is true, preventing
+    unnecessary question-asking.
+
+    Args:
+        var (str): The name of the variable whose value to return.
+        condition: A condition that is evaluated to decide whether to return
+            the variable's value.
+        alternative (optional): The value to return when the condition is
+            false. Defaults to ``''``.
+
+    Returns:
+        The value of the variable if the condition is true, otherwise
+            ``alternative``.
     """
     ensure_definition(var, condition, alternative)
     if condition:
@@ -5633,7 +5185,16 @@ def showif(var, condition, alternative=''):
 
 
 def log(the_message, priority='log'):
-    """Log a message to the server or the browser."""
+    """Log a message to the server log, the browser console, or the user's screen.
+
+    Args: the_message (str): The message to log.  priority (str,
+        optional): Destination and style. Use ``'log'`` for the server
+        log, ``'console'`` for the browser console, ``'javascript'``
+        to run the message as JavaScript, ``'aria'`` for a message to
+        users of screen readers, or a Bootstrap alert level
+        (``'success'``, ``'info'``, ``'danger'``, etc.) to show a
+        popup notification. Defaults to ``'log'``.
+    """
     if priority == 'log':
         logmessage(str(the_message))
     else:
@@ -5648,17 +5209,62 @@ def get_message_log():
 
 
 def encode_name(var):
-    """Convert a variable name to base64-encoded form for inclusion in an HTML element."""
+    """Return the base64-encoded form of a Python variable name.
+
+    Used internally to represent variable names as HTML input element names.
+
+    Args:
+        var (str): The Python variable name to encode.
+
+    Returns:
+        str: The base64-encoded variable name (without padding ``=`` characters).
+    """
     return re.sub(r'[\n=]', '', codecs.encode(var.encode('utf-8'), 'base64').decode())
 
 
 def decode_name(var):
-    """Convert a base64-encoded variable name to plain text."""
+    """Return the plain-text Python variable name from a base64-encoded form.
+
+    The inverse of :func:`encode_name`.
+
+    Args:
+        var (str): A base64-encoded variable name.
+
+    Returns:
+        str: The decoded Python variable name.
+    """
     return codecs.decode(repad_byte(bytearray(var, encoding='utf-8')), 'base64').decode('utf-8')
 
 
 def interview_list(exclude_invalid=True, action=None, filename=None, session=None, user_id=None, query=None, include_dict=True, delete_shared=False, next_id=None):
-    """Returns a list of interviews that users have started."""
+    """Return information about interview sessions, or perform bulk session operations.
+
+    If the current user is logged in, returns a paginated list of interview
+    session dictionaries. Can also delete sessions.
+
+    Args:
+        exclude_invalid (bool, optional): If ``True``, omit sessions where
+            the interview could not be loaded or decrypted. Defaults to
+            ``True``.
+        action (str, optional): Pass ``'delete_all'`` to delete matching
+            sessions (returns count deleted), or ``'delete'`` to delete a
+            single session specified by ``filename`` and ``session``.
+        filename (str, optional): Limit results to sessions of this
+            interview filename.
+        session (str, optional): Limit results to this session ID.
+        user_id (int or str, optional): User ID to filter by, or ``'all'``
+            for all users. Defaults to the current user.
+        query: An optional query expression for complex filtering.
+        include_dict (bool, optional): If ``True``, include the session
+            dictionary in the results. Defaults to ``True``.
+        delete_shared (bool, optional): When deleting, also delete shared
+            sessions. Defaults to ``False``.
+        next_id (str, optional): Pagination token from a previous call.
+
+    Returns:
+        tuple or int or None: A ``(list, next_id)`` tuple for listing, an
+            integer when deleting, or ``None`` if the user is not logged in.
+    """
     if this_thread.current_info['user']['is_authenticated']:
         if user_id == 'all' or session is not None:
             user_id = None
@@ -5679,21 +5285,39 @@ def interview_list(exclude_invalid=True, action=None, filename=None, session=Non
                     raise DAError("interview_list: invalid next_id.")
             else:
                 start_id = None
-            (the_list, start_id) = server.user_interviews(user_id=user_id, secret=this_thread.current_info['secret'], exclude_invalid=exclude_invalid, action=action, filename=filename, session=session, include_dict=include_dict, delete_shared=delete_shared, start_id=start_id, query=query)  # pylint: disable=assignment-from-none,unpacking-non-sequence
+            (the_list, start_id) = user_interviews(user_id=user_id, secret=this_thread.current_info['secret'], exclude_invalid=exclude_invalid, action=action, filename=filename, session=session, include_dict=include_dict, delete_shared=delete_shared, start_id=start_id, query=query)  # pylint: disable=assignment-from-none,unpacking-non-sequence
             if start_id is None:
                 return (the_list, None)
             return (the_list, myb64quote(str(start_id)))
-        return server.user_interviews(user_id=user_id, secret=this_thread.current_info['secret'], exclude_invalid=exclude_invalid, action=action, filename=filename, session=session, include_dict=include_dict, delete_shared=delete_shared, query=query)
+        return user_interviews(user_id=user_id, secret=this_thread.current_info['secret'], exclude_invalid=exclude_invalid, action=action, filename=filename, session=session, include_dict=include_dict, delete_shared=delete_shared, query=query)
     return None
 
 
 def interview_menu(*pargs, **kwargs):
-    """Returns the list of interviews that is offered at /list."""
-    return server.interview_menu(*pargs, **kwargs)
+    """Return the list of available interviews shown at the ``/list`` page.
+
+    Returns:
+        list: A list of dictionaries, each describing an interview with
+            keys such as ``title``, ``filename``, ``link``, ``tags``,
+            and ``metadata``.
+    """
+    return server_interview_menu(*pargs, **kwargs)
 
 
 def get_user_list(include_inactive=False, next_id=None):
-    """Returns a list of users on the system."""
+    """Return a paginated list of registered users on the server.
+
+    Requires ``admin``, ``advocate``, or the ``access_user_info`` permission.
+
+    Args:
+        include_inactive (bool, optional): If ``True``, include inactive
+            users in the results. Defaults to ``False``.
+        next_id (str, optional): Pagination token from a previous call.
+
+    Returns:
+        tuple or None: A ``(list, next_id)`` tuple where the list contains
+            user-info dictionaries, or ``None`` if the user is not logged in.
+    """
     if this_thread.current_info['user']['is_authenticated']:
         if next_id is not None:
             try:
@@ -5703,7 +5327,7 @@ def get_user_list(include_inactive=False, next_id=None):
                 raise DAError("get_user_list: invalid next_id.")
         else:
             start_id = None
-        (the_list, start_id) = server.get_user_list(include_inactive=include_inactive, start_id=start_id)  # pylint: disable=assignment-from-none,unpacking-non-sequence
+        (the_list, start_id) = server_get_user_list(include_inactive=include_inactive, start_id=start_id)  # pylint: disable=assignment-from-none,unpacking-non-sequence
         if start_id is None:
             return (the_list, None)
         return (the_list, myb64quote(str(start_id)))
@@ -5711,7 +5335,22 @@ def get_user_list(include_inactive=False, next_id=None):
 
 
 def manage_privileges(*pargs):
-    """Gets or sets information about privileges on the system."""
+    """List, add, remove, or inspect privilege types on the system.
+
+    Requires ``admin`` privileges or a custom privilege with the appropriate
+    permissions.
+
+    Args:
+        *pargs: The first argument is the command (``'list'``, ``'add'``,
+            ``'remove'``, or ``'inspect'``).  ``'add'`` and ``'remove'``
+            take one or more privilege name strings as additional arguments.
+            ``'inspect'`` takes a single privilege name.
+
+    Returns:
+        list or bool or None: The list of privileges for ``'list'``,
+            permission details for ``'inspect'``, ``True`` for successful
+            ``'add'``/``'remove'``, or ``None`` if not authenticated.
+    """
     if this_thread.current_info['user']['is_authenticated']:
         arglist = list(pargs)
         if len(arglist) == 0:
@@ -5719,19 +5358,19 @@ def manage_privileges(*pargs):
         else:
             the_command = arglist.pop(0)
         if the_command == 'list':
-            return server.get_privileges_list()
+            return get_privileges_list()
         if the_command == 'inspect':
             if len(arglist) != 1:
                 raise DAError("manage_privileges: invalid number of arguments")
-            return server.get_permissions_of_privilege(arglist[0])
+            return get_permissions_of_privilege(arglist[0])
         if the_command == 'add':
             for priv in arglist:
-                server.add_privilege(priv)
+                add_privilege(priv)
             if len(arglist) > 0:
                 return True
         elif the_command == 'remove':
             for priv in arglist:
-                server.remove_privilege(priv)
+                remove_privilege(priv)
             if len(arglist) > 0:
                 return True
         else:
@@ -5740,17 +5379,42 @@ def manage_privileges(*pargs):
 
 
 def get_user_info(user_id=None, email=None):
-    """Returns information about the given user, or the current user, if no user ID or e-mail is provided."""
+    """Return profile information for a user.
+
+    With no arguments, returns information about the currently logged-in
+    user.  To look up another user, provide their ``user_id`` or ``email``.
+    Requires the user to be logged in; admin/advocate or ``access_user_info``
+    permission is required to look up other users.
+
+    Args:
+        user_id (int, optional): The user ID of the user to look up.
+        email (str, optional): The e-mail address of the user to look up.
+
+    Returns:
+        dict or None: A dictionary of user profile information, or ``None``
+            if no user is found.
+    """
     if this_thread.current_info['user']['is_authenticated'] and user_id is None and email is None:
         user_id = this_thread.current_info['user']['the_user_id']
-    return server.get_user_info(user_id=user_id, email=email)
+    return server_get_user_info(user_id=user_id, email=email)
 
 
 def set_user_info(**kwargs):
-    """Sets information about the given user, or the current user, if no user ID or e-mail is provided"""
+    """Write information to a user's profile.
+
+    Updates profile fields for the current user, or for another user when
+    ``user_id`` or ``email`` is provided.  Accepted keyword parameters
+    include ``first_name``, ``last_name``, ``country``, ``language``,
+    ``organization``, ``timezone``, ``password``, ``active``,
+    ``privileges``, and others.  Requires the user to be logged in.
+
+    Args:
+        **kwargs: Profile fields to update.  Use ``user_id`` or ``email``
+            to target a specific user.
+    """
     user_id = kwargs.get('user_id', None)
     email = kwargs.get('email', None)
-    server.set_user_info(**kwargs)
+    server_set_user_info(**kwargs)
     if 'privileges' in kwargs and isinstance(kwargs['privileges'], (list, tuple)) and len(kwargs['privileges']) > 0:
         this_thread.current_info['user']['roles'] = list(kwargs['privileges'])
     if (user_id is None and email is None) or (user_id is not None and user_id == this_thread.current_info['user']['theid']) or (email is not None and email == this_thread.current_info['user']['email']):
@@ -5764,51 +5428,129 @@ def set_user_info(**kwargs):
 
 
 def create_user(email, password, privileges=None, info=None):
-    """Creates a user account with the given e-mail and password, returning the user ID of the new account."""
-    return server.create_user(email, password, privileges=privileges, info=info)
+    """Create a new user account on the server.
+
+    Requires ``admin`` privileges or the ``create_user`` permission.
+
+    Args:
+        email (str): The e-mail address for the new account.
+        password (str): The password for the new account.
+        privileges (str or list, optional): A privilege name or list of
+            privilege names to assign to the new user.
+        info (dict, optional): Additional profile information such as
+            ``first_name``, ``last_name``, ``country``, etc.
+
+    Returns:
+        int: The user ID of the newly created account.
+    """
+    return server_create_user(email, password, privileges=privileges, info=info)
 
 
 def invite_user(email_address, privilege=None, send=True):
-    """Creates an invitation for a user to create an account. If the
-    send parameter is true, which is the default, then an email
-    invitation is sent and the function returns None. If the send
-    parameter is false, then a URL is returned, which a user can visit
-    in order to create an account. The privilege parameter can be set
-    to a single privilege; if omitted, the new user has the privilege
-    of an ordinary user.
+    """Create an invitation for a user to register an account.
+
+    Generates a registration token for the given e-mail address.  Requires
+    ``admin`` privileges or the ``create_user`` permission.
+
+    Args:
+        email_address (str): The e-mail address to invite.
+        privilege (str, optional): A privilege to assign when the user
+            registers. Defaults to the ordinary user privilege.
+        send (bool, optional): If ``True`` (default), sends an invitation
+            e-mail and returns ``None``.  If ``False``, returns the
+            registration URL instead.
+
+    Returns:
+        str or None: The registration URL when ``send=False``, otherwise
+            ``None``.
     """
-    return server.invite_user(email_address, privilege=privilege, send=send)
+    return server_invite_user(email_address, privilege=privilege, send=send)
 
 
 def get_user_secret(username, password):
-    """Tests the username and password and if they are valid, returns the
-    decryption key for the user account.
+    """Return the decryption key for a user account if the credentials are valid.
 
+    Used to obtain the encryption key required for :func:`get_session_variables`
+    and :func:`set_session_variables` when the target interview uses
+    server-side encryption.
+
+    Args:
+        username (str): The user's e-mail address.
+        password (str): The user's password.
+
+    Returns:
+        str or None: The decryption key string if the credentials are valid,
+            otherwise ``None``.
     """
-    return server.get_secret(username, password)
+    return server_get_secret(username, password)
 
 
 def create_session(yaml_filename, secret=None, url_args=None):
-    """Creates a new session in the given interview."""
+    """Create a new interview session and return its session ID.
+
+    Args:
+        yaml_filename (str): The interview filename (e.g.
+            ``'docassemble.demo:data/questions/questions.yml'``).
+        secret (str, optional): The encryption key for the session. If
+            not provided, the current user's key is used.
+        url_args (dict, optional): URL arguments to make available in
+            the new session via ``url_args``.
+
+    Returns:
+        str: The session ID of the newly created session.
+    """
     if secret is None:
         secret = this_thread.current_info.get('secret', None)
-    (encrypted, session_id) = server.create_session(yaml_filename, secret, url_args=url_args)  # pylint: disable=assignment-from-none,unpacking-non-sequence
+    (encrypted, session_id) = server_create_session(yaml_filename, secret, url_args=url_args)  # pylint: disable=assignment-from-none,unpacking-non-sequence
     if secret is None and encrypted:
         raise DAError("create_session: the interview is encrypted but you did not provide a secret.")
     return session_id
 
 
 def get_session_variables(yaml_filename, session_id, secret=None, simplify=True):
-    """Returns the interview dictionary for the given interview session."""
+    """Return the interview dictionary for the specified session.
+
+    Cannot be used to retrieve variables from the current session.
+
+    Args:
+        yaml_filename (str): The interview filename.
+        session_id (str): The session ID.
+        secret (str, optional): The encryption key for decrypting the
+            session. Uses the current user's key if not provided.
+        simplify (bool, optional): If ``True``, returns a simplified
+            JSON-serializable dictionary. Defaults to ``True``.
+
+    Returns:
+        dict: The interview session dictionary.
+    """
     if session_id == get_uid() and yaml_filename == this_thread.current_info.get('yaml_filename', None):
         raise DAError("You cannot get variables from the current interview session")
     if secret is None:
         secret = this_thread.current_info.get('secret', None)
-    return server.get_session_variables(yaml_filename, session_id, secret=secret, simplify=simplify)
+    return server_get_session_variables(yaml_filename, session_id, secret=secret, simplify=simplify)
 
 
 def set_session_variables(yaml_filename, session_id, variables, secret=None, question_name=None, overwrite=False, process_objects=False, delete=None):
-    """Sets variables in the interview dictionary for the given interview session."""
+    """Set variables in the interview dictionary of another session.
+
+    Cannot be used to modify the current session.
+
+    Args:
+        yaml_filename (str): The interview filename.
+        session_id (str): The session ID.
+        variables (dict): A dictionary mapping variable name strings to
+            their new values.
+        secret (str, optional): The encryption key for the session.
+        question_name (str, optional): The ID of a mandatory question to
+            mark as answered.
+        overwrite (bool, optional): If ``True``, overwrites the previous
+            step instead of creating a new one. Defaults to ``False``.
+        process_objects (bool, optional): If ``True``, treats the
+            dictionary as a serializable representation of docassemble
+            objects. Defaults to ``False``.
+        delete (str or list, optional): Variable name(s) to undefine in
+            the session.
+    """
     if session_id == get_uid() and yaml_filename == this_thread.current_info.get('yaml_filename', None):
         raise DAError("You cannot set variables in the current interview session")
     if secret is None:
@@ -5818,17 +5560,40 @@ def set_session_variables(yaml_filename, session_id, variables, secret=None, que
             delete = [delete]
         else:
             delete = list(delete)
-    server.set_session_variables(yaml_filename, session_id, variables, secret=secret, del_variables=delete, question_name=question_name, post_setting=not overwrite, process_objects=process_objects)
+    server_set_session_variables(yaml_filename, session_id, variables, secret=secret, del_variables=delete, question_name=question_name, post_setting=not overwrite, process_objects=process_objects)
 
 
 def run_action_in_session(yaml_filename, session_id, action, arguments=None, secret=None, persistent=False, overwrite=False, read_only=False):
+    """Run an action in a different interview session.
+
+    Cannot be used on the current session.
+
+    Args:
+        yaml_filename (str): The interview filename.
+        session_id (str): The session ID of the target session.
+        action (str): The name of the action (event) to run.
+        arguments (dict, optional): Arguments to pass to the action.
+        secret (str, optional): The encryption key for the session.
+        persistent (bool, optional): If ``True``, the action can ask
+            questions. Defaults to ``False``.
+        overwrite (bool, optional): If ``True``, overwrites the previous
+            step. Defaults to ``False``.
+        read_only (bool, optional): If ``True``, the session is not saved
+            after the action. Defaults to ``False``.
+
+    Returns:
+        bool: ``True`` on success.
+
+    Raises:
+        DAError: If the action fails or targets the current session.
+    """
     if session_id == get_uid() and yaml_filename == this_thread.current_info.get('yaml_filename', None):
         raise DAError("You cannot run an action in the current interview session")
     if arguments is None:
         arguments = {}
     if secret is None:
         secret = this_thread.current_info.get('secret', None)
-    result = server.run_action_in_session(i=yaml_filename, session=session_id, secret=secret, action=action, persistent=persistent, overwrite=overwrite, read_only=read_only, arguments=arguments)
+    result = server_run_action_in_session(i=yaml_filename, session=session_id, secret=secret, action=action, persistent=persistent, overwrite=overwrite, read_only=read_only, arguments=arguments)
     if isinstance(result, dict):
         if result['status'] == 'success':
             return True
@@ -5837,21 +5602,42 @@ def run_action_in_session(yaml_filename, session_id, action, arguments=None, sec
 
 
 def get_question_data(yaml_filename, session_id, secret=None):
-    """Returns data about the current question for the given interview session."""
+    """Return data about the current question for the specified interview session.
+
+    Cannot be used on the current session.
+
+    Args:
+        yaml_filename (str): The interview filename.
+        session_id (str): The session ID.
+        secret (str, optional): The encryption key for decrypting the
+            session. Uses the current user's key if not provided.
+
+    Returns:
+        dict: A dictionary containing data about the current question.
+    """
     if session_id == get_uid() and yaml_filename == this_thread.current_info.get('yaml_filename', None):
         raise DAError("You cannot get question data from the current interview session")
     if secret is None:
         secret = this_thread.current_info.get('secret', None)
-    return server.get_question_data(yaml_filename, session_id, secret)
+    return server_get_question_data(yaml_filename, session_id, secret)
 
 
 def go_back_in_session(yaml_filename, session_id, secret=None):
-    """Goes back one step in an interview session."""
+    """Go back one step in a different interview session.
+
+    Has the same effect as the user clicking the Back button in that session.
+    Cannot be used on the current session.
+
+    Args:
+        yaml_filename (str): The interview filename.
+        session_id (str): The session ID.
+        secret (str, optional): The encryption key for the session.
+    """
     if session_id == get_uid() and yaml_filename == this_thread.current_info.get('yaml_filename', None):
         raise DAError("You cannot go back in the current interview session")
     if secret is None:
         secret = this_thread.current_info.get('secret', None)
-    server.go_back_in_session(yaml_filename, session_id, secret=secret)
+    server_go_back_in_session(yaml_filename, session_id, secret=secret)
 
 
 def turn_to_at_sign(match):
@@ -5859,7 +5645,19 @@ def turn_to_at_sign(match):
 
 
 def redact(text):
-    """Redact the given text from documents, except when redaction is turned off for the given file."""
+    """Return a redacted version of the text for use in documents.
+
+    Replaces the text with a redaction mark unless redaction has been
+    disabled for the current document (e.g., via ``redact: False``).
+
+    Args:
+        text (str): The text to potentially redact.
+
+    Returns:
+        str: The original text if redaction is disabled, or a redacted
+            version (masking characters appropriate for the output format)
+            if redaction is enabled.
+    """
     if not this_thread.misc.get('redact', True):
         return text
     the_text = str(text)
@@ -5912,21 +5710,26 @@ def redact(text):
     return output
 
 
-def ensure_definition(*pargs, **kwargs):
-    for val in pargs:
-        if isinstance(val, Undefined):
-            str(val)
-    for val in kwargs.values():
-        if isinstance(val, Undefined):
-            str(val)
-
-
 def verbatim(text):
-    """Disables the effect of formatting characters in the text."""
+    """Return the text with special formatting characters escaped for the current output context.
+
+    Prevents Markdown, HTML, or LaTeX characters in user-supplied input from
+    being interpreted as formatting codes when rendered on screen or in a
+    document.
+
+    Args:
+        text (str): The text to escape.
+
+    Returns:
+        str: The text with formatting characters escaped appropriately for
+            the current output context (Markdown, HTML, DOCX, or LaTeX).
+    """
+    if not isinstance(text, str):
+        text = str(text)
     if this_thread.evaluation_context in ('pandoc tex', 'pandoc pdf'):
         return '\\textrm{' + str(escape_latex(re.sub(r'\r?\n(\r?\n)+', '\n', str(text).strip()))) + '}'
     if this_thread.evaluation_context is None:
-        text = '<span>' + re.sub(r'>', '&gt;', re.sub(r'<', '&lt;', re.sub(r'&(?!#?[0-9A-Za-z]+;)', '&amp;', str(text).strip()))) + '</span>'
+        text = '<span>' + html.escape(text) + '</span>'
         text = re.sub(r'\*', r'&#42;', text)
         text = re.sub(r'\_', r'&#95;', text)
         text = re.sub(r'(?<!&)\#', r'&#35;', text)
@@ -5936,7 +5739,7 @@ def verbatim(text):
         text = re.sub(r'([0-9])\.', r'\1&#46;', text)
         return re.sub(r'\r?\n(\r?\n)+', '<br>', text)
     if this_thread.evaluation_context == 'docx':
-        return re.sub(r'>', '&gt;', re.sub(r'<', '&lt;', re.sub(r'&(?!#?[0-9A-Za-z]+;)', '&amp;', str(text))))
+        return html.escape(text)
     return text
 
 
@@ -5958,7 +5761,16 @@ class DALocalFile:
 
 
 def forget_result_of(*pargs):
-    """Resets the user's answer to an embedded code question or mandatory code block."""
+    """Reset the result of one or more blocks so they will run again.
+
+    Used to re-ask questions with embedded blocks, or to re-run mandatory
+    code blocks, by clearing the record of whether those blocks have been
+    completed.
+
+    Args:
+        *pargs: The ``id`` strings of the blocks whose results should be
+            forgotten.
+    """
     the_pargs = unpack_pargs(pargs)
     for id_name in the_pargs:
         key = 'ID ' + id_name
@@ -5970,19 +5782,27 @@ def forget_result_of(*pargs):
 
 
 def re_run_logic():
-    """Run the interview logic from the beginning."""
+    """Stop execution and re-evaluate all initial and mandatory blocks from the beginning.
+
+    Raises a ``ForcedReRun`` exception so that docassemble restarts the
+    evaluation of interview logic.  Useful after making variable changes that
+    should cause earlier blocks to run again.  Take care to avoid infinite
+    loops.
+    """
     raise ForcedReRun()
 
 
 def intrinsic_name_of(var_name, the_user_dict=None):
     if the_user_dict is None:
-        the_user_dict = get_user_dict()
+        the_user_dict = get_current_user_dict()
     from docassemble.base.util import DAObject  # pylint: disable=import-outside-toplevel
     expression_as_list = [x for x in match_brackets_or_dot.split(var_name) if x != '']
     n = len(expression_as_list)
     i = n
     while i > 0:
         try:
+            if illegal_variable_name(var_name):
+                raise DAError("Illegal variable name")
             item = eval(var_name, the_user_dict)
             if isinstance(item, DAObject) and item.has_nonrandom_instance_name:
                 var_name = item.instanceName
@@ -5996,7 +5816,7 @@ def intrinsic_name_of(var_name, the_user_dict=None):
 
 def intrinsic_names_of(*pargs, the_user_dict=None):
     if the_user_dict is None:
-        the_user_dict = get_user_dict()
+        the_user_dict = get_current_user_dict()
     output = []
     for parg in pargs:
         if isinstance(parg, str):
@@ -6021,7 +5841,17 @@ def intrinsic_names_of(*pargs, the_user_dict=None):
 
 
 def reconsider(*pargs, evaluate=False):
-    """Ensures that the value of one or more variables is freshly calculated."""
+    """Undefine and re-evaluate one or more variables, ensuring fresh values.
+
+    Each variable is undefined and then immediately re-sought.  A variable
+    is only reconsidered once per page load, even if called multiple times.
+
+    Args:
+        *pargs: Variable name strings to reconsider.
+        evaluate (bool, optional): If ``True``, resolves alias variable
+            names to their intrinsic names before reconsidering. Defaults
+            to ``False``.
+    """
     if 'reconsidered' not in this_thread.misc:
         this_thread.misc['reconsidered'] = set()
     pargs = unpack_pargs(pargs)
@@ -6036,7 +5866,18 @@ def reconsider(*pargs, evaluate=False):
 
 
 def single_to_double_newlines(text):
-    """Converts single newlines to double newlines."""
+    """Convert single newlines to double newlines so each line break becomes a paragraph break.
+
+    Useful when user-supplied text uses single newlines as paragraph
+    separators, but the Markdown renderer requires double newlines.
+
+    Args:
+        text (str): The text to convert.
+
+    Returns:
+        str: The text with each sequence of newline characters replaced by
+            two newlines.
+    """
     return re.sub(r'[\n\r]+', r'\n\n', str(text))
 
 
@@ -6137,10 +5978,15 @@ class CustomDataType(metaclass=CustomDataTypeRegister):
 
 
 class ServerContext:
-    pass
+    """Class with one attribute, context, which indicates whether the web server or the websockets server is running"""
+    def __init__(self, context):
+        self.context = context
 
-server_context = ServerContext()
-server_context.context = 'web'
+    def set_context(self, context):
+        self.context = context
+
+
+server_context = ServerContext('web')
 
 
 def get_action_stack():

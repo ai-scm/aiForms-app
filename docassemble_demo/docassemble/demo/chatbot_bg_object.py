@@ -1,6 +1,6 @@
 # do not pre-load
 import openai
-from docassemble.base.util import get_config, BackgroundAction, action_argument
+from docassemble.base.util import get_config, BackgroundAction
 
 openai.api_key = get_config('openai key')
 
@@ -14,7 +14,7 @@ class Conversation(BackgroundAction):
     def call_api(self, prompt):
         self.conversation.append({"role": "user", "content": prompt})
         completion = openai.chat.completions.create(
-            model="gpt-5",
+            model="gpt-6-luna",
             messages=self.conversation
         )
         return completion.choices[0].message.content
