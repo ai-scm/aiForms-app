@@ -6,7 +6,7 @@
 - **Action links now expire:** Links created by a form to run an action (for example, links sent by email or text message) stop working after 24 hours by default. The time can be changed in the configuration with `action lifetime`.
 
 ### Security
-- **Updated components with known vulnerabilities:** The system, the diagram generator and the text processing library were updated.
+- **Updated components with known vulnerabilities:** The system, the diagram generator, the text processing library and several components used for audio, security and text recognition were updated.
 
 ## [1.4.0] - 2026-12-18
 ### Added

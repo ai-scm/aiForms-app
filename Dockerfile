@@ -1,9 +1,18 @@
 # syntax=docker/dockerfile:1
+# AIForms: paquetes de Ubuntu reconstruidos con la versión corregida (ver Docker/debs).
+FROM jhpyle/docassemble-os:1.0.36 AS debs
+USER root
+COPY Docker/debs /debs
+RUN /debs/build.sh
+
 FROM jhpyle/docassemble-os:1.0.36
 USER root
 # AIForms: parches de seguridad de la base, antes de configurar los servicios.
 RUN apt-get -q -y update \
  && DEBIAN_FRONTEND=noninteractive apt-get -q -y -o Dpkg::Options::=--force-confold upgrade
+# AIForms: reemplazan a los de Ubuntu con el mismo nombre; no añaden ni quitan paquetes.
+COPY --from=debs /out /tmp/debs
+RUN DEBIAN_FRONTEND=noninteractive apt-get -q -y --no-remove install /tmp/debs/*.deb && rm -rf /tmp/debs
 # AIForms: Inspector toma la versión de Chrome del puppeteer de mermaid-cli, y ningún 25.x declara
 # uno parchado. mermaid-cli pide puppeteer ^25: al subirlo, probar los diagramas.
 # Al quitar la copia anidada, Node resuelve la global.
