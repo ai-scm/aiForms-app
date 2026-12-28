@@ -2,7 +2,7 @@
 
 ## [1.4.1] - 2026-12-22
 ### Security
-- **Updated components with known vulnerabilities:** The system packages, the diagram generator (Mermaid) and the image library (Pillow) were updated. There is nothing new to configure.
+- **Updated components with known vulnerabilities:** The system packages, the diagram generator (Mermaid) and several Python libraries, including the image library (Pillow), were updated. There is nothing new to configure.
 
 ## [1.4.0] - 2026-12-18
 ### Added
