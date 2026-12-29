@@ -4,8 +4,16 @@ Ubuntu solo publica estas correcciones con Ubuntu Pro. `build.sh` reconstruye el
 (mismo `debian/`, mismo nombre) con la versión corregida del proyecto original, indicada en `sources.txt`.
 
 - No se actualizan solos: ante un CVE nuevo, cambiar versión, URL y sha256 en `sources.txt` y reconstruir.
-- SRT y Tesseract no publican archivos firmados: el sha256 es el del tarball de la etiqueta al fijarlo.
+- SRT, Tesseract e ImageMagick no publican archivos firmados: el sha256 es el del tarball de la etiqueta al fijarlo.
 - El build falla si desaparece un símbolo que algún programa de la imagen usa.
 - `PARCHE RETIRADO` en el log: revisar que la versión nueva ya lo incluya o que no aplique a amd64.
-  Hoy: `668.patch` de mbedtls (compilación en arquitecturas distintas de x86/ARM) y
+  Hoy (además de los de documentación HTML de ImageMagick): `668.patch` de mbedtls (compilación en arquitecturas distintas de x86/ARM) y
   `FTBFS_with_CMake_4.patch` de srt (compila sin él).
+
+## Por paquete
+- `patches/<fuente>/*.patch`: parches de Ubuntu que cambian comportamiento, portados a la versión nueva.
+  En ImageMagick: política de seguridad de Debian, sin aviso al usar `convert` y enlazado de módulos.
+- `patches/<fuente>/prepare.sh`: ajustes del empaquetado. En ImageMagick: sin iconos, en paralelo y
+  sin que la documentación bloquee el build.
+- FFmpeg se verificó con la firma oficial al fijar el sha256 (clave `FCF986EA15E6E293A5644F10B4322F04D67658D8`).
+- Al subir ImageMagick, comparar `identify -list policy` y `-list format` contra la imagen anterior.

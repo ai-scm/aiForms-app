@@ -2,8 +2,11 @@
 # AIForms: paquetes de Ubuntu reconstruidos con la versión corregida (ver Docker/debs).
 FROM jhpyle/docassemble-os:1.0.36 AS debs
 USER root
-COPY Docker/debs /debs
-RUN /debs/build.sh
+# ImageMagick va en su propia capa: tarda más que todo lo demás junto.
+COPY Docker/debs/build.sh Docker/debs/sources.txt /debs/
+RUN /debs/build.sh mbedtls srt libass game-music-emu libyaml tesseract ffmpeg
+COPY Docker/debs/patches /debs/patches
+RUN /debs/build.sh imagemagick
 
 FROM jhpyle/docassemble-os:1.0.36
 USER root
@@ -12,7 +15,7 @@ RUN apt-get -q -y update \
  && DEBIAN_FRONTEND=noninteractive apt-get -q -y -o Dpkg::Options::=--force-confold upgrade
 # AIForms: reemplazan a los de Ubuntu con el mismo nombre; no añaden ni quitan paquetes.
 COPY --from=debs /out /tmp/debs
-RUN DEBIAN_FRONTEND=noninteractive apt-get -q -y --no-remove install /tmp/debs/*.deb && rm -rf /tmp/debs
+RUN DEBIAN_FRONTEND=noninteractive apt-get -q -y --no-remove -o Dpkg::Options::=--force-confold install /tmp/debs/*.deb && rm -rf /tmp/debs
 # AIForms: Inspector toma la versión de Chrome del puppeteer de mermaid-cli, y ningún 25.x declara
 # uno parchado. mermaid-cli pide puppeteer ^25: al subirlo, probar los diagramas.
 # Al quitar la copia anidada, Node resuelve la global.

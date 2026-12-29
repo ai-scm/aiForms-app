@@ -1,0 +1,47 @@
+--- a/coders/Makefile.am
++++ b/coders/Makefile.am
+@@ -742,7 +742,7 @@
+ coders_ashlar_la_SOURCES   = coders/ashlar.c
+ coders_ashlar_la_CPPFLAGS  = $(MAGICK_CODER_CPPFLAGS)
+ coders_ashlar_la_LDFLAGS   = $(MODULECOMMONFLAGS)
+-coders_ashlar_la_LIBADD    = $(MAGICKCORE_LIBS)
++coders_ashlar_la_LIBADD    = $(MAGICKCORE_LIBS) $(MATH_LIBS)
+ 
+ # AVS coder module
+ coders_avs_la_SOURCES      = coders/avs.c
+@@ -820,7 +820,7 @@
+ coders_cube_la_SOURCES     = coders/cube.c
+ coders_cube_la_CPPFLAGS    = $(MAGICK_CODER_CPPFLAGS)
+ coders_cube_la_LDFLAGS     = $(MODULECOMMONFLAGS)
+-coders_cube_la_LIBADD      = $(MAGICKCORE_LIBS) $(GOMP_LIBS)
++coders_cube_la_LIBADD      = $(MAGICKCORE_LIBS) $(GOMP_LIBS) $(MATH_LIBS)
+ 
+ # CUT coder module
+ coders_cut_la_SOURCES      = coders/cut.c
+@@ -844,7 +844,7 @@
+ coders_dds_la_SOURCES      = coders/dds.c
+ coders_dds_la_CPPFLAGS     = $(MAGICK_CODER_CPPFLAGS)
+ coders_dds_la_LDFLAGS      = $(MODULECOMMONFLAGS)
+-coders_dds_la_LIBADD       = $(MAGICKCORE_LIBS)
++coders_dds_la_LIBADD       = $(MAGICKCORE_LIBS) $(MATH_LIBS)
+ 
+ # DEBUG coder module
+ coders_debug_la_SOURCES    = coders/debug.c
+@@ -1060,7 +1060,7 @@
+ coders_json_la_SOURCES     = coders/json.c
+ coders_json_la_CPPFLAGS    = $(MAGICK_CODER_CPPFLAGS)
+ coders_json_la_LDFLAGS     = $(MODULECOMMONFLAGS)
+-coders_json_la_LIBADD      = $(MAGICKCORE_LIBS)
++coders_json_la_LIBADD      = $(MAGICKCORE_LIBS) $(MATH_LIBS)
+ 
+ # JXL coder module
+ coders_jxl_la_SOURCES      = coders/jxl.c
+@@ -1589,7 +1589,7 @@
+ coders_yaml_la_SOURCES     = coders/yaml.c
+ coders_yaml_la_CPPFLAGS    = $(MAGICK_CODER_CPPFLAGS)
+ coders_yaml_la_LDFLAGS     = $(MODULECOMMONFLAGS)
+-coders_yaml_la_LIBADD      = $(MAGICKCORE_LIBS)
++coders_yaml_la_LIBADD      = $(MAGICKCORE_LIBS) $(MATH_LIBS)
+ 
+ # YCBCR coder module
+ coders_ycbcr_la_SOURCES    = coders/ycbcr.c

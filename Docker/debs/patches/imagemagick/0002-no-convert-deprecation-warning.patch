@@ -1,0 +1,22 @@
+--- a/MagickWand/deprecate.c
++++ b/MagickWand/deprecate.c
+@@ -626,8 +626,6 @@
+   assert(exception != (ExceptionInfo *) NULL);
+   if (IsEventLogging() != MagickFalse)
+     (void) LogMagickEvent(TraceEvent,GetMagickModule(),"...");
+-  (void) FormatLocaleFile(stderr,"WARNING: %s\n",
+-        "The convert command is deprecated in IMv7, use \"magick\" instead of \"convert\" or \"magick convert\"");
+   if (argc == 2)
+     {
+       option=argv[1];
+--- a/MagickWand/magick-cli.c
++++ b/MagickWand/magick-cli.c
+@@ -1377,8 +1377,6 @@
+   /* "convert" command - give a "deprecated" warning" */
+   if (len>=7 && LocaleCompare("convert",argv[0]+len-7) == 0) {
+     cli_wand->process_flags = ConvertCommandOptionFlags;
+-    (void) FormatLocaleFile(stderr,"WARNING: %s\n",
+-         "The convert command is deprecated in IMv7, use \"magick\"\n");
+   }
+ 
+   /* Special Case:  If command name ends with "script" implied "-script" */

@@ -5,3 +5,5 @@ libass 0.17.5 https://github.com/libass/libass/releases/download/0.17.5/libass-0
 game-music-emu 0.6.6 https://github.com/libgme/game-music-emu/releases/download/0.6.6/libgme-0.6.6-src.tar.gz e24407e28b0f9cff49fe725c9b5f71c0d6afd85176e907a3413188dc8dc142b7
 libyaml 0.2.7 https://github.com/yaml/libyaml/releases/download/0.2.7/yaml-0.2.7.tar.gz 0c39256b8be0fc689f5c7bfdea1bc9f3fb1fd648468fd3cc6fd375e09ffb6f13
 tesseract 5.5.6 https://github.com/tesseract-ocr/tesseract/archive/refs/tags/5.5.6.tar.gz 0344a7f4dee60cb59aa3898537db71e704657e7ed5d1ab3d4abf21f15c8a6cdd
+ffmpeg 8.0.4 https://ffmpeg.org/releases/ffmpeg-8.0.4.tar.xz 4ac09a40b68b0d5328c195b264ed92021d821bfc26dfba80c3be25c47aec2e3a
+imagemagick 7.1.2-39 https://github.com/ImageMagick/ImageMagick/archive/refs/tags/7.1.2-39.tar.gz 963130f248a8282fc5caa3cb65b1dada8cd6092229b08976839a24c9ee5a5f74

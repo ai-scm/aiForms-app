@@ -21,7 +21,10 @@ grep -v '^#' "$here/sources.txt" | while read -r src ver url sha; do
     installed=$(dpkg-query -W -f '${source:Package} ${Package}\n' | awk -v s="$src" '$1==s{print $2}')
     rm -rf "/build/$src" && mkdir -p "/build/$src" && cd "/build/$src"
     apt-get source -q --download-only "$src" >/dev/null
-    apt-get build-dep -y -q "$src" </dev/null >/dev/null
+    # -B (solo arquitectura) salvo que haya instalado un paquete _all de esta fuente
+    flag=-B arch=--arch-only; if dpkg-query -W -f '${Architecture}\n' $installed | grep -qx all; then flag=-b arch=; fi
+    echo "modo $flag"
+    apt-get build-dep $arch -y -q "$src" </dev/null >/dev/null
     curl -fsSL -o upstream.tar "$url"
     echo "$sha  upstream.tar" | sha256sum -c -
     mkdir new && tar -xf upstream.tar -C new --strip-components=1
@@ -35,11 +38,14 @@ grep -v '^#' "$here/sources.txt" | while read -r src ver url sha; do
         done
         : > debian/patches/series
     fi
+    # parches propios: los de Ubuntu que cambian comportamiento, portados a la versión nueva
+    for p in "$here/patches/$src"/*.patch; do [ -e "$p" ] && patch -p1 -f < "$p"; done || true
+    for p in "$here/patches/$src"/*.patch; do [ ! -e "$p" ] || patch -p1 -R -f -s --dry-run < "$p" >/dev/null; done
+    # ajustes propios del empaquetado, si la fuente los necesita
+    [ ! -f "$here/patches/$src/prepare.sh" ] || . "$here/patches/$src/prepare.sh"
     epoch=$(dpkg-parsechangelog -S Version | grep -o '^[0-9]*:' || true)
     printf '%s (%s%s-0houndoc1) resolute; urgency=high\n\n  * Version %s del proyecto original para corregir vulnerabilidades.\n\n -- AIForms <noreply@houndoc.invalid>  %s\n\n%s\n' \
-        "$src" "$epoch" "$ver" "$ver" "$(date -R)" "$(cat debian/changelog)" > debian/changelog
-    # -B (solo arquitectura) salvo que haya instalado un paquete _all de esta fuente
-    flag=-B; dpkg-query -W -f '${Architecture}\n' $installed | grep -qx all && flag=-b
+        "$src" "$epoch" "${ver//-/.}" "$ver" "$(date -R)" "$(cat debian/changelog)" > debian/changelog
     dpkg-buildpackage $flag -uc -us </dev/null > "../build.log" 2>&1 || { tail -40 ../build.log; exit 1; }
     for pkg in $installed; do
         deb=$(echo ../"${pkg}"_*.deb)
@@ -52,5 +58,6 @@ grep -v '^#' "$here/sources.txt" | while read -r src ver url sha; do
         if [ -n "$broken" ]; then echo "SIMBOLOS EN USO PERDIDOS en $pkg: $(echo "$broken" | c++filt)"; exit 1; fi
         cp "$deb" /out/
     done
+    cd /build && rm -rf "/build/$src"  # los árboles compilados pesan varios GB
 done
 ls /out
