@@ -1,7 +1,25 @@
 # syntax=docker/dockerfile:1
 # AIForms: paquetes de Ubuntu reconstruidos con la versión corregida (ver Docker/debs).
+FROM ubuntu:24.04 AS tar_compat
+RUN apt-get -q update && DEBIAN_FRONTEND=noninteractive apt-get -q -y --only-upgrade install tar
+
 FROM jhpyle/docassemble-os:1.0.36 AS debs
 USER root
+# GNU tar de Noble conserva la compatibilidad cuando openat2 devuelve ENOSYS.
+COPY --from=tar_compat /usr/bin/tar /usr/local/bin/tar
+ENV PATH="/usr/local/bin:${PATH}"
+RUN set -eu; \
+    test "$(command -v tar)" = /usr/local/bin/tar; \
+    ! ldd /usr/local/bin/tar | grep -q 'not found'; \
+    mkdir -p /tmp/tar-smoke/pkg/DEBIAN /tmp/tar-smoke/pkg/usr/share/tar-smoke /tmp/tar-smoke/extract; \
+    printf 'ok\n' > /tmp/tar-smoke/pkg/usr/share/tar-smoke/nested; \
+    tar -cf /tmp/tar-smoke/test.tar -C /tmp/tar-smoke/pkg .; \
+    tar -xf /tmp/tar-smoke/test.tar -C /tmp/tar-smoke/extract; \
+    test -f /tmp/tar-smoke/extract/usr/share/tar-smoke/nested; \
+    printf 'Package: tar-smoke\nVersion: 1.0\nArchitecture: all\nMaintainer: AIForms <noreply@houndoc.invalid>\nDescription: tar build smoke test\n' > /tmp/tar-smoke/pkg/DEBIAN/control; \
+    dpkg-deb --root-owner-group --build /tmp/tar-smoke/pkg /tmp/tar-smoke/test.deb; \
+    dpkg-deb --contents /tmp/tar-smoke/test.deb | grep -q 'usr/share/tar-smoke/nested'; \
+    rm -rf /tmp/tar-smoke
 # ImageMagick va en su propia capa: tarda más que todo lo demás junto.
 COPY Docker/debs/build.sh Docker/debs/sources.txt /debs/
 RUN /debs/build.sh mbedtls srt libass game-music-emu libyaml tesseract ffmpeg

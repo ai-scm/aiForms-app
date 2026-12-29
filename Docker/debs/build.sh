@@ -10,7 +10,7 @@ export DPKG_GENSYMBOLS_CHECK_LEVEL=0
 symbols() { grep -E '\.so(\.[0-9]+)*$' | while read -r f; do [ -L "$f" ] || [ ! -f "$f" ] || nm -D --defined-only "$f" | awk '{print $3}'; done | sort -u; }
 sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources
 apt-get update -q >/dev/null
-apt-get install -y -q --no-install-recommends build-essential devscripts quilt asciidoctor libarchive-tools >/dev/null
+apt-get install -y -q --no-install-recommends build-essential devscripts quilt asciidoctor >/dev/null
 mkdir -p /out
 # qué importa cada programa y librería de la imagen ("archivo símbolo"): si algo de eso desaparece, se aborta
 find /usr/bin /usr/sbin /usr/lib /usr/local/lib /usr/share/docassemble -type f \( -perm -u+x -o -name '*.so*' \) -print0 \
@@ -27,9 +27,8 @@ grep -v '^#' "$here/sources.txt" | while read -r src ver url sha; do
     apt-get build-dep $arch -y -q "$src" </dev/null >/dev/null
     curl -fsSL -o upstream.tar "$url"
     echo "$sha  upstream.tar" | sha256sum -c -
-    # GNU tar puede fallar con ENOSYS/openat2 en el entorno de CodeBuild.
-    mkdir new && bsdtar -xf upstream.tar -C new --strip-components=1
-    bsdtar -xf ./*.debian.tar.* -C new
+    mkdir new && tar -xf upstream.tar -C new --strip-components=1
+    tar -xf ./*.debian.tar.* -C new
     cd new
     # Los parches de Ubuntu que ya trae la versión nueva no aplican: se retiran y quedan en el log.
     if [ -f debian/patches/series ]; then
