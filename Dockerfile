@@ -5,17 +5,24 @@ USER root
 # ImageMagick va en su propia capa: tarda más que todo lo demás junto.
 COPY Docker/debs/build.sh Docker/debs/sources.txt /debs/
 RUN /debs/build.sh mbedtls srt libass game-music-emu libyaml tesseract ffmpeg
+# OpenEXR antes que ImageMagick, que se compila contra él.
+COPY Docker/debs/build-debian.sh Docker/debs/sources-debian.txt /debs/
+RUN /debs/build-debian.sh openexr && apt-get -q -y install /out/libopenexr*.deb
 COPY Docker/debs/patches /debs/patches
 RUN /debs/build.sh imagemagick
+RUN /debs/build-debian.sh redis python-aiohttp python-pip hsqldb1.8.0
 
-FROM jhpyle/docassemble-os:1.0.36
+FROM jhpyle/docassemble-os:1.0.36 AS app
 USER root
 # AIForms: parches de seguridad de la base, antes de configurar los servicios.
 RUN apt-get -q -y update \
  && DEBIAN_FRONTEND=noninteractive apt-get -q -y -o Dpkg::Options::=--force-confold upgrade
-# AIForms: reemplazan a los de Ubuntu con el mismo nombre; no añaden ni quitan paquetes.
+# AIForms: reemplazan a los de Ubuntu. Solo OpenEXR cambia de nombre (3-1 por 3-4).
 COPY --from=debs /out /tmp/debs
-RUN DEBIAN_FRONTEND=noninteractive apt-get -q -y --no-remove -o Dpkg::Options::=--force-confold install /tmp/debs/*.deb && rm -rf /tmp/debs
+RUN DEBIAN_FRONTEND=noninteractive apt-get -q -y --no-remove -o Dpkg::Options::=--force-confold install /tmp/debs/*.deb \
+ && apt-get -q -y remove libopenexr-3-1-30 && rm -rf /tmp/debs \
+ # apt no detecta incompatibilidades entre librerías de Python: se importa lo reconstruido.
+ && /usr/bin/python3 -I -c "from aiohttp import web"
 # AIForms: Inspector toma la versión de Chrome del puppeteer de mermaid-cli, y ningún 25.x declara
 # uno parchado. mermaid-cli pide puppeteer ^25: al subirlo, probar los diagramas.
 # Al quitar la copia anidada, Node resuelve la global.

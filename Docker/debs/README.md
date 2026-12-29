@@ -17,3 +17,10 @@ Ubuntu solo publica estas correcciones con Ubuntu Pro. `build.sh` reconstruye el
   sin que la documentación bloquee el build.
 - FFmpeg se verificó con la firma oficial al fijar el sha256 (clave `FCF986EA15E6E293A5644F10B4322F04D67658D8`).
 - Al subir ImageMagick, comparar `identify -list policy` y `-list format` contra la imagen anterior.
+
+## Desde Debian
+`build-debian.sh` reconstruye en Ubuntu los paquetes fuente de `sources-debian.txt`, que ya traen la
+corrección. Las firmas de los `.dsc` se comprobaron con `debian-keyring` al fijar su sha256.
+- OpenEXR cambia de librería (3.1 a 3.4): ImageMagick se compila contra la nueva y la vieja se quita.
+- pip: se pide `flit` en vez de `python3-flit`. hsqldb: se construye con documentación.
+- aiohttp se queda en 3.14.3: la 3.14.5 pide un `yarl` más nuevo que el de Ubuntu. El `Dockerfile` importa `aiohttp.web` para detectarlo.

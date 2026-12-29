@@ -1,0 +1,6 @@
+# paquete-fuente dsc-url sha256-del-dsc [binarios, si cambian de nombre]
+redis http://deb.debian.org/debian/pool/main/r/redis/redis_8.0.6-4.dsc a7f545ceef079ce60487096fd8d89237f84831bfd2910e658780f3be98c5bc72
+python-pip http://deb.debian.org/debian/pool/main/p/python-pip/python-pip_26.3.1+dfsg-1.dsc a224c419a1b89970d153e87016c0659457e4ca3aacf44a922c061586d266de77
+hsqldb1.8.0 http://deb.debian.org/debian/pool/main/h/hsqldb1.8.0/hsqldb1.8.0_1.8.0.10+dfsg2-4.dsc bbfa59e821202e2f17d93a6fb5e5d11c33c9ff254abd1811929c1e138f3d9344
+python-aiohttp http://deb.debian.org/debian/pool/main/p/python-aiohttp/python-aiohttp_3.14.3-1.dsc e6d6f53410f310934ede57274ee7a9e5fced869b4ca4ce0083ce23bcd41625e8
+openexr http://deb.debian.org/debian/pool/main/o/openexr/openexr_3.4.16+ds-1.dsc a70938090585da5b1be57e1c5ec4fed8f1c2dc73f29e182e75f528e6b312a32a libopenexr-3-4-33 libopenexr-dev
