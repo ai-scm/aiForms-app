@@ -4,8 +4,11 @@ set -euo pipefail
 here=$(dirname "$(readlink -f "$0")")
 export DEBIAN_FRONTEND=noninteractive DEB_BUILD_OPTIONS="nocheck nodoc parallel=$(nproc)" DEB_BUILD_PROFILES="nocheck nodoc"
 apt-get update -q >/dev/null
-apt-get install -y -q --no-install-recommends build-essential devscripts >/dev/null
+apt-get install -y -q --no-install-recommends build-essential devscripts libarchive-tools >/dev/null
 mkdir -p /out
+# dpkg-source invoca "tar" al extraer; limitar el reemplazo a ese comando.
+mkdir -p /tmp/bsdtar-bin
+ln -sf /usr/bin/bsdtar /tmp/bsdtar-bin/tar
 for src in "$@"; do
     read -r _ url sha bins < <(grep "^$src " "$here/sources-debian.txt")
     echo "=== $src ${url##*/}"
@@ -14,7 +17,7 @@ for src in "$@"; do
     curl -fsSL -O "$url"
     echo "$sha  ${url##*/}" | sha256sum -c -
     dget -q -u -d "$url"    # el .dsc lista las sumas de sus archivos, y dpkg-source las comprueba
-    dpkg-source -x ./*.dsc new >/dev/null
+    PATH="/tmp/bsdtar-bin:$PATH" dpkg-source -x ./*.dsc new >/dev/null
     cd new
     # en resolute el backend de flit viene en el paquete "flit", no en "python3-flit"
     [ "$src" != python-pip ] || sed -i 's/\bpython3-flit\b/flit/' debian/control

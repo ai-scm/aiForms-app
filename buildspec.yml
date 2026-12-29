@@ -18,7 +18,21 @@ phases:
       - echo "Build started on `date`"
       - echo "Building the Docker image..."
       - docker build -t $ECR_REPOSITORY_URI:latest -t $ECR_REPOSITORY_URI:$IMAGE_TAG -t $ECR_REPOSITORY_URI:$VERSION .
+  post_build:
+    commands:
       - |
+        if [ "$CODEBUILD_BUILD_SUCCEEDING" != 1 ]; then
+          echo "La compilación falló; se omite la publicación."
+          exit 0
+        fi
+        set -e
+        echo "Build completed on `date`"
+        echo "Pushing the Docker images..."
+        docker push "$ECR_REPOSITORY_URI:latest"
+        docker push "$ECR_REPOSITORY_URI:$IMAGE_TAG"
+        docker push "$ECR_REPOSITORY_URI:$VERSION"
+        ECR_REPOSITORY_URI_TAG=$ECR_REPOSITORY_URI:$IMAGE_TAG
+        echo "$ECR_REPOSITORY_URI_TAG"
         if echo "$VERSION" | grep -Eq -- "-dev\.[0-9]+$"; then
           echo "Versión de desarrollo detectada ($VERSION). Omitiendo actualizaciones de DynamoDB, local CHANGELOG y Cloudfront."
         else
@@ -32,12 +46,3 @@ phases:
           aws s3 cp CHANGELOG.md s3://houndoc-changelog/MD/AIForms.md
           aws cloudfront create-invalidation --distribution-id EIRU1D5WYXMJD --paths "/*"
         fi
-  post_build:
-    commands:
-      - echo "Build completed on `date`"
-      - echo "Pushing the Docker images..."
-      - docker push $ECR_REPOSITORY_URI:latest
-      - docker push $ECR_REPOSITORY_URI:$IMAGE_TAG
-      - docker push $ECR_REPOSITORY_URI:$VERSION
-      - ECR_REPOSITORY_URI_TAG=$ECR_REPOSITORY_URI:$IMAGE_TAG
-      - echo ${ECR_REPOSITORY_URI_TAG}
