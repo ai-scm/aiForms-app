@@ -1,8 +1,8 @@
 /usr/share/docassemble/log/docassemble.log
 /usr/share/docassemble/log/apache_access.log
 /usr/share/docassemble/log/apache_error.log
-/usr/share/docassemble/log/nginx_access.log
-/usr/share/docassemble/log/nginx_error.log
+/usr/share/docassemble/log/access.log
+/usr/share/docassemble/log/error.log
 /usr/share/docassemble/log/uwsgi.log
 /usr/share/docassemble/log/websockets.log
 /usr/share/docassemble/log/worker.log
@@ -15,6 +15,7 @@
 	daily
 	missingok
 	notifempty
+	sharedscripts
 	postrotate
 	        /usr/share/docassemble/webapp/restart-post-logrotate.sh
 	endscript

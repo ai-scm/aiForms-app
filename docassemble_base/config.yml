@@ -27,6 +27,7 @@ oauth:
     id: ceyd6imTYxTNmuj2CYpwH_cEhdWt93e6
     secret: LLGEBDrrgDFDfBsFjErsdSdsntkrtAbfa4ee3ss_adfdSDFEWEsfgHTerjNsd3dD
     domain: example.auth0.com
+    # audience_domain: example.com
   keycloak:
     enable: False
     id: ceyd6imTYxTNmuj2CYpwH_cEhdWt93e6
@@ -98,3 +99,13 @@ allow configuration editing: True
 javascript defer: True
 use nginx to serve files: True
 restrict input variables: True
+enable api: True
+enable daglobal: True
+enable email server: True
+enable faxing: True
+enable json storage: True
+enable monitor: True
+enable object storage: True
+enable sms interface: True
+enable training: True
+enable tts: True

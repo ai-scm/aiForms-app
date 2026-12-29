@@ -10,7 +10,7 @@ obtienen su propio candado y el comportamiento no cambia.
 
 Uso como programa (códigos de salida: 0 obtenido, 1 ya tomado, 2 error de Redis):
 
-    python -m docassemble.webapp.cronlock <config.yml> <nombre> <ttl_segundos>
+    python -m docassemble.webapp.cronlock <config.yml> <nombre> [ttl_segundos]
     python -m docassemble.webapp.cronlock <config.yml> --external   # 0 si Redis es externo
 """
 import socket
@@ -55,11 +55,11 @@ def main(argv):
     args = [a for a in argv[1:] if not a.startswith('--') and not a.endswith('.yml')]
     if '--external' in argv:
         return 0 if redis_is_external() else 1
-    if len(args) != 2:
+    if len(args) not in (1, 2):
         sys.stderr.write(__doc__)
         return 2
     try:
-        got = acquire(args[0], int(args[1]))
+        got = acquire(args[0], int(args[1]) if len(args) == 2 else ttl_for(args[0]))
     except Exception as err:  # pylint: disable=broad-except
         sys.stderr.write('cronlock: Redis no disponible: ' + str(err) + '\n')
         return 2

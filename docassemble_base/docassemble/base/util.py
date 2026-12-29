@@ -1,3 +1,5 @@
+# ruff: noqa: F401
+# pylint: disable=unused-import
 from collections import OrderedDict, abc
 from decimal import Decimal
 from functools import reduce
@@ -29,11 +31,10 @@ from requests.auth import HTTPDigestAuth, HTTPBasicAuth, AuthBase
 from requests.exceptions import RequestException
 import httplib2
 import oauth2client.client
-import apiclient
 try:
     import zoneinfo
 except ImportError:
-    from backports import zoneinfo
+    from backports import zoneinfo  # type: ignore[no-redef]
 from PIL import Image, ImageEnhance
 from twilio.rest import Client as TwilioRestClient
 import pycountry
@@ -41,36 +42,368 @@ from jinja2.runtime import UndefinedError
 from jinja2.exceptions import TemplateError
 import dateutil
 import dateutil.parser
-import babel.dates
-# import redis
 import phonenumbers
 from bs4 import BeautifulSoup
 import i18naddress
 from pyzbar.pyzbar import decode
 from docxtpl import InlineImage, Subdoc, DocxTemplate
-# import tablib
-import pandas
 from docx import Document
 from pikepdf import Pdf
-import google.cloud
-from docassemble.base.config import in_celery, daconfig
-from docassemble.base.error import DAError, DAValidationError, DAIndexError, DAWebError, LazyNameError, DAAttributeError, DAException
-from docassemble.base.file_docx import include_docx_template
-from docassemble.base.filter import markdown_to_html
-from docassemble.base.functions import alpha, roman, item_label, comma_and_list, get_language, set_language, get_dialect, get_voice, set_country, get_country, word, comma_list, ordinal, ordinal_number, need, nice_number, quantity_noun, possessify, verb_past, verb_present, noun_plural, noun_singular, space_to_underscore, force_ask, force_gather, period_list, name_suffix, currency_symbol, currency, indefinite_article, nodoublequote, capitalize, title_case, url_of, do_you, did_you, does_a_b, did_a_b, were_you, was_a_b, have_you, has_a_b, your, her, his, their, is_word, get_locale, set_locale, update_locale, process_action, url_action, get_info, set_info, get_config, prevent_going_back, qr_code, action_menu_item, from_b64_json, defined, define, value, message, response, json_response, command, single_paragraph, quote_paragraphs, location_returned, location_known, user_lat_lon, interview_url, interview_url_action, interview_url_as_qr, interview_url_action_as_qr, interview_email, get_emails, static_image, action_arguments, action_argument, language_functions, language_function_constructor, get_default_timezone, user_logged_in, interface, user_privileges, user_has_privilege, user_info, current_context, background_action, background_response, background_response_action, background_error_action, us, set_live_help_status, chat_partners_available, phone_number_in_e164, phone_number_formatted, phone_number_is_valid, countries_list, country_name, write_record, read_records, delete_record, variables_as_json, all_variables, server, language_from_browser, device, plain, bold, italic, states_list, state_name, subdivision_type, indent, raw, fix_punctuation, set_progress, get_progress, referring_url, undefine, invalidate, dispatch, yesno, noyes, split, showif, showifdef, phone_number_part, set_parts, log, encode_name, decode_name, interview_list, interview_menu, server_capabilities, session_tags, get_chat_log, get_user_list, get_user_info, set_user_info, get_user_secret, create_user, invite_user, create_session, get_session_variables, set_session_variables, get_question_data, go_back_in_session, manage_privileges, salutation, redact, ensure_definition, forget_result_of, re_run_logic, reconsider, set_title, set_save_status, single_to_double_newlines, CustomDataType, verbatim, add_separators, update_ordinal_numbers, update_ordinal_function, update_language_function, update_nice_numbers, update_word_collection, store_variables_snapshot, get_uid, update_terms, possessify_long, a_in_the_b, its, the, this, these, underscore_to_space, some, set_variables, language_name, run_action_in_session  # noqa: F401 # pylint: disable=unused-import
-from docassemble.base.generate_key import random_alphanumeric, random_string
-from docassemble.base.logger import logmessage
-from docassemble.base.pandoc import word_to_markdown, concatenate_files, can_convert_word_to_markdown
-import docassemble.base.file_docx
-import docassemble.base.filter
-import docassemble.base.functions
-import docassemble.base.geocode
-import docassemble.base.pandoc
-import docassemble.base.parse
-import docassemble.base.pdftk
-from docassemble.base import DA
-from docassemble.webapp.da_flask_mail import Message
 import google_auth_httplib2
+import google.cloud
+import docassemble.base.pandoc
+from . import DA
+from .config import in_celery, daconfig
+from .dates import (
+    today,
+    babel_language,
+    month_of,
+    day_of,
+    dow_of,
+    year_of,
+    format_date,
+    format_datetime,
+    format_time,
+    DateTimeDelta,
+    DADateTime,
+    current_datetime,
+    as_datetime,
+    dd,
+    dt,
+    date_interval,
+    date_difference,
+)
+from .empty import DAEmpty
+from .error import (
+    DAError,
+    DAValidationError,
+    DAIndexError,
+    DAWebError,
+    LazyNameError,
+    DAAttributeError,
+    DAException,
+)
+from .filter.docx import include_docx_template, markdown_to_docx
+from .filter.html import markdown_to_html
+from .functions import (
+    alpha,
+    roman,
+    item_label,
+    comma_and_list,
+    get_language,
+    set_language,
+    get_dialect,
+    get_voice,
+    set_country,
+    get_country,
+    word,
+    comma_list,
+    ordinal,
+    ordinal_number,
+    need,
+    nice_number,
+    quantity_noun,
+    possessify,
+    verb_past,
+    verb_present,
+    noun_plural,
+    noun_singular,
+    space_to_underscore,
+    force_ask,
+    force_gather,
+    period_list,
+    name_suffix,
+    currency_symbol,
+    currency,
+    indefinite_article,
+    nodoublequote,
+    capitalize,
+    title_case,
+    url_of,
+    do_you,
+    did_you,
+    does_a_b,
+    did_a_b,
+    were_you,
+    was_a_b,
+    have_you,
+    has_a_b,
+    your,
+    her,
+    his,
+    their,
+    is_word,
+    get_locale,
+    set_locale,
+    update_locale,
+    process_action,
+    url_action,
+    get_info,
+    set_info,
+    get_config,
+    prevent_going_back,
+    qr_code,
+    action_menu_item,
+    from_b64_json,
+    defined,
+    define,
+    value,
+    message,
+    response,
+    json_response,
+    command,
+    single_paragraph,
+    quote_paragraphs,
+    location_returned,
+    location_known,
+    user_lat_lon,
+    interview_url,
+    interview_url_action,
+    interview_url_as_qr,
+    interview_url_action_as_qr,
+    interview_email,
+    get_emails,
+    static_image,
+    action_arguments,
+    action_argument,
+    language_functions,
+    language_function_constructor,
+    get_default_timezone,
+    user_logged_in,
+    interface,
+    user_privileges,
+    user_has_privilege,
+    user_info,
+    current_context,
+    background_action,
+    background_response,
+    background_response_action,
+    background_error_action,
+    us,
+    set_live_help_status,
+    chat_partners_available,
+    phone_number_in_e164,
+    phone_number_formatted,
+    phone_number_is_valid,
+    countries_list,
+    country_name,
+    write_record,
+    read_records,
+    delete_record,
+    variables_as_json,
+    all_variables,
+    language_from_browser,
+    device,
+    plain,
+    bold,
+    italic,
+    states_list,
+    state_name,
+    subdivision_type,
+    indent,
+    raw,
+    fix_punctuation,
+    set_progress,
+    get_progress,
+    referring_url,
+    undefine,
+    invalidate,
+    dispatch,
+    yesno,
+    noyes,
+    split,
+    showif,
+    showifdef,
+    phone_number_part,
+    set_parts,
+    log,
+    encode_name,
+    decode_name,
+    interview_list,
+    interview_menu,
+    server_capabilities,
+    session_tags,
+    get_chat_log,
+    get_user_list,
+    get_user_info,
+    set_user_info,
+    get_user_secret,
+    create_user,
+    invite_user,
+    create_session,
+    get_session_variables,
+    set_session_variables,
+    get_question_data,
+    go_back_in_session,
+    manage_privileges,
+    salutation,
+    redact,
+    ensure_definition,
+    forget_result_of,
+    re_run_logic,
+    reconsider,
+    set_title,
+    set_save_status,
+    single_to_double_newlines,
+    CustomDataType,
+    verbatim,
+    add_separators,
+    update_ordinal_numbers,
+    update_ordinal_function,
+    update_language_function,
+    update_nice_numbers,
+    update_word_collection,
+    store_variables_snapshot,
+    get_uid,
+    update_terms,
+    possessify_long,
+    a_in_the_b,
+    its,
+    the,
+    this,
+    these,
+    underscore_to_space,
+    some,
+    set_variables,
+    language_name,
+    run_action_in_session,
+)
+from .functions import (
+    get_user_dict,
+    get_action_stack,
+    safe_json,
+    DALocalFile,
+    set_gathering_mode,
+    get_gathering_mode,
+    set_context,
+    reset_context,
+)
+from .generate_key import random_alphanumeric, random_string
+from .geocode import GoogleV3GeoCoder, AzureMapsGeoCoder
+from .hooks import (
+    chord,
+    cloud_custom,
+    fg_make_png_for_pdf,
+    file_finder,
+    file_number_finder,
+    file_privilege_access,
+    file_set_attributes,
+    file_user_access,
+    fix_pickle_obj,
+    get_button_class_prefix,
+    get_celery_app,
+    get_cloud,
+    get_configuration,
+    get_ext_and_mimetype,
+    get_mail_class,
+    get_new_file_number,
+    get_saved_file_class,
+    get_server_redis,
+    get_server_redis_user,
+    get_sms_session as server_get_sms_session,
+    get_twilio_config,
+    get_user_object,
+    google_api,
+    initiate_sms_session as server_initiate_sms_session,
+    make_png_for_pdf as server_make_png_for_pdf,
+    ocr_google_in_background,
+    path_from_reference,
+    retrieve_stashed_data as server_retrieve_stashed_data,
+    secure_filename,
+    secure_filename_spaces_ok,
+    secure_filename_unicode_ok,
+    send_fax as server_send_fax,
+    send_mail,
+    server_sql_defined,
+    server_sql_delete,
+    server_sql_get,
+    server_sql_keys,
+    server_sql_set,
+    sms_body,
+    stash_data as server_stash_data,
+    task_ready,
+    terminate_sms_session as server_terminate_sms_session,
+    url_finder,
+    variables_snapshot_connect,
+    variables_snapshot_connection,
+    wait_for_task,
+)
+from .jinja import (
+    custom_jinja_env,
+    fix_quotes,
+    get_docx_variables,
+    register_jinja_filter as jinja_register_jinja_filter,
+)
+from .language.language import (
+    am_i,
+    are_we,
+    are_word,
+    are_you,
+    are_you_plural,
+    did_a_b_plural,
+    did_i,
+    did_we,
+    did_you_plural,
+    do_a_b,
+    do_i,
+    do_we,
+    do_you_plural,
+    genderless_objective,
+    genderless_self,
+    genderless_subjective,
+    have_a_b,
+    have_i,
+    have_we,
+    have_you_plural,
+    he_subjective,
+    her_objective,
+    herself,
+    him_objective,
+    himself,
+    i_subjective,
+    it_objective,
+    it_subjective,
+    itself,
+    me_objective,
+    my_possessive,
+    myself,
+    our_objective,
+    our_possessive,
+    ourselves,
+    she_subjective,
+    them_objective,
+    themselves,
+    they_subjective,
+    us_objective,
+    was_i,
+    we_subjective,
+    were_a_b_plural,
+    were_we,
+    were_you_plural,
+    you_objective,
+    you_objective_plural,
+    you_subjective,
+    you_subjective_plural,
+    your_plural,
+    yourself,
+    yourselves,
+)
+from .logger import logmessage
+from .pandoc import (
+    can_convert_word_to_markdown,
+    concatenate_files,
+    convert_file,
+    word_to_markdown,
+    word_to_pdf,
+)
+from .pdftk import (
+    apply_qpdf,
+    extract_pages,
+    overlay_pdf as pdftk_overlay_pdf,
+    overlay_pdf_multi,
+    read_fields,
+)
+from .thread_context import this_thread, evaluation_context
 
 capitalize_func = capitalize
 NoneType = type(None)
@@ -85,7 +418,6 @@ REMOTE = 2
 TESSERACT_PATH = 'tesseract'
 if daconfig.get('tesseract with celery', False):
     TESSERACT_MODE = REMOTE
-    from docassemble.tesseract.tasks import run_tesseract, run_gs  # pylint: disable=import-error,no-name-in-module,ungrouped-imports
 elif TESSERACT_PATH and shutil.which(TESSERACT_PATH):
     TESSERACT_MODE = LOCAL
 else:
@@ -424,211 +756,63 @@ def get_unique_name():
     #     return newname
 
 
-class DAEmpty:
-    """An object that does nothing except avoid triggering errors about missing information."""
-
-    def __init__(self, *pargs, **kwargs):  # pylint: disable=unused-argument
-        self.str = str(kwargs.get('str', ''))
-
-    def __getattr__(self, thename):
-        if thename.startswith('__') or thename == 'str':
-            return object.__getattribute__(self, thename)
-        return DAEmpty()
-
-    def __str__(self):
-        try:
-            return object.__getattribute__(self, 'str')
-        except:
-            return ''
-
-    def __dir__(self):
-        return []
-
-    def __contains__(self, item):
-        return False
-
-    def __iter__(self):
-        the_list = []
-        return the_list.__iter__()
-
-    def __len__(self):
-        return 0
-
-    def __reversed__(self):
-        return []
-
-    def __getitem__(self, index):
-        return DAEmpty()
-
-    def __setitem__(self, index, val):
-        pass
-
-    def __delitem__(self, index):
-        pass
-
-    def __call__(self, *pargs, **kwargs):
-        return DAEmpty()
-
-    def __repr__(self):
-        return repr('')
-
-    def __add__(self, other):
-        return other
-
-    def __sub__(self, other):
-        return other
-
-    def __mul__(self, other):
-        return other
-
-    def __floordiv__(self, other):
-        return other
-
-    def __mod__(self, other):
-        return other
-
-    def __divmod__(self, other):
-        return other
-
-    def __pow__(self, other):
-        return other
-
-    def __lshift__(self, other):
-        return other
-
-    def __rshift__(self, other):
-        return other
-
-    def __and__(self, other):
-        return other
-
-    def __xor__(self, other):
-        return other
-
-    def __or__(self, other):
-        return other
-
-    def __div__(self, other):
-        return other
-
-    def __truediv__(self, other):
-        return other
-
-    def __radd__(self, other):
-        return other
-
-    def __rsub__(self, other):
-        return other
-
-    def __rmul__(self, other):
-        return other
-
-    def __rdiv__(self, other):
-        return other
-
-    def __rtruediv__(self, other):
-        return other
-
-    def __rfloordiv__(self, other):
-        return other
-
-    def __rmod__(self, other):
-        return other
-
-    def __rdivmod__(self, other):
-        return other
-
-    def __rpow__(self, other):
-        return other
-
-    def __rlshift__(self, other):
-        return other
-
-    def __rrshift__(self, other):
-        return other
-
-    def __rand__(self, other):
-        return other
-
-    def __ror__(self, other):
-        return other
-
-    def __neg__(self):
-        return 0
-
-    def __pos__(self):
-        return 0
-
-    def __abs__(self):
-        return 0
-
-    def __invert__(self):
-        return 0
-
-    def __complex__(self):
-        return 0
-
-    def __int__(self):
-        return int(0)
-
-    def __float__(self):
-        return float(0)
-
-    def __oct__(self):
-        return oct(0)
-
-    def __hex__(self):
-        return hex(0)
-
-    def __index__(self):
-        return int(0)
-
-    def __le__(self, other):
-        return True
-
-    def __ge__(self, other):
-        return self is other or False
-
-    def __gt__(self, other):
-        return False
-
-    def __lt__(self, other):
-        return True
-
-    def __eq__(self, other):
-        return self is other
-
-    def __ne__(self, other):
-        return self is not other
-
-    def __hash__(self):
-        return hash(('',))
-
-    def as_dict(self):
-        return self.to_json()
-
-    def to_json(self):
-        output = {'_class': 'docassemble.base.util.DAEmpty'}
-        try:
-            output.update({'str': object.__getattribute__(self, 'str')})
-        except Exception:
-            pass
-        return output
-
-
 class DAObjectPlusParameters:
-    pass
+    """A wrapper pairing a DAObject with initialization parameters for lazy object construction."""
 
 
 class DAObject:
-    """The base class for all docassemble objects."""
+    """Base class for all docassemble objects.
+
+    DAObjects are special Python objects whose attributes can be defined
+    interactively by docassemble interview questions. When code or a template
+    refers to an undefined attribute of a DAObject, docassemble searches for
+    a question or code block that can define it, rather than raising an
+    AttributeError immediately.
+
+    Every DAObject has an ``instanceName`` attribute that stores the variable
+    name used when the object was created. This intrinsic name is used to
+    find the appropriate question or code block when an attribute is undefined.
+
+    Attributes:
+        instanceName (str): The variable name of the object within the
+            interview namespace (e.g., ``'client'`` or ``'client.address'``).
+        has_nonrandom_instance_name (bool): True if the instance name was set
+            explicitly; False if a random name was generated.
+        attrList (list): A list of attribute names that have been set on this
+            object.
+    """
 
     def init(self, *pargs, **kwargs):  # pylint: disable=unused-argument
+        """Initialize the object by setting keyword arguments as attributes.
+
+        This method is called by ``__init__`` after the instance name is
+        established. Subclasses can override it to perform custom
+        initialization while still calling ``super().init()``.
+
+        Args:
+            *pargs: Positional arguments (unused in base implementation).
+            **kwargs: Each keyword argument is set as an attribute on the
+                object.
+        """
         for key, the_value in kwargs.items():
             setattr(self, key, the_value)
 
     @classmethod
     def using(cls, **kwargs):
+        """Return a class-with-parameters object for use with DAList/DADict.
+
+        This is used as an argument to ``object_type`` or
+        ``appendObject()`` when you want the new objects to be initialized
+        with specific keyword arguments.
+
+        Args:
+            **kwargs: Keyword arguments that will be passed to the ``init``
+                method when new objects of this class are created.
+
+        Returns:
+            DAObjectPlusParameters: An object that bundles the class and the
+                initialization parameters.
+        """
         object_plus = DAObjectPlusParameters()
         object_plus.object_type = cls
         object_plus.parameters = kwargs
@@ -671,8 +855,8 @@ class DAObject:
                 thename = get_unique_name()
                 self.has_nonrandom_instance_name = False
             del frame
-        self.instanceName = str(thename)
-        self.attrList = []
+        self.instanceName = str(thename)  # pylint: disable=invalid-name
+        self.attrList = []  # pylint: disable=invalid-name
         self.init(*pargs, **kwargs)
 
     def _set_instance_name_for_function(self):
@@ -704,25 +888,56 @@ class DAObject:
         return self
 
     def attr_name(self, attr):
-        """Returns a variable name for an attribute, suitable for use in force_ask() and other functions."""
+        """Return the full variable name for an attribute.
+
+        Useful when passing variable names (as strings) to functions like
+        ``force_ask()`` and ``reconsider()``.
+
+        Args:
+            attr (str): The attribute name.
+
+        Returns:
+            str: The full dotted variable name, e.g. ``'person[3].birthdate'``.
+        """
         return self.instanceName + '.' + attr
 
     def delattr(self, *pargs):
-        """Deletes attributes."""
+        """Delete one or more attributes, ignoring those that are not defined.
+
+        Args:
+            *pargs (str): Attribute names to delete.
+        """
         for attr in pargs:
             if hasattr(self, attr):
                 delattr(self, attr)
 
     def invalidate_attr(self, *pargs):
-        """Invalidate attributes."""
+        """Invalidate one or more attributes, preserving their values as defaults.
+
+        Like ``delattr()``, but the old value is remembered as the default
+        when the interview asks the question again.
+
+        Args:
+            *pargs (str): Attribute names to invalidate.
+        """
         for attr in pargs:
             if hasattr(self, attr):
                 invalidate(self.instanceName + '.' + attr)
 
     def getattr_fresh(self, attr):
-        """Compute a fresh value of the given attr and return it."""
+        """Recompute an attribute via reconsider() and return the fresh value.
+
+        Should only be used on attributes that are defined by ``code`` blocks,
+        not by questions posed to the user.
+
+        Args:
+            attr (str): The attribute name to recompute.
+
+        Returns:
+            The recomputed attribute value.
+        """
         if hasattr(self, attr):
-            docassemble.base.functions.reconsider(self.instanceName + '.' + attr)
+            reconsider(self.instanceName + '.' + attr)
         return getattr(self, attr)
 
     def is_peer_relation(self, target, relationship_type, tree):
@@ -899,12 +1114,17 @@ class DAObject:
     def get_point_of_view(self):
         if hasattr(self, '_point_of_view'):
             return self._point_of_view
-        if self is docassemble.base.functions.this_thread.global_vars.user:
+        if self is this_thread.global_vars.user:
             return '2'
         return None
 
     def fix_instance_name(self, old_instance_name, new_instance_name):
-        """Substitutes a different instance name for the object and its subobjects."""
+        """Replace the instance name prefix for this object and all sub-objects.
+
+        Args:
+            old_instance_name (str): The old prefix to replace.
+            new_instance_name (str): The new prefix to use.
+        """
         self.instanceName = re.sub(r'^' + re.escape(old_instance_name), new_instance_name, self.instanceName)
         for aname in self.__dict__:
             if isinstance(getattr(self, aname), DAObject):
@@ -912,7 +1132,11 @@ class DAObject:
         self.has_nonrandom_instance_name = True
 
     def set_instance_name(self, thename):
-        """Sets the instanceName attribute, if it is not already set."""
+        """Set the instanceName, but only if it has not already been set explicitly.
+
+        Args:
+            thename (str): The desired instance name.
+        """
         if not self.has_nonrandom_instance_name:
             self.instanceName = thename
             self.has_nonrandom_instance_name = True
@@ -920,18 +1144,38 @@ class DAObject:
         #     logmessage("Not resetting name of " + self.instanceName)
 
     def set_random_instance_name(self):
-        """Sets the instanceName attribute to a random value."""
+        """Set the instanceName attribute to a randomly generated value."""
         self.instanceName = str(get_unique_name())
         self.has_nonrandom_instance_name = False
 
     def copy_shallow(self, thename):
-        """Returns a copy of the object, giving the new object the intrinsic name 'thename'; does not change intrinsic names of sub-objects"""
+        """Return a shallow copy of the object with a new instance name.
+
+        Sub-objects are shared references; modifying them in the copy will
+        also modify them in the original.
+
+        Args:
+            thename (str): The instance name to assign to the new object.
+
+        Returns:
+            DAObject: A shallow copy of this object.
+        """
         new_object = copy.copy(self)
         new_object.instanceName = thename
         return new_object
 
     def copy_deep(self, thename):
-        """Returns a copy of the object, giving the new object the intrinsic name 'thename'; also changes the intrinsic names of sub-objects"""
+        """Return a deep copy of the object with new instance names throughout.
+
+        Sub-objects are fully copied and their instance names are updated to
+        reflect their position within the new object hierarchy.
+
+        Args:
+            thename (str): The instance name to assign to the new object.
+
+        Returns:
+            DAObject: A deep copy of this object.
+        """
         new_object = copy.deepcopy(self)
         new_object._set_instance_name_recursively(thename)
         return new_object
@@ -966,65 +1210,118 @@ class DAObject:
 
     def __getattr__(self, thename):
         if thename.startswith('__') or hasattr(self.__class__, thename):
-            if 'pending_error' in docassemble.base.functions.this_thread.misc:
-                pending_error = docassemble.base.functions.this_thread.misc['pending_error']
-                del docassemble.base.functions.this_thread.misc['pending_error']
+            if 'pending_error' in this_thread.misc:
+                pending_error = this_thread.misc['pending_error']
+                del this_thread.misc['pending_error']
                 raise pending_error
             return object.__getattribute__(self, thename)
         var_name = object.__getattribute__(self, 'instanceName') + "." + thename
-        docassemble.base.functions.this_thread.misc['pending_error'] = DAAttributeError("name '" + var_name + "' is not defined")
-        raise docassemble.base.functions.this_thread.misc['pending_error']
+        this_thread.misc['pending_error'] = DAAttributeError("name '" + var_name + "' is not defined")
+        raise this_thread.misc['pending_error']
 
     def raise_undefined_attribute_error(self, thename):
+        """Raise a DAAttributeError for the named attribute, as if the attribute were undefined.
+
+        Useful when implementing ``@property`` getter/setter pairs that need
+        to trigger docassemble's question-seeking behavior.
+
+        Args:
+            thename (str): The attribute name that is considered undefined.
+
+        Raises:
+            DAAttributeError: Always raised.
+        """
         var_name = object.__getattribute__(self, 'instanceName') + "." + thename
-        docassemble.base.functions.this_thread.misc['pending_error'] = DAAttributeError("name '" + var_name + "' is not defined")
-        raise docassemble.base.functions.this_thread.misc['pending_error']
+        this_thread.misc['pending_error'] = DAAttributeError("name '" + var_name + "' is not defined")
+        raise this_thread.misc['pending_error']
 
     def object_name(self, **kwargs):
-        """Returns the instanceName attribute, or, if the instanceName contains attributes, returns a
-        phrase.  E.g., case.plaintiff becomes "plaintiff in the case." """
+        """Return a human-readable name for the object based on its instance name.
+
+        Converts dotted variable names into readable phrases. For example,
+        ``case.plaintiff`` becomes ``"plaintiff in the case"``.
+
+        Args:
+            **kwargs: Accepts ``capitalize=True`` to capitalize the result.
+
+        Returns:
+            str: A human-readable name derived from the instance name.
+        """
         the_name = reduce(a_in_the_b, map(object_name_convert, reversed(self.instanceName.split("."))))
         if 'capitalize' in kwargs and kwargs['capitalize']:
             return capitalize_func(the_name)
         return the_name
 
     def as_serializable(self):
-        """Returns a serializable representation of the object."""
-        return docassemble.base.functions.safe_json(self)
+        """Return a simplified, serializable representation of the object.
+
+        Objects are converted to Python dicts so that the result can be
+        serialized to JSON or other formats. The conversion is not reversible.
+
+        Returns:
+            dict: A serializable dict representation of the object.
+        """
+        return safe_json(self)
 
     def possessive(self, target, **kwargs):
-        """Given a word like "fish," returns "your fish" or
-        "John Smith's fish," depending on whether the person is the user."""
+        """Return a possessive phrase appropriate to this object.
+
+        Args:
+            target (str): The noun to be possessed, e.g. ``'fish'``.
+            **kwargs: Optional keyword arguments including ``capitalize``
+                (bool) and ``person`` (str, one of ``'1'``, ``'2'``,
+                ``'3'``, ``'1p'``, ``'2p'``).
+
+        Returns:
+            str: E.g. ``"your fish"`` if the object is the user, or
+            ``"John Smith's fish"`` otherwise.
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
             return your(target, **kwargs)
         if person == '2p':
-            return docassemble.base.functions.your_plural(target, **kwargs)
+            return your_plural(target, **kwargs)
         if person == '1':
-            return docassemble.base.functions.my_possessive(target, **kwargs)
+            return my_possessive(target, **kwargs)
         if person == '1p':
-            return docassemble.base.functions.our_possessive(target, **kwargs)
+            return our_possessive(target, **kwargs)
         return possessify(self, target, **kwargs)
 
     def object_possessive(self, target, **kwargs):
-        """Returns a possessive phrase based on the instanceName.  E.g., client.object_possessive('fish') returns
-        "client's fish." """
+        """Return a possessive phrase based on the instance name rather than the object's value.
+
+        Args:
+            target (str): The noun to be possessed, e.g. ``'fish'``.
+            **kwargs: Optional keyword arguments including ``capitalize``
+                (bool) and ``language`` (str).
+
+        Returns:
+            str: E.g. ``"client's fish"`` or ``"the latch of the front gate
+            in the park"``.
+        """
         language = kwargs.get('language', None)
         if len(self.instanceName.split(".")) > 1:
             return possessify_long(self.object_name(), target, language=language)
         return possessify(the(self.object_name(), language=language), target, language=language, capitalize=kwargs.get('capitalize', False))
 
     def is_are_you(self, **kwargs):
-        """Returns "is" followed by the object reduced to text."""
+        """Return "are you" if the object is the user, or "is <name>" otherwise.
+
+        Args:
+            **kwargs: Accepts ``capitalize`` (bool) and ``person`` (str).
+
+        Returns:
+            str: E.g. ``"are you"`` or ``"is John Smith"``.
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
-            output = docassemble.base.functions.are_you(**kwargs)
+            output = are_you(**kwargs)
         if person == '2p':
-            output = docassemble.base.functions.are_you_plural(**kwargs)
+            output = are_you_plural(**kwargs)
         elif person == '1':
-            output = docassemble.base.functions.am_i(**kwargs)
+            output = am_i(**kwargs)
         elif person == '1p':
-            output = docassemble.base.functions.are_we(**kwargs)
+            output = are_we(**kwargs)
         else:
             output = is_word(str(self), **kwargs)
         if 'capitalize' in kwargs and kwargs['capitalize']:
@@ -1032,17 +1329,24 @@ class DAObject:
         return output
 
     def yourself_or_name(self, **kwargs):
-        """Returns a "yourself" if the object is the user, otherwise
-        returns the object as a string."""
+        """Return "yourself" if the object is the user, otherwise the object as a string.
+
+        Args:
+            **kwargs: Accepts ``capitalize`` (bool) and ``person`` (str).
+
+        Returns:
+            str: ``"yourself"`` when object is the user, or ``str(self)``
+            otherwise.
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
-            output = docassemble.base.functions.yourself(**kwargs)
+            output = yourself(**kwargs)
         elif person == '2p':
-            output = docassemble.base.functions.yourselves(**kwargs)
+            output = yourselves(**kwargs)
         elif person == '1':
-            output = docassemble.base.functions.myself(**kwargs)
+            output = myself(**kwargs)
         elif person == '1p':
-            output = docassemble.base.functions.ourselves(**kwargs)
+            output = ourselves(**kwargs)
         else:
             output = str(self)
         if 'capitalize' in kwargs and kwargs['capitalize']:
@@ -1050,31 +1354,49 @@ class DAObject:
         return output
 
     def itself(self, **kwargs):
-        """Returns "yourself," "itself," "himself," etc."""
+        """Return an appropriate reflexive pronoun for this object.
+
+        Args:
+            **kwargs: Accepts ``person`` (str, one of ``'1'``, ``'2'``,
+                ``'1p'``, ``'2p'``) to force a particular person.
+
+        Returns:
+            str: ``"yourself"``, ``"itself"``, ``"myself"``, etc.
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
-            return docassemble.base.functions.yourself(**kwargs)
+            return yourself(**kwargs)
         if person == '2p':
-            return docassemble.base.functions.yourselves(**kwargs)
+            return yourselves(**kwargs)
         if person == '1':
-            return docassemble.base.functions.myself(**kwargs)
+            return myself(**kwargs)
         if person == '1p':
-            return docassemble.base.functions.ourselves(**kwargs)
-        return docassemble.base.functions.itself(**kwargs)
+            return ourselves(**kwargs)
+        return itself(**kwargs)
 
     def is_user(self):
-        """Returns True if the object is the user, otherwise False."""
-        return self is docassemble.base.functions.this_thread.global_vars.user
+        """Return True if this object is the current user, otherwise False."""
+        return self is this_thread.global_vars.user
 
-    def initializeAttribute(self, *pargs, **kwargs):
-        """Defines an attribute for the object, setting it to a newly initialized object.
-        The first argument is the name of the attribute and the second argument is type
-        of the new object that will be initialized.  E.g.,
-        client.initializeAttribute('mother', Individual) initializes client.mother as an
-        Individual with instanceName "client.mother"."""
+    def initialize_attribute(self, *pargs, **kwargs):
+        """Define an attribute as a newly initialized DAObject, if not already defined.
+
+        The attribute will be created with an ``instanceName`` derived from
+        this object's own ``instanceName``. If the attribute is already
+        defined, this method has no effect and returns the existing attribute.
+
+        Args:
+            *pargs: First positional argument is the attribute name (str);
+                second is the object class (or result of ``cls.using()``).
+            **kwargs: Additional keyword arguments passed to the new object's
+                ``init`` method.
+
+        Returns:
+            DAObject: The newly created (or already existing) attribute object.
+        """
         pargs = list(pargs)
         if len(pargs) < 2:
-            raise DAError("initializeAttribute requires an attribute name and an object type")
+            raise DAError("initialize_attribute requires an attribute name and an object type")
         name = pargs.pop(0)
         object_type = pargs.pop(0)
         new_object_parameters = {}
@@ -1090,12 +1412,23 @@ class DAObject:
         self.attrList.append(name)
         return getattr(self, name)
 
-    def reInitializeAttribute(self, *pargs, **kwargs):
-        """Redefines an attribute for the object, setting it to a newly initialized object.
-        The first argument is the name of the attribute and the second argument is type
-        of the new object that will be initialized.  E.g.,
-        client.reInitializeAttribute('mother', Individual) initializes client.mother as an
-        Individual with instanceName "client.mother"."""
+    initializeAttribute = initialize_attribute
+
+    def reinitialize_attribute(self, *pargs, **kwargs):
+        """Redefine an attribute as a newly initialized DAObject, overwriting any existing value.
+
+        Like ``initialize_attribute()``, but overwrites the attribute even if
+        it is already defined.
+
+        Args:
+            *pargs: First positional argument is the attribute name (str);
+                second is the object class (or result of ``cls.using()``).
+            **kwargs: Additional keyword arguments passed to the new object's
+                ``init`` method.
+
+        Returns:
+            DAObject: The newly created attribute object.
+        """
         pargs = list(pargs)
         name = pargs.pop(0)
         object_type = pargs.pop(0)
@@ -1112,12 +1445,34 @@ class DAObject:
         self.attrList.append(name)
         return getattr(self, name)
 
+    reInitializeAttribute = reinitialize_attribute
+
     def attribute_defined(self, name):
-        """Returns True or False depending on whether the given attribute is defined."""
+        """Return True if the named attribute is defined, otherwise False.
+
+        Unlike accessing the attribute directly, this method does not trigger
+        the question-seeking process.
+
+        Args:
+            name (str): The attribute name to check.
+
+        Returns:
+            bool: True if the attribute is defined.
+        """
         return hasattr(self, name)
 
     def attr(self, name):
-        """Returns the value of the given attribute, or None if the attribute is not defined"""
+        """Return the value of the named attribute, or None if it is not defined.
+
+        Unlike ``getattr()``, this method does not trigger the question-seeking
+        process when the attribute is not defined.
+
+        Args:
+            name (str): The attribute name.
+
+        Returns:
+            The attribute value, or None if not defined.
+        """
         if hasattr(self, name):
             return getattr(self, name)
         return None
@@ -1131,16 +1486,24 @@ class DAObject:
         return self.attrList
 
     def pronoun_possessive(self, target, **kwargs):
-        """Returns "its <target>." """
+        """Return a possessive pronoun phrase appropriate for this object.
+
+        Args:
+            target (str): The noun to be possessed, e.g. ``'reason'``.
+            **kwargs: Accepts ``capitalize`` (bool) and ``person`` (str).
+
+        Returns:
+            str: E.g. ``"its reason"``, ``"your reason"``, or ``"my reason"``.
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
             output = your(target, **kwargs)
         elif person == '2p':
-            output = docassemble.base.functions.your_plural(target, **kwargs)
+            output = your_plural(target, **kwargs)
         elif person == '1':
-            output = docassemble.base.functions.my_possessive(target, **kwargs)
+            output = my_possessive(target, **kwargs)
         elif person == '1p':
-            output = docassemble.base.functions.our_possessive(target, **kwargs)
+            output = our_possessive(target, **kwargs)
         else:
             output = its(target, **kwargs)
         if 'capitalize' in kwargs and kwargs['capitalize']:
@@ -1148,45 +1511,83 @@ class DAObject:
         return output
 
     def pronoun(self, **kwargs):
-        """Returns "it." """
+        """Return an objective pronoun appropriate for this object.
+
+        For a generic DAObject (not an Individual), this returns ``"it"``
+        for the third person. Subclasses like Individual override this.
+
+        Args:
+            **kwargs: Accepts ``capitalize`` (bool) and ``person`` (str).
+
+        Returns:
+            str: E.g. ``"it"``, ``"you"``, or ``"me"``.
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
-            output = docassemble.base.functions.you_objective(**kwargs)
+            output = you_objective(**kwargs)
         elif person == '2p':
-            output = docassemble.base.functions.you_objective_plural(**kwargs)
+            output = you_objective_plural(**kwargs)
         elif person == '1':
-            output = docassemble.base.functions.me_objective(**kwargs)
+            output = me_objective(**kwargs)
         elif person == '1p':
-            output = docassemble.base.functions.us_objective(**kwargs)
+            output = us_objective(**kwargs)
         else:
-            output = docassemble.base.functions.it_objective(**kwargs)
+            output = it_objective(**kwargs)
         if 'capitalize' in kwargs and kwargs['capitalize']:
             return capitalize_func(output)
         return output
 
     def pronoun_objective(self, **kwargs):
-        """Same as pronoun()."""
+        """Return an objective pronoun. Identical to ``pronoun()`` for DAObject.
+
+        Args:
+            **kwargs: Accepts ``capitalize`` (bool) and ``person`` (str).
+
+        Returns:
+            str: E.g. ``"it"`` or ``"you"``.
+        """
         return self.pronoun(**kwargs)
 
     def pronoun_subjective(self, **kwargs):
-        """Returns "it." """
+        """Return a subjective pronoun appropriate for this object.
+
+        For a generic DAObject (not an Individual), this returns ``"it"``
+        for the third person.
+
+        Args:
+            **kwargs: Accepts ``capitalize`` (bool) and ``person`` (str).
+
+        Returns:
+            str: E.g. ``"it"``, ``"you"``, or ``"I"``.
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
-            output = docassemble.base.functions.you_subjective(**kwargs)
+            output = you_subjective(**kwargs)
         elif person == '2p':
-            output = docassemble.base.functions.you_subjective_plural(**kwargs)
+            output = you_subjective_plural(**kwargs)
         elif person == '1':
-            output = docassemble.base.functions.i_subjective(**kwargs)
+            output = i_subjective(**kwargs)
         elif person == '1p':
-            output = docassemble.base.functions.we_subjective(**kwargs)
+            output = we_subjective(**kwargs)
         else:
-            output = docassemble.base.functions.it_subjective(**kwargs)
+            output = it_subjective(**kwargs)
         if 'capitalize' in kwargs and kwargs['capitalize']:
             return capitalize_func(output)
         return output
 
     def alternative(self, *pargs, **kwargs):
-        """Returns a particular value depending on the value of a given attribute"""
+        """Return a value that depends on the current value of a named attribute.
+
+        Args:
+            *pargs: First positional argument is the attribute name (str).
+            **kwargs: Keys are possible attribute values; the corresponding
+                value is returned when the attribute matches. Use ``_default``
+                or ``default`` as a fallback key.
+
+        Returns:
+            The value associated with the current attribute value, or None
+            if no match and no default.
+        """
         if len(pargs) == 0:
             raise DAError("alternative: attribute must be provided")
         attribute = pargs[0]
@@ -1200,66 +1601,100 @@ class DAObject:
         return None
 
     def do_question(self, the_verb, **kwargs):
-        """Given a verb like "eat," returns "do you eat" or "does John Smith eat,"
-        depending on whether the object is the user."""
+        """Return a present-tense do-question appropriate for this object.
+
+        Args:
+            the_verb (str): The infinitive verb, e.g. ``'eat'``.
+            **kwargs: Accepts ``capitalize`` (bool) and ``person`` (str).
+
+        Returns:
+            str: E.g. ``"do you eat"`` or ``"does John Smith eat"``.
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
             return do_you(the_verb, **kwargs)
         if person == '2p':
-            return docassemble.base.functions.do_you_plural(the_verb, **kwargs)
+            return do_you_plural(the_verb, **kwargs)
         if person == '1':
-            return docassemble.base.functions.do_i(the_verb, **kwargs)
+            return do_i(the_verb, **kwargs)
         if person == '1p':
-            return docassemble.base.functions.do_we(the_verb, **kwargs)
+            return do_we(the_verb, **kwargs)
         return does_a_b(self, the_verb, **kwargs)
 
     def did_question(self, the_verb, **kwargs):
-        """Given a verb like "eat," returns "did you eat" or "did John Smith eat,"
-        depending on whether the object is the user."""
+        """Return a past-tense did-question appropriate for this object.
+
+        Args:
+            the_verb (str): The infinitive verb, e.g. ``'eat'``.
+            **kwargs: Accepts ``capitalize`` (bool) and ``person`` (str).
+
+        Returns:
+            str: E.g. ``"did you eat"`` or ``"did John Smith eat"``.
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
             return did_you(the_verb, **kwargs)
         if person == '2p':
-            return docassemble.base.functions.did_you_plural(the_verb, **kwargs)
+            return did_you_plural(the_verb, **kwargs)
         if person == '1':
-            return docassemble.base.functions.did_i(the_verb, **kwargs)
+            return did_i(the_verb, **kwargs)
         if person == '1p':
-            return docassemble.base.functions.did_we(the_verb, **kwargs)
+            return did_we(the_verb, **kwargs)
         return did_a_b(self, the_verb, **kwargs)
 
     def were_question(self, the_target, **kwargs):
-        """Given a target like "married", returns "were you married" or "was
-        John Smith married," depending on whether the object is the
-        user."""
+        """Return a past-tense were/was question appropriate for this object.
+
+        Args:
+            the_target (str): The predicate, e.g. ``'married'``.
+            **kwargs: Accepts ``capitalize`` (bool) and ``person`` (str).
+
+        Returns:
+            str: E.g. ``"were you married"`` or ``"was John Smith married"``.
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
             return were_you(the_target, **kwargs)
         if person == '2p':
-            return docassemble.base.functions.were_you_plural(the_target, **kwargs)
+            return were_you_plural(the_target, **kwargs)
         if person == '1':
-            return docassemble.base.functions.was_i(the_target, **kwargs)
+            return was_i(the_target, **kwargs)
         if person == '1p':
-            return docassemble.base.functions.were_we(the_target, **kwargs)
+            return were_we(the_target, **kwargs)
         return was_a_b(self, the_target, **kwargs)
 
     def have_question(self, the_target, **kwargs):
-        """Given a target like "married", returns "have you married" or "has
-        John Smith married," depending on whether the object is the
-        user."""
+        """Return a present-perfect have/has question appropriate for this object.
+
+        Args:
+            the_target (str): The predicate, e.g. ``'signed'``.
+            **kwargs: Accepts ``capitalize`` (bool) and ``person`` (str).
+
+        Returns:
+            str: E.g. ``"have you signed"`` or ``"has John Smith signed"``.
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
             return have_you(the_target, **kwargs)
         if person == '2p':
-            return docassemble.base.functions.have_you_plural(the_target, **kwargs)
+            return have_you_plural(the_target, **kwargs)
         if person == '1':
-            return docassemble.base.functions.have_i(the_target, **kwargs)
+            return have_i(the_target, **kwargs)
         if person == '1p':
-            return docassemble.base.functions.have_we(the_target, **kwargs)
+            return have_we(the_target, **kwargs)
         return has_a_b(self, the_target, **kwargs)
 
     def does_verb(self, the_verb, **kwargs):
-        """Given a verb like "eat," returns "eat" or "eats"
-        depending on whether the object is the user."""
+        """Return the correctly conjugated present-tense form of a verb.
+
+        Args:
+            the_verb (str): The infinitive verb, e.g. ``'eat'``.
+            **kwargs: Accepts ``capitalize`` (bool), ``person`` (str), and
+                ``past`` (bool) to use past tense instead.
+
+        Returns:
+            str: E.g. ``"eat"`` (second person) or ``"eats"`` (third person).
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
             tense = '2sg'
@@ -1276,7 +1711,15 @@ class DAObject:
         return verb_present(the_verb, tense, **kwargs)
 
     def did_verb(self, the_verb, **kwargs):
-        """Like does_verb(), except uses the past tense of the verb."""
+        """Return the correctly conjugated past-tense form of a verb.
+
+        Args:
+            the_verb (str): The infinitive verb, e.g. ``'eat'``.
+            **kwargs: Accepts ``capitalize`` (bool) and ``person`` (str).
+
+        Returns:
+            str: E.g. ``"ate"`` or ``"ate"`` (conjugated for person).
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
             tense = '2sgp'
@@ -1291,17 +1734,24 @@ class DAObject:
         return verb_past(the_verb, tense, **kwargs)
 
     def subjective_pronoun_or_name(self, **kwargs):
-        """Returns "you" or the object as a string, depending on whether the
-        object is the user."""
+        """Return a subjective pronoun if the object is the user, or the object as a string.
+
+        Args:
+            **kwargs: Accepts ``capitalize`` (bool) and ``person`` (str).
+
+        Returns:
+            str: E.g. ``"you"`` (second person) or ``"John Smith"``
+            (third person).
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
-            output = docassemble.base.functions.you_subjective(**kwargs)
+            output = you_subjective(**kwargs)
         elif person == '2p':
-            output = docassemble.base.functions.you_subjective_plural(**kwargs)
+            output = you_subjective_plural(**kwargs)
         elif person == '1':
-            output = docassemble.base.functions.i_subjective(**kwargs)
+            output = i_subjective(**kwargs)
         elif person == '1p':
-            output = docassemble.base.functions.we_subjective(**kwargs)
+            output = we_subjective(**kwargs)
         else:
             output = str(self)
         if 'capitalize' in kwargs and kwargs['capitalize']:
@@ -1309,17 +1759,24 @@ class DAObject:
         return output
 
     def pronoun_or_name(self, **kwargs):
-        """Returns "you" or the object as a string, depending on whether the
-        object is the user."""
+        """Return an objective pronoun if the object is the user, or the object as a string.
+
+        Args:
+            **kwargs: Accepts ``capitalize`` (bool) and ``person`` (str).
+
+        Returns:
+            str: E.g. ``"you"`` (second person) or ``"John Smith"``
+            (third person).
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
-            output = docassemble.base.functions.you_objective(**kwargs)
+            output = you_objective(**kwargs)
         elif person == '2p':
-            output = docassemble.base.functions.you_objective_plural(**kwargs)
+            output = you_objective_plural(**kwargs)
         elif person == '1':
-            output = docassemble.base.functions.me_objective(**kwargs)
+            output = me_objective(**kwargs)
         elif person == '1p':
-            output = docassemble.base.functions.us_objective(**kwargs)
+            output = us_objective(**kwargs)
         else:
             output = str(self)
         if 'capitalize' in kwargs and kwargs['capitalize']:
@@ -1668,7 +2125,20 @@ def generator_equals(the_key, the_val):
 
 
 class RelationshipTree(DAObject):
-    """A data structure that maps the relationships among people."""
+    """A data structure that maps directed and peer relationships among objects.
+
+    Maintains two collections: ``relationships_dir`` for directed parent/child
+    relationships and ``relationships_peer`` for undirected peer relationships.
+    Supports filtering queries via keyword arguments or filter functions.
+
+    Attributes:
+        leaf (DAList): Collection of all nodes (people or objects) tracked by
+            this tree.
+        relationships_dir (DAList): Collection of directed
+            ``RelationshipDir`` objects.
+        relationships_peer (DAList): Collection of undirected
+            ``RelationshipPeer`` objects.
+    """
 
     def init(self, *pargs, **kwargs):
         super().init(*pargs, **kwargs)
@@ -1742,6 +2212,22 @@ class RelationshipTree(DAObject):
         return func
 
     def query_peer(self, *pargs, **kwargs):
+        """Query peer relationships using a filter function or keyword match.
+
+        Args:
+            *pargs: Optional single filter function accepting a
+                ``RelationshipPeer`` and returning bool.
+            **kwargs: A single keyword argument used to build a filter
+                automatically (e.g. ``involves=person``).
+
+        Returns:
+            generator: A generator of ``RelationshipPeer`` objects that match
+                the filter.
+
+        Raises:
+            DAError: If the query arguments cannot be resolved to a valid
+                filter function.
+        """
         # logmessage("query_peer")
         if len(pargs) == 0 and len(kwargs) == 1:
             func = self._func_list(*pargs, **kwargs)[0]
@@ -1754,6 +2240,22 @@ class RelationshipTree(DAObject):
         return (y for y in self.relationships_peer if func(y))
 
     def query_dir(self, *pargs, **kwargs):
+        """Query directed relationships using a filter function or keyword match.
+
+        Args:
+            *pargs: Optional single filter function accepting a
+                ``RelationshipDir`` and returning bool.
+            **kwargs: A single keyword argument used to build a filter
+                automatically (e.g. ``parent=person``).
+
+        Returns:
+            generator: A generator of ``RelationshipDir`` objects that match
+                the filter.
+
+        Raises:
+            DAError: If the query arguments cannot be resolved to a valid
+                filter function.
+        """
         # logmessage("query_dir")
         if len(pargs) == 0 and len(kwargs) == 1:
             func = self._func_list(*pargs, **kwargs)[0]
@@ -1766,7 +2268,16 @@ class RelationshipTree(DAObject):
         return (y for y in self.relationships_dir if func(y))
 
     def add_relationship_dir(self, parent=None, child=None, relationship_type=None):
-        """Creates a relationship between the person and another object."""
+        """Add or retrieve a directed (parent/child) relationship.
+
+        Args:
+            parent: The parent node of the relationship.
+            child: The child node of the relationship.
+            relationship_type: An identifier for the type of relationship.
+
+        Returns:
+            RelationshipDir: The existing or newly created relationship object.
+        """
         for item in self.relationships_dir:
             if item.relationship_type == relationship_type and (hasattr(item, 'parent') and item.parent is parent) and (hasattr(item, 'child') and item.child is child):
                 return item
@@ -1780,11 +2291,24 @@ class RelationshipTree(DAObject):
         return self.relationships_dir.appendObject(**args)
 
     def delete_dir(self, *pargs):
-        """Deletes the given relationship(s)"""
+        """Delete one or more directed relationships from the tree.
+
+        Args:
+            *pargs: The ``RelationshipDir`` objects to remove.
+        """
         self.relationships_dir.remove(*pargs)
 
     def add_relationship_peer(self, *pargs, **kwargs):
-        """Creates a relationship between the person and another object."""
+        """Add or retrieve an undirected (peer) relationship among nodes.
+
+        Args:
+            *pargs: The nodes that are peers in this relationship.
+            relationship_type: Keyword argument identifying the type of
+                relationship.
+
+        Returns:
+            RelationshipPeer: The existing or newly created peer relationship.
+        """
         relationship_type = kwargs.get('relationship_type', None)
         the_set = set(pargs)
         for item in self.relationships_peer:
@@ -1794,12 +2318,41 @@ class RelationshipTree(DAObject):
         return self.relationships_peer.appendObject(peers=the_set, relationship_type=relationship_type)
 
     def delete_peer(self, *pargs):
-        """Deletes the given peer relationship(s)"""
+        """Delete one or more peer relationships from the tree.
+
+        Args:
+            *pargs: The ``RelationshipPeer`` objects to remove.
+        """
         self.relationships_peer.remove(*pargs)
 
 
 class DAList(DAObject):
-    """The base class for lists of things."""
+    """A list that docassemble can populate through interview questions.
+
+    DAList behaves like a Python list, but docassemble can ask questions to
+    define items of the list. It supports an automatic gathering process
+    controlled by attributes such as ``there_are_any`` and
+    ``there_is_another``.
+
+    Attributes:
+        elements (list): The underlying Python list of items.
+        gathered (bool): True when all items have been gathered.
+        auto_gather (bool): If True (the default), the gathering process is
+            triggered automatically. Set to False to control gathering
+            manually.
+        object_type: A DAObject subclass (or result of ``.using()``) used
+            when creating new items via ``appendObject()``. Defaults to None.
+        complete_attribute (str or None): An attribute that must be defined
+            on each item before the item is considered complete during
+            gathering.
+        ask_number (bool): If True, docassemble will ask for the number of
+            items before gathering them.
+        minimum_number (int or None): Minimum number of items to gather.
+        there_are_any (bool): Whether any items exist. Sought by the
+            gathering process when the list is empty.
+        there_is_another (bool): Whether there is another item to add. Sought
+            repeatedly during gathering.
+    """
 
     def init(self, *pargs, **kwargs):
         self.elements = []
@@ -1855,55 +2408,71 @@ class DAList(DAObject):
             self.ask_object_type = False
         super().init(*pargs, **kwargs)
 
-    def initializeObject(self, *pargs, **kwargs):
-        """Creates a new object and creates an entry in the list for
-        it. The first argument is the index to set. Takes an optional
-        second argument, which is the type of object the new object
-        should be. If no object type is provided, the object type
-        given by .object_type is used. If .ask_object_type is used,
-        the .new_object_type is sought. Otherwise, DAObject is used.
+    def initializeObject(self, *pargs, **kwargs):  # pylint: disable=invalid-name
+        """Create a new object at a given index in the list.
 
+        Args:
+            *pargs: First positional argument must be a non-negative integer
+                index. An optional second positional argument is the class
+                (or ``.using()`` result) to use for the new object. Falls
+                back to ``object_type``, then ``new_object_type`` (when
+                ``ask_object_type`` is True), then ``DAObject``.
+            **kwargs: Additional keyword arguments are passed to the new
+                object's constructor.
+
+        Returns:
+            DAObject: The newly created object stored at ``self[index]``.
+
+        Raises:
+            DAError: If the first argument is not a non-negative integer.
         """
-        objectFunction = None
+        object_function = None
         pargs = list(pargs)
         if len(pargs) == 0 or not isinstance(pargs[0], int) or pargs[0] < 0:
             raise DAError("initializeObject: first parameter must be an integer (0 or greater)")
         index = pargs.pop(0)
         if len(pargs) > 0:
-            objectFunction = pargs.pop(0)
+            object_function = pargs.pop(0)
         new_obj_parameters = {}
-        if isinstance(objectFunction, DAObjectPlusParameters):
-            for key, val in objectFunction.parameters.items():
+        if isinstance(object_function, DAObjectPlusParameters):
+            for key, val in object_function.parameters.items():
                 new_obj_parameters[key] = val
-            objectFunction = objectFunction.object_type
-        if objectFunction is None:
+            object_function = object_function.object_type
+        if object_function is None:
             if self.ask_object_type:
                 if isinstance(self.new_object_type, DAObjectPlusParameters):
-                    objectFunction = self.new_object_type.object_type
+                    object_function = self.new_object_type.object_type
                     new_obj_parameters = self.new_object_type.parameters
                 elif isinstance(self.new_object_type, type):
-                    objectFunction = self.new_object_type
+                    object_function = self.new_object_type
                 else:
                     raise DAError("new_object_type must be an object type")
             elif self.object_type is not None:
-                objectFunction = self.object_type
+                object_function = self.object_type
                 for key, val in self.object_type_parameters.items():
                     new_obj_parameters[key] = val
             else:
-                objectFunction = DAObject
+                object_function = DAObject
         for key, val in kwargs.items():
             new_obj_parameters[key] = val
-        newobject = objectFunction(self.instanceName + '[' + repr(index) + ']', *pargs, **new_obj_parameters)
+        newobject = object_function(self.instanceName + '[' + repr(index) + ']', *pargs, **new_obj_parameters)
         for pre_index in range(len(self.elements), index):  # pylint: disable=unused-variable
             self.elements.append(None)
         self[index] = newobject
         self.there_are_any = True
-        if objectFunction is None and self.ask_object_type and hasattr(self, 'new_object_type'):
+        if object_function is None and self.ask_object_type and hasattr(self, 'new_object_type'):
             delattr(self, 'new_object_type')
         return newobject
 
+    initialize_object = initializeObject
+
     def set_object_type(self, object_type):
-        """Sets the object_type of the DAList"""
+        """Set the object type used when creating new list items.
+
+        Args:
+            object_type: A class or ``.using()`` result to use when
+                ``appendObject()`` creates new items.
+        """
         if isinstance(object_type, DAObjectPlusParameters):
             self.object_type = object_type.object_type
             self.object_type_parameters = object_type.parameters
@@ -1912,10 +2481,10 @@ class DAList(DAObject):
             self.object_type_parameters = {}
 
     def cancel_add_or_edit(self):
-        unique_id = docassemble.base.functions.this_thread.current_info['user']['session_uid']
-        if 'event_stack' in docassemble.base.functions.this_thread.internal and unique_id in docassemble.base.functions.this_thread.internal['event_stack']:
+        unique_id = this_thread.current_info['user']['session_uid']
+        if 'event_stack' in this_thread.internal and unique_id in this_thread.internal['event_stack']:
             new_stack = []
-            for item in docassemble.base.functions.this_thread.internal['event_stack'][unique_id]:
+            for item in this_thread.internal['event_stack'][unique_id]:
                 if 'arguments' in item:
                     if 'list' in item['arguments'] and item['arguments']['list'] == self.instanceName:
                         continue
@@ -1924,13 +2493,20 @@ class DAList(DAObject):
                 if 'action' in item and item['action'].startswith(self.instanceName + '['):
                     continue
                 new_stack.append(item)
-            docassemble.base.functions.this_thread.internal['event_stack'][unique_id] = new_stack
+            this_thread.internal['event_stack'][unique_id] = new_stack
         if self.complete_elements().number() < self.number_gathered():
             self.pop()
         self.delattr('doing_gathered_and_complete', '_necessary_length', 'there_is_one_other')
 
     def gathered_and_complete(self):
-        """Ensures all items in the list are complete and then returns True."""
+        """Ensure every item in the list is complete and return True.
+
+        Resets ``gathered`` so the gathering process re-checks completeness,
+        then calls ``gather()`` (or reads ``gathered`` for manual gathering).
+
+        Returns:
+            bool: Always True once all items are complete.
+        """
         if not hasattr(self, 'doing_gathered_and_complete'):
             self.doing_gathered_and_complete = True
             if hasattr(self, 'complete_attribute') and self.complete_attribute == 'complete':
@@ -1953,11 +2529,24 @@ class DAList(DAObject):
         return True
 
     def item_name(self, item):
-        """Returns a variable name for an item, suitable for use in force_ask() and other functions."""
+        """Return the variable name for a list item by its index.
+
+        Args:
+            item (int): The index of the item.
+
+        Returns:
+            str: Variable name such as ``'mylist[0]'``, suitable for use
+                in ``force_ask()`` and similar functions.
+        """
         return self.instanceName + '[' + repr(item) + ']'
 
     def delitem(self, *pargs):
-        """Deletes items."""
+        """Delete items by index.
+
+        Args:
+            *pargs (int): Zero or more index numbers of items to delete.
+                Indices that exceed the list length are silently ignored.
+        """
         for item in reversed([item for item in pargs if item < len(self.elements)]):
             self.elements.__delitem__(item)  # pylint: disable=unnecessary-dunder-call
         self._reset_instance_names()
@@ -1967,7 +2556,17 @@ class DAList(DAObject):
         return self.elements.copy()
 
     def filter(self, *pargs, **kwargs):
-        """Returns a filtered version of the list containing only items with particular values of attributes."""
+        """Return a new DAList containing only items matching the given attribute values.
+
+        Args:
+            *pargs: Optional first argument sets the instance name of the
+                returned list; defaults to this list's instance name.
+            **kwargs: Attribute name/value pairs used to filter items.
+                Items where ``getattr(item, key) != val`` are excluded.
+
+        Returns:
+            DAList: A gathered copy containing only matching items.
+        """
         self._trigger_gather()
         new_elements = []
         for item in self.elements:
@@ -1991,14 +2590,24 @@ class DAList(DAObject):
 
     def _trigger_gather(self):
         """Triggers the gathering process."""
-        if docassemble.base.functions.get_gathering_mode(self.instanceName) is False:
+        if get_gathering_mode(self.instanceName) is False:
             if self.auto_gather:
                 self.gather()
             else:
                 self.gathered  # pylint: disable=pointless-statement
 
     def reset_gathered(self, recursive=False, only_if_empty=False, mark_incomplete=False):
-        """Indicates that there is more to be gathered"""
+        """Reset the gathered state so the collection will be re-gathered.
+
+        Args:
+            recursive (bool): If True, also reset gathering on nested DAList
+                and DADict objects within the collection. Defaults to False.
+            only_if_empty (bool): If True, only reset if the collection is
+                empty. Defaults to False.
+            mark_incomplete (bool): If True, delete the ``complete_attribute``
+                on each item so items are treated as incomplete. Defaults to
+                False.
+        """
         # logmessage("reset_gathered on " + self.instanceName)
         if only_if_empty and len(self.elements) > 0:
             return
@@ -2026,7 +2635,11 @@ class DAList(DAObject):
             self._reset_gathered_recursively()
 
     def has_been_gathered(self):
-        """Returns whether the list has been gathered"""
+        """Return True if the gathering process has completed.
+
+        Returns:
+            bool: True if the list has been gathered; False otherwise.
+        """
         if hasattr(self, 'gathered'):
             return True
         if hasattr(self, 'was_gathered') and self.was_gathered:
@@ -2047,7 +2660,14 @@ class DAList(DAObject):
         return result
 
     def item(self, index):
-        """Returns the value for the given index, or a blank value if the index does not exist."""
+        """Return the item at the given index, or a blank DAEmpty if out of range.
+
+        Args:
+            index (int): Zero-based position of the item.
+
+        Returns:
+            object: The item at ``index``, or a ``DAEmpty`` instance.
+        """
         self._trigger_gather()
         if index < len(self.elements):
             return self[index]
@@ -2136,7 +2756,15 @@ class DAList(DAObject):
             indexno += 1
 
     def sort(self, *pargs, **kwargs):  # pylint: disable=unused-argument
-        """Reorders the elements of the list in place and returns the object."""
+        """Sort the list in place, trigger gathering first, and return self.
+
+        Args:
+            **kwargs: Keyword arguments passed to Python's ``sorted()``
+                (e.g., ``key``, ``reverse``).
+
+        Returns:
+            DAList: This list object, for chaining.
+        """
         self._trigger_gather()
         self.elements = sorted(self.elements, **kwargs)
         self._reset_instance_names()
@@ -2152,52 +2780,75 @@ class DAList(DAObject):
         return self
 
     def sort_elements(self, *pargs, **kwargs):  # pylint: disable=unused-argument
-        """Reorders the elements of the list and returns the object, without
-        triggering the gathering process.
+        """Sort the list in place without triggering gathering, and return self.
 
+        Args:
+            **kwargs: Keyword arguments passed to Python's ``sorted()``
+                (e.g., ``key``, ``reverse``).
+
+        Returns:
+            DAList: This list object, for chaining.
         """
         self.elements = sorted(self.elements, **kwargs)
         self._reset_instance_names()
         return self
 
-    def appendObject(self, *pargs, **kwargs):
-        """Creates a new object and adds it to the list.
-        Takes an optional argument, which is the type of object
-        the new object should be.  If no object type is provided,
-        the object type given by .object_type is used, and if
-        that is not set, DAObject is used."""
+    def appendObject(self, *pargs, **kwargs):  # pylint: disable=invalid-name
+        """Create a new object and append it to the list.
+
+        Args:
+            *pargs: An optional first positional argument specifies the class
+                (or ``.using()`` result) for the new object. Falls back to
+                ``object_type``, then ``new_object_type`` (when
+                ``ask_object_type`` is True), then ``DAObject``.
+            **kwargs: Additional keyword arguments passed to the new object's
+                constructor.
+
+        Returns:
+            DAObject: The newly created object appended to the list.
+        """
         # logmessage("Called appendObject where len is " + str(len(self.elements)))
-        objectFunction = None
+        object_function = None
         if len(pargs) > 0:
             pargs = list(pargs)
-            objectFunction = pargs.pop(0)
+            object_function = pargs.pop(0)
         new_obj_parameters = {}
-        if objectFunction is None:
+        if object_function is None:
             if self.ask_object_type:
                 if isinstance(self.new_object_type, DAObjectPlusParameters):
-                    objectFunction = self.new_object_type.object_type
+                    object_function = self.new_object_type.object_type
                     new_obj_parameters = self.new_object_type.parameters
                 elif isinstance(self.new_object_type, type):
-                    objectFunction = self.new_object_type
+                    object_function = self.new_object_type
                 else:
                     raise DAError("new_object_type must be an object type")
             elif self.object_type is not None:
-                objectFunction = self.object_type
+                object_function = self.object_type
                 for key, val in self.object_type_parameters.items():
                     new_obj_parameters[key] = val
             else:
-                objectFunction = DAObject
+                object_function = DAObject
         for key, val in kwargs.items():
             new_obj_parameters[key] = val
-        newobject = objectFunction(self.instanceName + '[' + str(len(self.elements)) + ']', *pargs, **new_obj_parameters)
+        newobject = object_function(self.instanceName + '[' + str(len(self.elements)) + ']', *pargs, **new_obj_parameters)
         self.elements.append(newobject)
         self.there_are_any = True
-        if objectFunction is None and self.ask_object_type and hasattr(self, 'new_object_type'):
+        if object_function is None and self.ask_object_type and hasattr(self, 'new_object_type'):
             delattr(self, 'new_object_type')
         return newobject
 
+    append_object = appendObject
+
     def append(self, *pargs, **kwargs):
-        """Adds the arguments to the end of the list."""
+        """Add one or more items to the end of the list.
+
+        Args:
+            *pargs: Items to append. DAObject items without a non-random
+                instance name are renamed to match their position in this
+                list.
+            **kwargs: Pass ``set_instance_name=True`` to force renaming of
+                DAObject items even if they already have a non-random name.
+        """
         something_added = False
         set_instance_name = kwargs.get('set_instance_name', False)
         for parg in pargs:
@@ -2209,7 +2860,13 @@ class DAList(DAObject):
             self.there_are_any = True
 
     def remove(self, *pargs):
-        """Removes the given arguments from the list, if they are in the list"""
+        """Remove items from the list by value.
+
+        Args:
+            *pargs: Values to remove. Items not found in the list are
+                silently ignored. Sets ``there_are_any`` to False if the
+                list becomes empty.
+        """
         something_removed = False
         for the_value in pargs:
             if the_value in self.elements:
@@ -2275,13 +2932,13 @@ class DAList(DAObject):
         if self.number() == 1:
             if isinstance(self.elements[0], DAObject):
                 return self.elements[0].itself(**kwargs)
-            return docassemble.base.functions.itself(**kwargs)
+            return itself(**kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            return docassemble.base.functions.yourselves(**kwargs)
+            return yourselves(**kwargs)
         if person in ('1', '1p'):
-            return docassemble.base.functions.ourselves(**kwargs)
-        return docassemble.base.functions.themselves(**kwargs)
+            return ourselves(**kwargs)
+        return themselves(**kwargs)
 
     def do_question(self, the_verb, **kwargs):
         """Given a verb like "eat," returns "do x eat" if there is
@@ -2297,10 +2954,10 @@ class DAList(DAObject):
             return does_a_b(self.elements[0], the_verb, **kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            return docassemble.base.functions.do_you_plural(the_verb, **kwargs)
+            return do_you_plural(the_verb, **kwargs)
         if person in ('1', '1p'):
-            return docassemble.base.functions.do_we(the_verb, **kwargs)
-        return docassemble.base.functions.do_a_b(self, the_verb, **kwargs)
+            return do_we(the_verb, **kwargs)
+        return do_a_b(self, the_verb, **kwargs)
 
     def did_question(self, the_verb, **kwargs):
         """Given a verb like "eat," returns "did x eat" if there is
@@ -2316,10 +2973,10 @@ class DAList(DAObject):
             return did_a_b(self.elements[0], the_verb, **kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            return docassemble.base.functions.did_you_plural(the_verb, **kwargs)
+            return did_you_plural(the_verb, **kwargs)
         if person in ('1', '1p'):
-            return docassemble.base.functions.did_we(the_verb, **kwargs)
-        return docassemble.base.functions.did_a_b_plural(self, the_verb, **kwargs)
+            return did_we(the_verb, **kwargs)
+        return did_a_b_plural(self, the_verb, **kwargs)
 
     def were_question(self, the_target, **kwargs):
         """Given a target like "married", returns "were x married" if
@@ -2333,10 +2990,10 @@ class DAList(DAObject):
             return was_a_b(self.elements[0], the_target, **kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            return docassemble.base.functions.were_you_plural(the_target, **kwargs)
+            return were_you_plural(the_target, **kwargs)
         if person in ('1', '1p'):
-            return docassemble.base.functions.were_we(the_target, **kwargs)
-        return docassemble.base.functions.were_a_b_plural(self, the_target, **kwargs)
+            return were_we(the_target, **kwargs)
+        return were_a_b_plural(self, the_target, **kwargs)
 
     def have_question(self, the_target, **kwargs):
         """Given a target like "married", returns "have x married" if
@@ -2352,16 +3009,23 @@ class DAList(DAObject):
             return has_a_b(self.elements[0], the_target, **kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            return docassemble.base.functions.have_you_plural(the_target, **kwargs)
+            return have_you_plural(the_target, **kwargs)
         if person in ('1', '1p'):
-            return docassemble.base.functions.have_we(the_target, **kwargs)
-        return docassemble.base.functions.have_a_b(self, the_target, **kwargs)
+            return have_we(the_target, **kwargs)
+        return have_a_b(self, the_target, **kwargs)
 
     def does_verb(self, the_verb, **kwargs):
-        """Returns the appropriate conjugation of the given verb depending on whether
-        there is only one element in the list or multiple elements.  E.g.,
-        case.plaintiff.does_verb('sue') will return "sues" if there is one plaintiff
-        and "sue" if there is more than one plaintiff."""
+        """Return the correctly conjugated present-tense form of a verb for the list.
+
+        Args:
+            the_verb (str): The base form of the verb (e.g., ``"sue"``).
+            **kwargs: Accepts ``person`` (str), ``language`` (str), ``past``
+                (bool), and ``present`` (bool) for tense control.
+
+        Returns:
+            str: Conjugated verb, e.g. "sues" for one plaintiff or "sue" for
+                multiple plaintiffs.
+        """
         language = kwargs.get('language', None)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if ('past' in kwargs and kwargs['past'] is True) or ('present' in kwargs and kwargs['present'] is False):
@@ -2405,7 +3069,15 @@ class DAList(DAObject):
         return verb_present(the_verb, tense, language=language)
 
     def did_verb(self, the_verb, **kwargs):
-        """Like does_verb(), except it returns the past tense of the verb."""
+        """Return the correctly conjugated past-tense form of a verb for the collection.
+
+        Args:
+            the_verb (str): The base form of the verb (e.g., ``"sue"``).
+            **kwargs: Accepts ``person`` (str) and ``language`` (str).
+
+        Returns:
+            str: Past-tense conjugated verb, e.g. "sued".
+        """
         language = kwargs.get('language', None)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if self.number() > 1:
@@ -2429,19 +3101,28 @@ class DAList(DAObject):
         return verb_past(the_verb, tense, language=language)
 
     def as_singular_noun(self):
-        """Returns a human-readable expression of the object based on its instanceName,
-        without making it plural.  E.g., case.plaintiff.child.as_singular_noun()
-        returns "child" even if there are multiple children."""
+        """Return the singular noun form derived from the list's instance name.
+
+        E.g., ``case.plaintiff.child.as_singular_noun()`` returns ``"child"``
+        regardless of how many children are in the list.
+
+        Returns:
+            str: Singular noun form of the trailing part of the instance name.
+        """
         the_noun = self.instanceName
         the_noun = re.sub(r'.*\.', '', the_noun)
         return noun_singular(the_noun)
 
     def possessive(self, target, **kwargs):
-        """If the variable name is "plaintiff" and the target is "fish,"
-        returns "plaintiff's fish" if there is one item in the list,
-        and "plaintiffs' fish" if there is more than one item in the
-        list.
+        """Return a possessive phrase using the list's noun form and the target.
 
+        Args:
+            target (str): The possessed noun phrase (e.g., ``"fish"``).
+            **kwargs: Passed to ``possessify()``; may include ``language``.
+
+        Returns:
+            str: E.g., "plaintiff's fish" (one item) or "plaintiffs' fish"
+                (multiple items).
         """
         language = kwargs.get('language', None)
         return possessify(self.as_noun(**kwargs), target, plural=(self.number() > 1), language=language)
@@ -2456,11 +3137,11 @@ class DAList(DAObject):
             return self.elements[0].is_are_you(**kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            output = docassemble.base.functions.are_you_plural(**kwargs)
+            output = are_you_plural(**kwargs)
         elif person in ('1', '1p'):
-            output = docassemble.base.functions.are_we(**kwargs)
+            output = are_we(**kwargs)
         else:
-            output = docassemble.base.functions.are_word(str(self), **kwargs)
+            output = are_word(str(self), **kwargs)
         if 'capitalize' in kwargs and kwargs['capitalize']:
             return capitalize(output)
         return output
@@ -2472,11 +3153,22 @@ class DAList(DAObject):
         return quantity_noun(*the_args, **kwargs)
 
     def as_noun(self, *pargs, **kwargs):
-        """Returns a human-readable expression of the object based on its instanceName,
-        using singular or plural depending on whether the list has one element or more
-        than one element.  E.g., case.plaintiff.child.as_noun() returns "child" or
-        "children," as appropriate.  If an argument is supplied, the argument is used
-        instead of the instanceName."""
+        """Return a singular or plural noun form for the list, derived from the instance name.
+
+        Uses singular when the list has exactly one element, plural otherwise.
+        E.g., ``case.plaintiff.child.as_noun()`` returns ``"child"`` or
+        ``"children"`` as appropriate.
+
+        Args:
+            *pargs: If provided, the first argument overrides the noun (instead
+                of using the instance name).
+            **kwargs: Accepts ``plural`` (bool), ``singular`` (bool),
+                ``article`` (bool), ``some`` (bool), ``this`` (bool),
+                ``capitalize`` (bool), and ``language`` (str).
+
+        Returns:
+            str: Noun form with optional article.
+        """
         language = kwargs.get('language', None)
         the_noun = self.instanceName
         the_noun = re.sub(r'.*\.', '', the_noun)
@@ -2503,38 +3195,79 @@ class DAList(DAObject):
         return output
 
     def number(self):
-        """Returns the number of elements in the list.  Forces the gathering of the
-        elements if necessary."""
+        """Return the number of elements in the list, triggering gathering if needed.
+
+        Returns:
+            int: Count of items in the list.
+        """
         if self.ask_number:
             return self._target_or_actual()
         self._trigger_gather()
         return len(self.elements)
 
     def gathering_started(self):
-        """Returns True if the gathering process has started or the number of elements is non-zero."""
+        """Return True if any items have been gathered or ``there_are_any`` has been set.
+
+        Returns:
+            bool: True if gathering has started; False otherwise.
+        """
         if hasattr(self, 'gathered') or hasattr(self, 'there_are_any') or len(self.elements) > 0:
             return True
         return False
 
     def number_gathered(self, if_started=False):
-        """Returns the number of elements in the list that have been gathered so far."""
+        """Return the count of items gathered so far, without triggering gathering.
+
+        Args:
+            if_started (bool): If True, trigger gathering when gathering has
+                not yet started. Defaults to False.
+
+        Returns:
+            int: Number of items currently in the collection.
+        """
         if if_started and not self.gathering_started():
             self._trigger_gather()
         return len(self.elements)
 
     def current_index(self):
-        """Returns the index number of the last element added to the list, or 0 if no elements have been added."""
+        """Return the index of the last item added, or 0 if the list is empty.
+
+        Returns:
+            int: Zero-based index of the last element, or 0 when empty.
+        """
         if len(self.elements) == 0:
             return 0
         return len(self.elements) - 1
 
     def number_as_word(self, language=None, capitalize=False):  # pylint: disable=redefined-outer-name
-        """Returns the number of elements in the list, spelling out the number if ten
-        or below.  Forces the gathering of the elements if necessary."""
+        """Return the number of items spelled out as a word when ten or fewer.
+
+        Args:
+            language (str, optional): Language code for localization.
+            capitalize (bool): If True, capitalize the result. Defaults to
+                False.
+
+        Returns:
+            str: Spelled-out number (e.g., "three") for counts up to ten;
+                numeral string otherwise.
+        """
         return nice_number(self.number(), language=language, capitalize=capitalize)
 
     def complete_elements(self, complete_attribute=None):
-        """Returns a list of the elements that are complete."""
+        """Return a gathered DAList of only the complete items.
+
+        An item is complete if ``str()`` succeeds on it and, when
+        ``complete_attribute`` is set, each attribute named therein is
+        defined.
+
+        Args:
+            complete_attribute (str or list, optional): Override the list's
+                own ``complete_attribute`` setting.
+
+        Returns:
+            DAList: A new DAList with ``gathered=True`` containing only
+                complete items.
+        """
         if complete_attribute is None and hasattr(self, 'complete_attribute'):
             complete_attribute = self.complete_attribute
         items = self.__class__(self.instanceName)
@@ -2604,7 +3337,24 @@ class DAList(DAObject):
             del self._appending_allowed
 
     def gather(self, number=None, item_object_type=None, minimum=None, complete_attribute=None):
-        """Causes the elements of the list to be gathered and named.  Returns True."""
+        """Trigger the gathering process for the list and return True.
+
+        Runs the interview question loop that asks ``there_are_any``,
+        creates items, and asks ``there_is_another`` until the list is
+        complete. Called automatically when iterating over or measuring
+        the list (unless ``auto_gather`` is False).
+
+        Args:
+            number (int, optional): Collect exactly this many items.
+            item_object_type: Class to use when creating items; overrides
+                ``object_type``.
+            minimum (int, optional): Minimum number of items to collect.
+            complete_attribute (str or list, optional): Attribute(s) that
+                must be defined for an item to be considered complete.
+
+        Returns:
+            bool: Always True once gathering is complete.
+        """
         # logmessage("Gather")
         if hasattr(self, 'gathered') and self.gathered:
             if self.auto_gather and len(self.elements) == 0 and hasattr(self, 'there_are_any') and self.there_are_any:
@@ -2621,7 +3371,7 @@ class DAList(DAObject):
             item_object_parameters = {}
         if complete_attribute is None and self.complete_attribute is not None:
             complete_attribute = self.complete_attribute
-        docassemble.base.functions.set_gathering_mode(True, self.instanceName)
+        set_gathering_mode(True, self.instanceName)
         if number is None and self.ask_number:
             if hasattr(self, 'there_are_any') and not self.there_are_any:
                 number = 0
@@ -2693,13 +3443,16 @@ class DAList(DAObject):
         #    del self.doing_gathered_and_complete
         if hasattr(self, 'was_gathered'):
             del self.was_gathered
-        docassemble.base.functions.set_gathering_mode(False, self.instanceName)
+        set_gathering_mode(False, self.instanceName)
         self.hook_after_gather()
         return True
 
     def comma_and_list(self, **kwargs):
-        """Returns the elements of the list, separated by commas, with
-        "and" before the last element."""
+        """Return the list items as a comma-separated string with "and" before the last.
+
+        Returns:
+            str: Human-readable enumeration such as "Alice, Bob, and Carol".
+        """
         self._trigger_gather()
         return comma_and_list(self.elements, **kwargs)
 
@@ -2767,7 +3520,7 @@ class DAList(DAObject):
         try:
             return self.elements[index]
         except:
-            if (self.auto_gather and hasattr(self, 'gathered') and not (hasattr(self, '_appending_allowed') and self._appending_allowed)) or docassemble.base.functions.this_thread.probing:
+            if (self.auto_gather and hasattr(self, 'gathered') and not (hasattr(self, '_appending_allowed') and self._appending_allowed)) or this_thread.probing:
                 try:
                     logmessage("list index " + str(index) + " out of range on " + str(self.instanceName))
                 except:
@@ -2795,62 +3548,92 @@ class DAList(DAObject):
         return repr(self.elements)
 
     def union(self, other_set):
-        """Returns a Python set consisting of the elements of current list,
-        considered as a set, combined with the elements of the other_set.
+        """Return the union of this list (as a set) and another collection.
 
+        Args:
+            other_set: Any iterable or DASet to union with.
+
+        Returns:
+            DASet: Elements from either this list or ``other_set``.
         """
         self._trigger_gather()
         return DASet(elements=set(self.elements).union(setify(other_set)))
 
     def intersection(self, other_set):
-        """Returns a Python set consisting of the elements of the current list,
-        considered as a set, that also exist in the other_set.
+        """Return elements present in both this list (as a set) and another collection.
 
+        Args:
+            other_set: Any iterable or DASet to intersect with.
+
+        Returns:
+            DASet: Elements that appear in both this list and ``other_set``.
         """
         self._trigger_gather()
         return DASet(elements=set(self.elements).intersection(setify(other_set)))
 
     def difference(self, other_set):
-        """Returns a Python set consisting of the elements of the current list,
-        considered as a set, that do not exist in the other_set.
+        """Return elements in this list (as a set) that are not in another collection.
 
+        Args:
+            other_set: Any iterable or DASet to subtract.
+
+        Returns:
+            DASet: Elements present in this list but not in ``other_set``.
         """
         self._trigger_gather()
         return DASet(elements=set(self.elements).difference(setify(other_set)))
 
     def isdisjoint(self, other_set):
-        """Returns True if no elements overlap between the current list,
-        considered as a set, and the other_set.  Otherwise, returns
-        False.
+        """Return True if this list and another collection share no elements.
 
+        Args:
+            other_set: Any iterable or DASet to compare against.
+
+        Returns:
+            bool: True if there is no overlap; False otherwise.
         """
         self._trigger_gather()
         return set(self.elements).isdisjoint(setify(other_set))
 
     def issubset(self, other_set):
-        """Returns True if the current list, considered as a set, is a subset
-        of the other_set.  Otherwise, returns False.
+        """Return True if every element of this list is also in another collection.
 
+        Args:
+            other_set: Any iterable or DASet to compare against.
+
+        Returns:
+            bool: True if this list is a subset of ``other_set``; False
+                otherwise.
         """
         self._trigger_gather()
         return set(self.elements).issubset(setify(other_set))
 
     def issuperset(self, other_set):
-        """Returns True if the other_set is a subset of the current list,
-        considered as a set.  Otherwise, returns False.
+        """Return True if every element of another collection is in this list.
 
+        Args:
+            other_set: Any iterable or DASet to compare against.
+
+        Returns:
+            bool: True if ``other_set`` is a subset of this list; False
+                otherwise.
         """
         self._trigger_gather()
         return set(self.elements).issuperset(setify(other_set))
 
     def pronoun_possessive(self, target, **kwargs):
-        """Given a word like "fish," returns "her fish," "his fish,"
-        "its fish", or "their fish," as appropriate. That is, if the
-        list has one element, it is as though the pronoun_possessive
-        method was called on that element. Otherwise, "their fish" is
-        returned. However, if the optional keyword parameter person is
-        set, "our fish" is returned when person is 1 and "your fish"
-        is returned when person is 2.
+        """Return a possessive pronoun phrase for the list followed by the target.
+
+        Delegates to the single element when the list has exactly one item.
+        For multiple elements returns "their <target>" (third person), "our
+        <target>" (first person), or "your <target>" (second person).
+
+        Args:
+            target (str): The possessed noun phrase (e.g., ``"fish"``).
+            **kwargs: Accepts ``person`` (str) and ``capitalize`` (bool).
+
+        Returns:
+            str: Possessive phrase such as "their fish" or "her fish".
         """
         if self.number() == 1:
             self._trigger_gather()
@@ -2859,9 +3642,9 @@ class DAList(DAObject):
             return its(target, **kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            output = docassemble.base.functions.your_plural(target, **kwargs)
+            output = your_plural(target, **kwargs)
         elif person in ('1', '1p'):
-            output = docassemble.base.functions.our_possessive(target, **kwargs)
+            output = our_possessive(target, **kwargs)
         else:
             output = their(target, **kwargs)
         if 'capitalize' in kwargs and kwargs['capitalize']:
@@ -2869,19 +3652,29 @@ class DAList(DAObject):
         return output
 
     def pronoun(self, **kwargs):
-        """Returns a pronoun like "you," "her," or "him," "it", or "them," as appropriate."""
+        """Return an objective pronoun appropriate for the list.
+
+        Returns "them" for multiple elements, or delegates to the single
+        element for a one-item list.
+
+        Args:
+            **kwargs: Accepts ``person`` (str) and ``capitalize`` (bool).
+
+        Returns:
+            str: A pronoun such as "them", "her", "him", "you", or "us".
+        """
         if self.number() == 1:
             self._trigger_gather()
             if isinstance(self.elements[0], DAObject):
                 return self.elements[0].pronoun(**kwargs)
-            return docassemble.base.functions.it_objective(**kwargs)
+            return it_objective(**kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            output = docassemble.base.functions.you_objective_plural(**kwargs)
+            output = you_objective_plural(**kwargs)
         elif person in ('1', '1p'):
-            output = docassemble.base.functions.us_objective(**kwargs)
+            output = us_objective(**kwargs)
         else:
-            output = docassemble.base.functions.them_objective(**kwargs)
+            output = them_objective(**kwargs)
         if 'capitalize' in kwargs and kwargs['capitalize']:
             return capitalize_func(output)
         return output
@@ -2891,19 +3684,29 @@ class DAList(DAObject):
         return self.pronoun(**kwargs)
 
     def pronoun_subjective(self, **kwargs):
-        """Returns a pronoun like "you," "she," "he," or "they" as appropriate."""
+        """Return a subjective pronoun appropriate for the collection.
+
+        Returns "they" for multiple elements, or delegates to the single
+        element for a one-item collection.
+
+        Args:
+            **kwargs: Accepts ``person`` (str) and ``capitalize`` (bool).
+
+        Returns:
+            str: A pronoun such as "they", "she", "he", "you", or "we".
+        """
         if self.number() == 1:
             self._trigger_gather()
             if isinstance(self.elements[0], DAObject):
                 return self.elements[0].pronoun_subjective(**kwargs)
-            docassemble.base.functions.it_subjective(**kwargs)
+            it_subjective(**kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            output = docassemble.base.functions.you_subjective_plural(**kwargs)
+            output = you_subjective_plural(**kwargs)
         elif person in ('1', '1p'):
-            output = docassemble.base.functions.we_subjective(**kwargs)
+            output = we_subjective(**kwargs)
         else:
-            output = docassemble.base.functions.they_subjective(**kwargs)
+            output = they_subjective(**kwargs)
         if 'capitalize' in kwargs and kwargs['capitalize']:
             return capitalize_func(output)
         return output
@@ -2920,22 +3723,35 @@ class DAList(DAObject):
             self.hook_after_gather()
 
     def _reorder_buttons(self, classes, index):
-        return '<span class="text-nowrap"><a href="#" role="button" class="' + classes + '" data-tablename="' + myb64quote(self.instanceName) + '" data-tableitem="' + str(index) + '" title=' + json.dumps(word("Reorder by moving up")) + '><i class="fa-solid fa-arrow-up"></i><span class="visually-hidden">' + word("Move up") + '</span></a> <a href="#" role="button" class="btn btn-sm ' + server.button_class_prefix + server.daconfig['button colors'].get('reorder', 'info') + ' btn-darevisit databledown"><i class="fa-solid fa-arrow-down" title=' + json.dumps(word("Reorder by moving down")) + '></i><span class="visually-hidden">' + word("Move down") + '</span></a></span> '
+        return '<span class="text-nowrap"><a href="#" role="button" class="' + classes + '" data-tablename="' + myb64quote(self.instanceName) + '" data-tableitem="' + str(index) + '" title=' + json.dumps(word("Reorder by moving up")) + '><i class="fa-solid fa-arrow-up"></i><span class="visually-hidden">' + word("Move up") + '</span></a> <a href="#" role="button" class="btn btn-sm ' + get_button_class_prefix() + get_configuration()['button colors'].get('reorder', 'info') + ' btn-darevisit databledown"><i class="fa-solid fa-arrow-down" title=' + json.dumps(word("Reorder by moving down")) + '></i><span class="visually-hidden">' + word("Move down") + '</span></a></span> '
 
-    def _edit_button(self, url, classes):
+    def _edit_button(self, url, classes, item):  # pylint: disable=unused-argument
         return f'<a href="{url}" role="button" class="{classes}"><span class="text-nowrap"><i class="fa-solid fa-pencil-alt"></i> {word("Edit")}</span></a> '
 
-    def _delete_button(self, url, classes):
+    def _delete_button(self, url, classes, item):  # pylint: disable=unused-argument
         return f'<a href="{url}" role="button" class="{classes}"><span class="text-nowrap"><i class="fa-solid fa-trash"></i> {word("Delete")}</span></a>'
 
     def item_actions(self, *pargs, **kwargs):
-        """Returns HTML for editing the items in a list"""
+        """Return HTML action buttons for editing and deleting a list item.
+
+        Args:
+            *pargs: First positional argument is the item object; second is
+                its index. Additional positional arguments are attribute
+                paths to follow up on when editing.
+            **kwargs: Accepts ``edit`` (bool), ``delete`` (bool),
+                ``reorder`` (bool), ``confirm`` (bool),
+                ``ensure_complete`` (bool), ``read_only_attribute`` (str),
+                ``edit_url_only`` (bool), and ``delete_url_only`` (bool).
+
+        Returns:
+            str: HTML string containing edit and/or delete buttons.
+        """
         the_args = list(pargs)
         item = the_args.pop(0)
         index = the_args.pop(0)
         output = ''
         if kwargs.get('reorder', False):
-            output += self._reorder_buttons('btn btn-sm ' + server.button_class_prefix + server.daconfig['button colors'].get('reorder', 'info') + ' btn-darevisit datableup', index)
+            output += self._reorder_buttons('btn btn-sm ' + get_button_class_prefix() + get_configuration()['button colors'].get('reorder', 'info') + ' btn-darevisit datableup', index)
         if self.minimum_number is not None and len(self.elements) <= self.minimum_number:
             can_delete = False
         else:
@@ -2964,17 +3780,17 @@ class DAList(DAObject):
                 items += [{'action': '_da_define', 'arguments': {'variables': [item.instanceName + '.' + attrib for attrib in self._complete_attributes()]}}]
             if ensure_complete:
                 items += [{'action': '_da_list_ensure_complete', 'arguments': {'group': self.instanceName}}]
-            output += self._edit_button(docassemble.base.functions.url_action('_da_list_edit', items=items), 'btn btn-sm ' + server.button_class_prefix + server.daconfig['button colors'].get('edit', 'secondary') + ' btn-darevisit')
+            output += self._edit_button(url_action('_da_list_edit', items=items), 'btn btn-sm ' + get_button_class_prefix() + get_configuration()['button colors'].get('edit', 'secondary') + ' btn-darevisit', item)
         if use_delete and can_delete:
             if kwargs.get('confirm', False):
                 areyousure = ' daremovebutton'
             else:
                 areyousure = ''
-            output += self._delete_button(docassemble.base.functions.url_action('_da_list_remove', list=self.instanceName, item=repr(index)), 'btn btn-sm ' + server.button_class_prefix + server.daconfig['button colors'].get('delete', 'danger') + ' btn-darevisit' + areyousure)
+            output += self._delete_button(url_action('_da_list_remove', list=self.instanceName, item=repr(index)), 'btn btn-sm ' + get_button_class_prefix() + get_configuration()['button colors'].get('delete', 'danger') + ' btn-darevisit' + areyousure, item)
         if kwargs.get('edit_url_only', False):
-            return docassemble.base.functions.url_action('_da_list_edit', items=items)
+            return url_action('_da_list_edit', items=items)
         if kwargs.get('delete_url_only', False):
-            return docassemble.base.functions.url_action('_da_list_remove', dict=self.instanceName, item=repr(index))
+            return url_action('_da_list_remove', dict=self.instanceName, item=repr(index))
         return output
 
     def _add_action_button(self, url, classes, icon, the_message):
@@ -2983,9 +3799,28 @@ class DAList(DAObject):
         return f'<a href="{url}" class="{classes}">{icon}{the_message}</a>'
 
     def add_action(self, label=None, message=None, url_only=False, icon='plus-circle', color=None, size='sm', block=None, classname=None):  # pylint: disable=redefined-outer-name
-        """Returns HTML for adding an item to a list"""
+        """Return HTML for a button that adds a new item to the list.
+
+        Args:
+            label (str, optional): Button label text. Defaults to "Add an item"
+                or "Add another" depending on whether items already exist.
+            message (str, optional): Deprecated alias for ``label``.
+            url_only (bool): If True, return only the action URL instead of
+                the full button HTML. Defaults to False.
+            icon (str): Font Awesome icon class name. Defaults to
+                ``'plus-circle'``.
+            color (str, optional): Bootstrap color name. Defaults to the
+                configured ``'add'`` button color.
+            size (str): Button size: ``'sm'``, ``'md'``, or ``'lg'``.
+                Defaults to ``'sm'``.
+            block (bool, optional): If True, add ``btn-block`` class.
+            classname (str, optional): Extra CSS class(es) to add.
+
+        Returns:
+            str: HTML anchor element or URL string.
+        """
         if color is None:
-            color = server.daconfig['button colors'].get('add', 'secondary')
+            color = get_configuration()['button colors'].get('add', 'secondary')
         if color not in ('primary', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info', 'light', 'dark'):
             color = 'success'
         if size not in ('sm', 'md', 'lg'):
@@ -3022,22 +3857,30 @@ class DAList(DAObject):
                 message = word("Add an item")
         else:
             message = word(str(message))
-        the_url = docassemble.base.functions.url_action('_da_list_add', list=self.instanceName)
+        the_url = url_action('_da_list_add', list=self.instanceName)
         if url_only:
             return the_url
-        return self._add_action_button(the_url, 'btn' + size + block + ' ' + server.button_class_prefix + color + ' btn-darevisit' + classname, icon, message)
+        return self._add_action_button(the_url, 'btn' + size + block + ' ' + get_button_class_prefix() + color + ' btn-darevisit' + classname, icon, message)
 
     def hook_on_gather(self, *pargs, **kwargs):
-        """Code that runs just before a list is marked as gathered."""
+        """Override this method to run code just before the list is marked as gathered."""
 
     def hook_after_gather(self, *pargs, **kwargs):
-        """Code that runs just after a list is marked as gathered."""
+        """Override this method to run code just after the list is marked as gathered."""
 
     def hook_on_item_complete(self, item, *pargs, **kwargs):
-        """Code that runs when an item is marked as complete."""
+        """Override this method to run code when an item becomes complete.
+
+        Args:
+            item: The item that has just been marked complete.
+        """
 
     def hook_on_remove(self, item, *pargs, **kwargs):
-        """Code that runs when an item is removed from the list."""
+        """Override this method to run code when an item is removed from the list.
+
+        Args:
+            item: The item being removed.
+        """
 
     def __eq__(self, other):
         self._trigger_gather()
@@ -3048,7 +3891,25 @@ class DAList(DAObject):
 
 
 class DADict(DAObject):
-    """A base class for objects that behave like Python dictionaries."""
+    """A dictionary that docassemble can populate through interview questions.
+
+    DADict behaves like a Python dictionary, but docassemble can ask questions
+    to define entries. The gathering process is analogous to DAList, using
+    ``there_are_any`` and ``there_is_another`` to determine when the dictionary
+    is complete.
+
+    Attributes:
+        elements (dict): The underlying Python dictionary of items.
+        gathered (bool): True when all entries have been gathered.
+        auto_gather (bool): If True (the default), gathering is triggered
+            automatically.
+        object_type: A DAObject subclass (or ``.using()`` result) used when
+            creating new values via ``initializeObject()``. Defaults to None.
+        complete_attribute (str or None): An attribute that must be defined on
+            each value before it is considered complete.
+        there_are_any (bool): Whether any entries exist.
+        there_is_another (bool): Whether there is another entry to add.
+    """
 
     def init(self, *pargs, **kwargs):
         self.elements = self._new_elements()
@@ -3094,7 +3955,12 @@ class DADict(DAObject):
         super().init(*pargs, **kwargs)
 
     def set_object_type(self, object_type):
-        """Sets the object_type of the DADict"""
+        """Set the object type used when creating new dictionary values.
+
+        Args:
+            object_type: A class or ``.using()`` result to use when
+                ``initializeObject()`` creates new values.
+        """
         if isinstance(object_type, DAObjectPlusParameters):
             self.object_type = object_type.object_type
             self.object_type_parameters = object_type.parameters
@@ -3104,7 +3970,7 @@ class DADict(DAObject):
 
     def _trigger_gather(self):
         """Triggers the gathering process."""
-        if docassemble.base.functions.get_gathering_mode(self.instanceName) is False:
+        if get_gathering_mode(self.instanceName) is False:
             if self.auto_gather:
                 self.gather()
             else:
@@ -3138,34 +4004,63 @@ class DADict(DAObject):
         super()._reset_gathered_recursively()
 
     def item_name(self, item):
-        """Returns a variable name for an item, suitable for use in force_ask() and other functions."""
+        """Return the variable name for a dictionary entry by its key.
+
+        Args:
+            item: The key of the entry.
+
+        Returns:
+            str: Variable name such as ``'mydict["foo"]'``, suitable for use
+                in ``force_ask()`` and similar functions.
+        """
         return self.instanceName + '[' + repr(item) + ']'
 
     def delitem(self, *pargs):
-        """Deletes items."""
+        """Delete entries by key.
+
+        Args:
+            *pargs: Keys of entries to delete. Keys not in the dictionary
+                are silently ignored.
+        """
         for item in pargs:
             if item in self.elements:
                 del self[item]
 
     def invalidate_item(self, *pargs):
-        """Invalidate items."""
+        """Invalidate one or more entries so they are re-evaluated.
+
+        Args:
+            *pargs: Keys of entries to invalidate.
+        """
         for item in pargs:
             if item in self.elements.keys():
                 invalidate(self.item_name(item))
 
     def getitem_fresh(self, item):
-        """Compute a fresh value of the given item and return it."""
+        """Recompute and return the value for the given key, bypassing the cache.
+
+        Args:
+            item: The dictionary key to recompute.
+
+        Returns:
+            object: The freshly computed value for ``item``.
+        """
         if item in self.elements:
-            docassemble.base.functions.reconsider(self.item_name(item))
+            reconsider(self.item_name(item))
         return self[item]
 
     def all_false(self, *pargs, **kwargs):
-        """Returns True if the values of all keys are false.  If one or more
-        keys are provided as arguments, returns True if all of the
-        values of those keys are false.  If the optional keyword
-        argument 'exclusive' is True, returns True only if those keys
-        are the only false values.
+        """Return True if all (or all specified) values are falsy.
 
+        Args:
+            *pargs: Optional keys or iterables of keys to check. If omitted,
+                all keys are checked.
+            **kwargs: Accepts ``exclusive`` (bool). When True, returns True
+                only if the specified keys are the only falsy values.
+
+        Returns:
+            bool: True if all values for the specified (or all) keys are
+                falsy; False otherwise.
         """
         the_list = []
         exclusive = kwargs.get('exclusive', False)
@@ -3194,20 +4089,41 @@ class DADict(DAObject):
         return True
 
     def any_true(self, *pargs, **kwargs):
-        """Returns the opposite of all_false()."""
+        """Return True if at least one (or one specified) value is truthy.
+
+        Args:
+            *pargs: Optional keys or iterables of keys to check.
+            **kwargs: Passed through to ``all_false()``.
+
+        Returns:
+            bool: True if any value is truthy; False otherwise.
+        """
         return not self.all_false(*pargs, **kwargs)
 
     def any_false(self, *pargs, **kwargs):
-        """Returns the opposite of all_true()."""
+        """Return True if at least one (or one specified) value is falsy.
+
+        Args:
+            *pargs: Optional keys or iterables of keys to check.
+            **kwargs: Passed through to ``all_true()``.
+
+        Returns:
+            bool: True if any value is falsy; False otherwise.
+        """
         return not self.all_true(*pargs, **kwargs)
 
     def all_true(self, *pargs, **kwargs):
-        """Returns True if the values of all keys are true.  If one or more
-        keys are provided as arguments, returns True if all of the
-        values of those keys are true.  If the optional keyword
-        argument 'exclusive' is True, returns True only if those keys
-        are the only true values.
+        """Return True if all (or all specified) values are truthy.
 
+        Args:
+            *pargs: Optional keys or iterables of keys to check. If omitted,
+                all keys are checked.
+            **kwargs: Accepts ``exclusive`` (bool). When True, returns True
+                only if the specified keys are the only truthy values.
+
+        Returns:
+            bool: True if all values for the specified (or all) keys are
+                truthy; False otherwise.
         """
         the_list = []
         exclusive = kwargs.get('exclusive', False)
@@ -3236,13 +4152,29 @@ class DADict(DAObject):
         return True
 
     def true_values(self, insertion_order=False):
-        """Returns the keys for which the corresponding value is true."""
+        """Return a DAList of keys whose values are truthy.
+
+        Args:
+            insertion_order (bool): If True, preserve insertion order instead
+                of sorting. Defaults to False.
+
+        Returns:
+            DAList: Keys whose associated values are truthy.
+        """
         if insertion_order:
             return DAList(elements=[key for key, value in self.items() if value])
         return DAList(elements=[key for key, value in self._sorted_items() if value])
 
     def false_values(self, insertion_order=False):
-        """Returns the keys for which the corresponding value is false."""
+        """Return a DAList of keys whose values are falsy.
+
+        Args:
+            insertion_order (bool): If True, preserve insertion order instead
+                of sorting. Defaults to False.
+
+        Returns:
+            DAList: Keys whose associated values are falsy.
+        """
         if insertion_order:
             return DAList(elements=[key for key, value in self.items() if not value])
         return DAList(elements=[key for key, value in self._sorted_items() if not value])
@@ -3259,56 +4191,70 @@ class DADict(DAObject):
     def _sorted_elements_iteritems(self):
         return sorted(self.elements.items())
 
-    def initializeObject(self, *pargs, **kwargs):
-        """Creates a new object and creates an entry in the dictionary for it.
-        The first argument is the name of the dictionary key to set.
-        Takes an optional second argument, which is the type of object
-        the new object should be. If no object type is provided, the
-        object type given by .object_type is used. If .ask_object_type is
-        used, a .new_object_type will be asked for and used. Otherwise,
-        DAObject is used.
+    def initializeObject(self, *pargs, **kwargs):  # pylint: disable=invalid-name
+        """Create a new object and store it at the given key in the dictionary.
 
+        Args:
+            *pargs: First positional argument is the dictionary key to set.
+                An optional second positional argument is the class (or
+                ``.using()`` result) for the new object. Falls back to
+                ``object_type``, then ``new_object_type`` (when
+                ``ask_object_type`` is True), then ``DAObject``.
+            **kwargs: Additional keyword arguments passed to the new object's
+                constructor.
+
+        Returns:
+            DAObject: The newly created object stored at ``self[entry]``.
         """
-        objectFunction = None
+        object_function = None
         pargs = list(pargs)
         entry = pargs.pop(0)
         if len(pargs) > 0:
-            objectFunction = pargs.pop(0)
+            object_function = pargs.pop(0)
         new_obj_parameters = {}
-        if isinstance(objectFunction, DAObjectPlusParameters):
-            for key, val in objectFunction.parameters.items():
+        if isinstance(object_function, DAObjectPlusParameters):
+            for key, val in object_function.parameters.items():
                 new_obj_parameters[key] = val
-            objectFunction = objectFunction.object_type
-        if objectFunction is None:
+            object_function = object_function.object_type
+        if object_function is None:
             if self.ask_object_type:
                 if isinstance(self.new_object_type, DAObjectPlusParameters):
-                    objectFunction = self.new_object_type.object_type
+                    object_function = self.new_object_type.object_type
                     new_obj_parameters = self.new_object_type.parameters
                 elif isinstance(self.new_object_type, type):
-                    objectFunction = self.new_object_type
+                    object_function = self.new_object_type
                 else:
                     raise DAError("new_object_type must be an object type")
             elif self.object_type is not None:
-                objectFunction = self.object_type
+                object_function = self.object_type
                 for key, val in self.object_type_parameters.items():
                     new_obj_parameters[key] = val
             else:
-                objectFunction = DAObject
+                object_function = DAObject
         for key, val in kwargs.items():
             new_obj_parameters[key] = val
-        newobject = objectFunction(self.instanceName + '[' + repr(entry) + ']', *pargs, **new_obj_parameters)
+        newobject = object_function(self.instanceName + '[' + repr(entry) + ']', *pargs, **new_obj_parameters)
         self[entry] = newobject
         self.there_are_any = True
-        if objectFunction is None and self.ask_object_type and hasattr(self, 'new_object_type'):
+        if object_function is None and self.ask_object_type and hasattr(self, 'new_object_type'):
             delattr(self, 'new_object_type')
         return newobject
 
+    initialize_object = initializeObject
+
     def new(self, *pargs, **kwargs):
-        """Initializes new dictionary entries.  Each entry is set to a
-        new object.  For example, if the dictionary is called positions,
-        calling positions.new('file clerk') will result in the creation of
-        the object positions['file clerk'].  The type of object is given by
-        the object_type attribute, or DAObject if object_type is not set."""
+        """Initialize new dictionary entries as DAObject instances.
+
+        For each key provided, creates an object of ``object_type`` (or
+        ``DAObject`` if not set) and stores it under that key if the key does
+        not already exist. Iterables in ``pargs`` are flattened automatically.
+
+        Args:
+            *pargs: Keys (or iterables of keys) for which to create new
+                objects.
+            **kwargs: Keyword arguments passed to each new object's
+                constructor.
+        """
         for parg in pargs:
             if isinstance(parg, (DAList, DASet, abc.Iterable)) and not isinstance(parg, str):
                 for item in parg:
@@ -3331,7 +4277,17 @@ class DADict(DAObject):
                     self.initializeObject(parg, item_object_type, **new_obj_parameters)
 
     def reset_gathered(self, recursive=False, only_if_empty=False, mark_incomplete=False):
-        """Indicates that there is more to be gathered"""
+        """Reset the gathered state so the collection will be re-gathered.
+
+        Args:
+            recursive (bool): If True, also reset gathering on nested DAList
+                and DADict objects within the collection. Defaults to False.
+            only_if_empty (bool): If True, only reset if the collection is
+                empty. Defaults to False.
+            mark_incomplete (bool): If True, delete the ``complete_attribute``
+                on each item so items are treated as incomplete. Defaults to
+                False.
+        """
         # logmessage("reset_gathered on " + self.instanceName)
         if only_if_empty and len(self.elements) > 0:
             return
@@ -3359,7 +4315,16 @@ class DADict(DAObject):
             self._reset_gathered_recursively()
 
     def slice(self, *pargs):
-        """Returns a shallow copy of the dictionary containing only the keys provided in the parameters."""
+        """Return a shallow copy of the dictionary restricted to the given keys.
+
+        Args:
+            *pargs: Keys to include in the result. A single callable argument
+                is treated as a filter function ``f(value) -> bool``.
+
+        Returns:
+            DADict: A new DADict with ``gathered=True`` containing only the
+                specified keys and their values.
+        """
         new_dict = copy.copy(self)
         if len(pargs) == 1 and isinstance(pargs[0], types.FunctionType):
             the_func = pargs[0]
@@ -3372,7 +4337,11 @@ class DADict(DAObject):
         return new_dict
 
     def has_been_gathered(self):
-        """Returns whether the dictionary has been gathered"""
+        """Return True if the gathering process for this dictionary has completed.
+
+        Returns:
+            bool: True if the dictionary has been gathered; False otherwise.
+        """
         if hasattr(self, 'gathered'):
             return True
         if hasattr(self, 'was_gathered') and self.was_gathered:
@@ -3387,13 +4356,13 @@ class DADict(DAObject):
             first_element = list(self.elements.values())[0]
             if isinstance(first_element, DAObject):
                 return first_element.itself(**kwargs)
-            return docassemble.base.functions.itself(**kwargs)
+            return itself(**kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            return docassemble.base.functions.yourselves(**kwargs)
+            return yourselves(**kwargs)
         if person in ('1', '1p'):
-            return docassemble.base.functions.ourselves(**kwargs)
-        return docassemble.base.functions.themselves(**kwargs)
+            return ourselves(**kwargs)
+        return themselves(**kwargs)
 
     def do_question(self, the_verb, **kwargs):
         """Given a verb like "eat," returns "do x eat" if there is
@@ -3410,10 +4379,10 @@ class DADict(DAObject):
             return does_a_b(first_element, the_verb, **kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            return docassemble.base.functions.do_you_plural(the_verb, **kwargs)
+            return do_you_plural(the_verb, **kwargs)
         if person in ('1', '1p'):
-            return docassemble.base.functions.do_we(the_verb, **kwargs)
-        return docassemble.base.functions.do_a_b(self, the_verb, **kwargs)
+            return do_we(the_verb, **kwargs)
+        return do_a_b(self, the_verb, **kwargs)
 
     def did_question(self, the_verb, **kwargs):
         """Given a verb like "eat," returns "did x eat" if there is
@@ -3430,10 +4399,10 @@ class DADict(DAObject):
             return did_a_b(first_element, the_verb, **kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            return docassemble.base.functions.did_you_plural(the_verb, **kwargs)
+            return did_you_plural(the_verb, **kwargs)
         if person in ('1', '1p'):
-            return docassemble.base.functions.did_we(the_verb, **kwargs)
-        return docassemble.base.functions.did_a_b_plural(self, the_verb, **kwargs)
+            return did_we(the_verb, **kwargs)
+        return did_a_b_plural(self, the_verb, **kwargs)
 
     def were_question(self, the_target, **kwargs):
         """Given a target like "married", returns "were x married" if
@@ -3450,10 +4419,10 @@ class DADict(DAObject):
             return was_a_b(first_element, the_target, **kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            return docassemble.base.functions.were_you_plural(the_target, **kwargs)
+            return were_you_plural(the_target, **kwargs)
         if person in ('1', '1p'):
-            return docassemble.base.functions.were_we(the_target, **kwargs)
-        return docassemble.base.functions.were_a_b_plural(self, the_target, **kwargs)
+            return were_we(the_target, **kwargs)
+        return were_a_b_plural(self, the_target, **kwargs)
 
     def have_question(self, the_target, **kwargs):
         """Given a target like "married", returns "have x married" if
@@ -3470,17 +4439,23 @@ class DADict(DAObject):
             return has_a_b(first_element, the_target, **kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            return docassemble.base.functions.have_you_plural(the_target, **kwargs)
+            return have_you_plural(the_target, **kwargs)
         if person in ('1', '1p'):
-            return docassemble.base.functions.have_we(the_target, **kwargs)
-        return docassemble.base.functions.have_a_b(self, the_target, **kwargs)
+            return have_we(the_target, **kwargs)
+        return have_a_b(self, the_target, **kwargs)
 
     def does_verb(self, the_verb, **kwargs):
-        """Returns the appropriate conjugation of the given verb depending on
-        whether there is only one key in the dictionary or multiple
-        keys.  E.g., player.does_verb('finish') will return "finishes" if there
-        is one player and "finish" if there is more than one
-        player."""
+        """Return the correctly conjugated present-tense form of a verb for the dictionary.
+
+        Args:
+            the_verb (str): The base form of the verb (e.g., ``"finish"``).
+            **kwargs: Accepts ``person`` (str), ``language`` (str), ``past``
+                (bool), and ``present`` (bool) for tense control.
+
+        Returns:
+            str: Conjugated verb, e.g. "finishes" for one player or "finish"
+                for multiple players.
+        """
         language = kwargs.get('language', None)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if ('past' in kwargs and kwargs['past'] is True) or ('present' in kwargs and kwargs['present'] is False):
@@ -3524,7 +4499,15 @@ class DADict(DAObject):
         return verb_present(the_verb, tense, language=language)
 
     def did_verb(self, the_verb, **kwargs):
-        """Like does_verb(), except it returns the past tense of the verb."""
+        """Return the correctly conjugated past-tense form of a verb for the collection.
+
+        Args:
+            the_verb (str): The base form of the verb (e.g., ``"sue"``).
+            **kwargs: Accepts ``person`` (str) and ``language`` (str).
+
+        Returns:
+            str: Past-tense conjugated verb, e.g. "sued".
+        """
         language = kwargs.get('language', None)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if self.number() > 1:
@@ -3548,27 +4531,47 @@ class DADict(DAObject):
         return verb_past(the_verb, tense, language=language)
 
     def as_singular_noun(self):
-        """Returns a human-readable expression of the object based on its
-        instanceName, without making it plural.  E.g.,
-        player.as_singular_noun() returns "player" even if there are
-        multiple players."""
+        """Return the singular noun form derived from the dictionary's instance name.
+
+        E.g., ``player.as_singular_noun()`` returns ``"player"`` regardless
+        of how many players are in the dictionary.
+
+        Returns:
+            str: Singular noun form of the trailing part of the instance name.
+        """
         the_noun = self.instanceName
         the_noun = re.sub(r'.*\.', '', the_noun)
         return the_noun
 
     def quantity_noun(self, *pargs, **kwargs):
-        """Returns the output of the quantity_noun() function using the number
-        of elements in the dictionary as the quantity."""
+        """Return a noun phrase combining the number of entries with the noun.
+
+        Args:
+            *pargs: Passed to the ``quantity_noun()`` function after the count.
+            **kwargs: Passed through to ``quantity_noun()``.
+
+        Returns:
+            str: Phrase such as "3 players".
+        """
         the_args = [self.number()] + list(pargs)
         return quantity_noun(*the_args, **kwargs)
 
     def as_noun(self, *pargs, **kwargs):
-        """Returns a human-readable expression of the object based on its
-        instanceName, using singular or plural depending on whether
-        the dictionary has one key or more than one key.  E.g.,
-        player.as_noun() returns "player" or "players," as
-        appropriate.  If an argument is supplied, the argument is used
-        as the noun instead of the instanceName."""
+        """Return a singular or plural noun form for the dictionary, derived from the instance name.
+
+        E.g., ``player.as_noun()`` returns ``"player"`` or ``"players"``
+        depending on how many entries are in the dictionary.
+
+        Args:
+            *pargs: If provided, the first argument overrides the noun instead
+                of using the instance name.
+            **kwargs: Accepts ``plural`` (bool), ``singular`` (bool),
+                ``article`` (bool), ``some`` (bool), ``this`` (bool),
+                ``capitalize`` (bool), and ``language`` (str).
+
+        Returns:
+            str: Noun form with optional article.
+        """
         language = kwargs.get('language', None)
         the_noun = self.instanceName
         the_noun = re.sub(r'.*\.', '', the_noun)
@@ -3595,25 +4598,36 @@ class DADict(DAObject):
         return output
 
     def possessive(self, target, **kwargs):
-        """If the variable name is "plaintiff" and the target is "fish,"
-        returns "plaintiff's fish" if there is one item in the dictionary,
-        and "plaintiffs' fish" if there is more than one item in the
-        dictionary.
+        """Return a possessive phrase using the dictionary's noun form and the target.
 
+        Args:
+            target (str): The possessed noun phrase (e.g., ``"fish"``).
+            **kwargs: Passed to ``possessify()``; may include ``language``.
+
+        Returns:
+            str: E.g., "player's score" (one entry) or "players' scores"
+                (multiple entries).
         """
         language = kwargs.get('language', None)
         return possessify(self.as_noun(**kwargs), target, plural=(self.number() > 1), language=language)
 
     def number(self):
-        """Returns the number of keys in the dictionary.  Forces the gathering of the
-        dictionary items if necessary."""
+        """Return the number of entries in the dictionary, triggering gathering if needed.
+
+        Returns:
+            int: Count of keys in the dictionary.
+        """
         if self.ask_number:
             return self._target_or_actual()
         self._trigger_gather()
         return len(self.elements)
 
     def gathering_started(self):
-        """Returns True if the gathering process has started or the number of elements is non-zero."""
+        """Return True if any items have been gathered or ``there_are_any`` has been set.
+
+        Returns:
+            bool: True if gathering has started; False otherwise.
+        """
         if hasattr(self, 'gathered') or hasattr(self, 'there_are_any') or len(self.elements) > 0:
             return True
         return False
@@ -3703,10 +4717,10 @@ class DADict(DAObject):
                 str(elem)
 
     def cancel_add_or_edit(self):
-        unique_id = docassemble.base.functions.this_thread.current_info['user']['session_uid']
-        if 'event_stack' in docassemble.base.functions.this_thread.internal and unique_id in docassemble.base.functions.this_thread.internal['event_stack']:
+        unique_id = this_thread.current_info['user']['session_uid']
+        if 'event_stack' in this_thread.internal and unique_id in this_thread.internal['event_stack']:
             new_stack = []
-            for item in docassemble.base.functions.this_thread.internal['event_stack'][unique_id]:
+            for item in this_thread.internal['event_stack'][unique_id]:
                 if 'arguments' in item:
                     if 'dict' in item['arguments'] and item['arguments']['dict'] == self.instanceName:
                         continue
@@ -3715,13 +4729,17 @@ class DADict(DAObject):
                 if 'action' in item and item['action'].startswith(self.instanceName + '['):
                     continue
                 new_stack.append(item)
-            docassemble.base.functions.this_thread.internal['event_stack'][unique_id] = new_stack
+            this_thread.internal['event_stack'][unique_id] = new_stack
         if self.complete_elements().number() < self.number_gathered():
             self.popitem()
         self.delattr('doing_gathered_and_complete', 'there_is_one_other', 'new_item_name')
 
     def gathered_and_complete(self):
-        """Ensures all items in the dictionary are complete and then returns True."""
+        """Ensure every value in the dictionary is complete and return True.
+
+        Returns:
+            bool: Always True once all values are complete.
+        """
         if not hasattr(self, 'doing_gathered_and_complete'):
             self.doing_gathered_and_complete = True
             if self.complete_attribute == 'complete':
@@ -3744,7 +4762,20 @@ class DADict(DAObject):
         return True
 
     def gather(self, item_object_type=None, number=None, minimum=None, complete_attribute=None, keys=None):
-        """Causes the dictionary items to be gathered and named.  Returns True."""
+        """Trigger the gathering process for the dictionary and return True.
+
+        Args:
+            item_object_type: Class to use when creating values; overrides
+                ``object_type``.
+            number (int, optional): Collect exactly this many entries.
+            minimum (int, optional): Minimum number of entries to collect.
+            complete_attribute (str or list, optional): Attribute(s) that
+                must be defined for a value to be considered complete.
+            keys (list, optional): Specific keys to validate.
+
+        Returns:
+            bool: Always True once gathering is complete.
+        """
         if hasattr(self, 'gathered') and self.gathered:
             if self.auto_gather and len(self.elements) == 0 and hasattr(self, 'there_are_any') and self.there_are_any:
                 del self.gathered
@@ -3762,7 +4793,7 @@ class DADict(DAObject):
             new_item_parameters = {}
         if complete_attribute is None and self.complete_attribute is not None:
             complete_attribute = self.complete_attribute
-        docassemble.base.functions.set_gathering_mode(True, self.instanceName)
+        set_gathering_mode(True, self.instanceName)
         self._validate(item_object_type, complete_attribute, keys=keys)
         if number is None and self.ask_number:
             if hasattr(self, 'there_are_any') and not self.there_are_any:
@@ -3830,7 +4861,7 @@ class DADict(DAObject):
         if self.auto_gather:
             self.gathered = True
             self.revisit = True
-        docassemble.base.functions.set_gathering_mode(False, self.instanceName)
+        set_gathering_mode(False, self.instanceName)
         self.hook_after_gather()
         return True
 
@@ -3853,8 +4884,11 @@ class DADict(DAObject):
                 str(elem)
 
     def comma_and_list(self, **kwargs):
-        """Returns the keys of the list, separated by commas, with
-        "and" before the last key."""
+        """Return the dictionary keys as a comma-separated string with "and" before the last.
+
+        Returns:
+            str: Human-readable enumeration of keys such as "alpha, beta, and gamma".
+        """
         self._trigger_gather()
         try:
             return comma_and_list(self._sorted_elements_keys(), **kwargs)
@@ -3863,7 +4897,7 @@ class DADict(DAObject):
 
     def __getitem__(self, index):
         if index not in self.elements:
-            if (self.object_type is None and not self.ask_object_type) or docassemble.base.functions.this_thread.probing:
+            if (self.object_type is None and not self.ask_object_type) or this_thread.probing:
                 var_name = object.__getattribute__(self, 'instanceName') + "[" + repr(index) + "]"
                 raise DAIndexError("name '" + var_name + "' is not defined")
             if self.ask_object_type:
@@ -3885,7 +4919,11 @@ class DADict(DAObject):
         return self.elements.__contains__(item)
 
     def keys(self):
-        """Returns the keys of the dictionary as a Python list."""
+        """Return the keys of the dictionary as a sorted list, triggering gathering.
+
+        Returns:
+            list: Sorted list of keys.
+        """
         self._trigger_gather()
         try:
             return self._sorted_elements_keys()
@@ -3893,12 +4931,22 @@ class DADict(DAObject):
             return list(self.elements.keys())
 
     def values(self):
-        """Returns the values of the dictionary as a Python list."""
+        """Return the values of the dictionary, triggering gathering.
+
+        Returns:
+            dict_values: The underlying dictionary's values view.
+        """
         self._trigger_gather()
         return self.elements.values()
 
     def update(self, *pargs, **kwargs):
-        """Updates the dictionary with the keys and values of another dictionary"""
+        """Update the dictionary with the keys and values of another mapping.
+
+        Args:
+            *pargs: An optional first positional argument is a dict or DADict
+                whose entries are merged in.
+            **kwargs: Additional key/value pairs to merge.
+        """
         if len(pargs) > 0:
             other_dict = pargs[0]
             if isinstance(other_dict, DADict):
@@ -3906,7 +4954,15 @@ class DADict(DAObject):
         self.elements.update(*pargs, **kwargs)
 
     def pop(self, *pargs):
-        """Remove a given key from the dictionary and return its value"""
+        """Remove a key and return its value.
+
+        Args:
+            *pargs: First argument is the key to remove; an optional second
+                argument is the default value when the key is absent.
+
+        Returns:
+            object: The value associated with the removed key.
+        """
         if pargs[0] in self.elements:
             self.hook_on_remove(self.elements[pargs[0]])
         if len(self.elements) == 1:
@@ -3914,17 +4970,37 @@ class DADict(DAObject):
         return self.elements.pop(*pargs)
 
     def popitem(self):
-        """Remove an arbitrary key from the dictionary and return its value"""
+        """Remove and return an arbitrary (key, value) pair.
+
+        Returns:
+            tuple: A ``(key, value)`` pair removed from the dictionary.
+        """
         if len(self.elements) == 1:
             self.there_are_any = False
         return self.elements.popitem()
 
     def setdefault(self, *pargs):
-        """Set a key to a default value if it does not already exist in the dictionary"""
+        """Return the value for a key, inserting a default if the key is absent.
+
+        Args:
+            *pargs: First argument is the key; optional second argument is
+                the default value (defaults to None).
+
+        Returns:
+            object: The existing or newly set value for the key.
+        """
         return self.elements.setdefault(*pargs)
 
     def get(self, *pargs, **kwargs):
-        """Returns the value of a given key."""
+        """Return the value for a key, or a default if the key is absent.
+
+        Args:
+            *pargs: First argument is the key; optional second argument is
+                the default (defaults to None).
+
+        Returns:
+            object: Value for the key, or the default.
+        """
         return self.elements.get(*pargs, **kwargs)
 
     def clear(self):
@@ -3936,18 +5012,36 @@ class DADict(DAObject):
         return self.elements.copy()
 
     def has_key(self, key):
-        """Returns True if key is in the dictionary."""
+        """Return True if the key exists in the dictionary.
+
+        Args:
+            key: The key to test.
+
+        Returns:
+            bool: True if ``key`` is present; False otherwise.
+        """
         return key in self.elements
 
     def item(self, key):
-        """Returns the value for the given key, or a blank value if the key does not exist."""
+        """Return the value for a key, or a blank DAEmpty if the key does not exist.
+
+        Args:
+            key: The dictionary key to look up.
+
+        Returns:
+            object: The value for ``key``, or a ``DAEmpty`` instance.
+        """
         self._trigger_gather()
         if key in self.elements:
             return self[key]
         return DAEmpty()
 
     def items(self):
-        """Returns a copy of the items of the dictionary."""
+        """Return the items of the dictionary, triggering gathering.
+
+        Returns:
+            dict_items: Key/value pairs view of the underlying dictionary.
+        """
         self._trigger_gather()
         return self.elements.items()
 
@@ -4005,65 +5099,97 @@ class DADict(DAObject):
         return repr(self.elements)
 
     def union(self, other_set):
-        """Returns a Python set consisting of the keys of the current dict,
-        considered as a set, combined with the elements of the other_set.
+        """Return the union of this dictionary's values (as a set) and another collection.
 
+        Args:
+            other_set: Any iterable or DASet to union with.
+
+        Returns:
+            DASet: Values from either this dictionary or ``other_set``.
         """
         self._trigger_gather()
         return DASet(elements=set(self.elements.values()).union(setify(other_set)))
 
     def intersection(self, other_set):
-        """Returns a Python set consisting of the keys of the current dict,
-        considered as a set, that also exist in the other_set.
+        """Return values present in both this dictionary and another collection.
 
+        Args:
+            other_set: Any iterable or DASet to intersect with.
+
+        Returns:
+            DASet: Values that appear in both this dictionary and ``other_set``.
         """
         self._trigger_gather()
         return DASet(elements=set(self.elements.values()).intersection(setify(other_set)))
 
     def difference(self, other_set):
-        """Returns a Python set consisting of the keys of the current dict,
-        considered as a set, that do not exist in the other_set.
+        """Return values in this dictionary that are not in another collection.
 
+        Args:
+            other_set: Any iterable or DASet to subtract.
+
+        Returns:
+            DASet: Values in this dictionary but not in ``other_set``.
         """
         self._trigger_gather()
         return DASet(elements=set(self.elements.values()).difference(setify(other_set)))
 
     def isdisjoint(self, other_set):
-        """Returns True if no elements overlap between the keys of the current
-        dict, considered as a set, and the other_set.  Otherwise,
-        returns False.
+        """Return True if this dictionary's values and another collection share no elements.
 
+        Args:
+            other_set: Any iterable or DASet to compare against.
+
+        Returns:
+            bool: True if there is no overlap; False otherwise.
         """
         self._trigger_gather()
         return set(self.elements.values()).isdisjoint(setify(other_set))
 
     def issubset(self, other_set):
-        """Returns True if the keys of the current dict, considered as a set,
-        is a subset of the other_set.  Otherwise, returns False.
+        """Return True if every value in this dictionary is also in another collection.
 
+        Args:
+            other_set: Any iterable or DASet to compare against.
+
+        Returns:
+            bool: True if this dictionary's values are a subset of ``other_set``.
         """
         self._trigger_gather()
         return set(self.elements.values()).issubset(setify(other_set))
 
     def issuperset(self, other_set):
-        """Returns True if the other_set is a subset of the keys of the
-        current dict, considered as a set.  Otherwise, returns False.
+        """Return True if every element of another collection is in this dictionary's values.
 
+        Args:
+            other_set: Any iterable or DASet to compare against.
+
+        Returns:
+            bool: True if ``other_set`` is a subset of this dictionary's
+                values; False otherwise.
         """
         self._trigger_gather()
         return set(self.elements.values()).issuperset(setify(other_set))
 
     def pronoun_possessive(self, target, **kwargs):
-        """Returns "their <target>." """
+        """Return a possessive pronoun phrase for the collection followed by the target.
+
+        Args:
+            target (str): The possessed noun phrase (e.g., ``"fish"``).
+            **kwargs: Accepts ``person`` (str) and ``capitalize`` (bool).
+
+        Returns:
+            str: Possessive phrase such as "their fish".
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
             output = your(target, **kwargs)
         elif person == '2p':
-            output = docassemble.base.functions.your_plural(target, **kwargs)
+            output = your_plural(target, **kwargs)
         elif person == '1':
-            output = docassemble.base.functions.my_possessive(target, **kwargs)
+            output = my_possessive(target, **kwargs)
         elif person == '1p':
-            output = docassemble.base.functions.our_possessive(**kwargs)
+            output = our_possessive(**kwargs)
         else:
             output = their(target, **kwargs)
         if 'capitalize' in kwargs and kwargs['capitalize']:
@@ -4071,19 +5197,29 @@ class DADict(DAObject):
         return output
 
     def pronoun(self, **kwargs):
-        """Returns them, or the pronoun for the only element."""
+        """Return an objective pronoun appropriate for the dictionary.
+
+        Returns "them" for multiple values, or delegates to the single
+        value for a one-item dictionary.
+
+        Args:
+            **kwargs: Accepts ``person`` (str) and ``capitalize`` (bool).
+
+        Returns:
+            str: A pronoun such as "them", "her", "him", "you", or "us".
+        """
         if self.number() == 1:
             self._trigger_gather()
             if isinstance(list(self.elements.values())[0], DAObject):
                 return list(self.elements.values())[0].pronoun(**kwargs)
-            return docassemble.base.functions.it_objective(**kwargs)
+            return it_objective(**kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            output = docassemble.base.functions.you_objective_plural(**kwargs)
+            output = you_objective_plural(**kwargs)
         elif person in ('1', '1p'):
-            output = docassemble.base.functions.us_objective(**kwargs)
+            output = us_objective(**kwargs)
         else:
-            output = docassemble.base.functions.them_objective(**kwargs)
+            output = them_objective(**kwargs)
         if 'capitalize' in kwargs and kwargs['capitalize']:
             return capitalize_func(output)
         return output
@@ -4093,31 +5229,54 @@ class DADict(DAObject):
         return self.pronoun(**kwargs)
 
     def pronoun_subjective(self, **kwargs):
-        """Returns a pronoun like "you," "she," "he," or "they" as appropriate."""
+        """Return a subjective pronoun appropriate for the collection.
+
+        Returns "they" for multiple elements, or delegates to the single
+        element for a one-item collection.
+
+        Args:
+            **kwargs: Accepts ``person`` (str) and ``capitalize`` (bool).
+
+        Returns:
+            str: A pronoun such as "they", "she", "he", "you", or "we".
+        """
         if self.number() == 1:
             self._trigger_gather()
             if isinstance(list(self.elements.values())[0], DAObject):
                 return list(self.elements.values())[0].pronoun_subjective(**kwargs)
-            docassemble.base.functions.it_subjective(**kwargs)
+            it_subjective(**kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            output = docassemble.base.functions.you_subjective_plural(**kwargs)
+            output = you_subjective_plural(**kwargs)
         elif person in ('1', '1p'):
-            output = docassemble.base.functions.we_subjective(**kwargs)
+            output = we_subjective(**kwargs)
         else:
-            output = docassemble.base.functions.they_subjective(**kwargs)
+            output = they_subjective(**kwargs)
         if 'capitalize' in kwargs and kwargs['capitalize']:
             return capitalize_func(output)
         return output
 
-    def _edit_button(self, url, classes):
+    def _edit_button(self, url, classes, item):  # pylint: disable=unused-argument
         return f'<a href="{url}" role="button" class="{classes}"><span class="text-nowrap"><i class="fa-solid fa-pencil-alt"></i> {word("Edit")}</span></a> '
 
-    def _delete_button(self, url, classes):
+    def _delete_button(self, url, classes, item):  # pylint: disable=unused-argument
         return f'<a href="{url}" role="button" class="{classes}"><span class="text-nowrap"><i class="fa-solid fa-trash"></i> {word("Delete")}</span></a>'
 
     def item_actions(self, *pargs, **kwargs):
-        """Returns HTML for editing the items in a dictionary"""
+        """Return HTML action buttons for editing and deleting a dictionary entry.
+
+        Args:
+            *pargs: First positional argument is the value object; second is
+                its key. Additional positional arguments are attribute paths
+                to follow up on when editing.
+            **kwargs: Accepts ``edit`` (bool), ``delete`` (bool),
+                ``confirm`` (bool), ``ensure_complete`` (bool),
+                ``read_only_attribute`` (str), ``edit_url_only`` (bool),
+                and ``delete_url_only`` (bool).
+
+        Returns:
+            str: HTML string containing edit and/or delete buttons.
+        """
         the_args = list(pargs)
         item = the_args.pop(0)
         index = the_args.pop(0)
@@ -4150,17 +5309,17 @@ class DADict(DAObject):
                 items += [{'action': '_da_define', 'arguments': {'variables': [item.instanceName + '.' + attrib for attrib in self._complete_attributes()]}}]
             if ensure_complete:
                 items += [{'action': '_da_dict_ensure_complete', 'arguments': {'group': self.instanceName}}]
-            output += self._edit_button(docassemble.base.functions.url_action('_da_dict_edit', items=items), 'btn btn-sm ' + server.button_class_prefix + server.daconfig['button colors'].get('edit', 'secondary') + ' btn-darevisit')
+            output += self._edit_button(url_action('_da_dict_edit', items=items), 'btn btn-sm ' + get_button_class_prefix() + get_configuration()['button colors'].get('edit', 'secondary') + ' btn-darevisit', item)
         if use_delete and can_delete:
             if kwargs.get('confirm', False):
                 areyousure = ' daremovebutton'
             else:
                 areyousure = ''
-            output += self._delete_button(docassemble.base.functions.url_action('_da_dict_remove', dict=self.instanceName, item=repr(index)), 'btn btn-sm ' + server.button_class_prefix + server.daconfig['button colors'].get('delete', 'danger') + ' btn-darevisit' + areyousure)
+            output += self._delete_button(url_action('_da_dict_remove', dict=self.instanceName, item=repr(index)), 'btn btn-sm ' + get_button_class_prefix() + get_configuration()['button colors'].get('delete', 'danger') + ' btn-darevisit' + areyousure, item)
         if kwargs.get('edit_url_only', False):
-            return docassemble.base.functions.url_action('_da_dict_edit', items=items)
+            return url_action('_da_dict_edit', items=items)
         if kwargs.get('delete_url_only', False):
-            return docassemble.base.functions.url_action('_da_dict_remove', dict=self.instanceName, item=repr(index))
+            return url_action('_da_dict_remove', dict=self.instanceName, item=repr(index))
         return output
 
     def _add_action_button(self, url, classes, icon, the_message):
@@ -4171,7 +5330,7 @@ class DADict(DAObject):
     def add_action(self, label=None, message=None, url_only=False, icon='plus-circle', color=None, size='sm', block=None, classname=None):  # pylint: disable=redefined-outer-name
         """Returns HTML for adding an item to a dict"""
         if color is None:
-            color = server.daconfig['button colors'].get('add', 'secondary')
+            color = get_configuration()['button colors'].get('add', 'secondary')
         if color not in ('primary', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info', 'light', 'dark'):
             color = 'success'
         if size not in ('sm', 'md', 'lg'):
@@ -4208,25 +5367,33 @@ class DADict(DAObject):
                 message = word("Add an item")
         else:
             message = word(str(message))
-        the_url = docassemble.base.functions.url_action('_da_dict_add', dict=self.instanceName)
+        the_url = url_action('_da_dict_add', dict=self.instanceName)
         if url_only:
             return the_url
-        return self._add_action_button(the_url, 'btn' + size + block + ' ' + server.button_class_prefix + color + ' btn-darevisit' + classname, icon, message)
+        return self._add_action_button(the_url, 'btn' + size + block + ' ' + get_button_class_prefix() + color + ' btn-darevisit' + classname, icon, message)
 
     def _new_elements(self):
         return {}
 
     def hook_on_gather(self, *pargs, **kwargs):
-        """Code that runs just before a dictionary is marked as gathered."""
+        """Override this method to run code just before the dictionary is marked as gathered."""
 
     def hook_after_gather(self, *pargs, **kwargs):
-        """Code that runs just after a dictionary is marked as gathered."""
+        """Override this method to run code just after the dictionary is marked as gathered."""
 
     def hook_on_item_complete(self, item, *pargs, **kwargs):
-        """Code that runs when an item is marked as complete."""
+        """Override this method to run code when an item becomes complete.
+
+        Args:
+            item: The item that has just been marked complete.
+        """
 
     def hook_on_remove(self, item, *pargs, **kwargs):
-        """Code that runs when an item is removed from the dictionary."""
+        """Override this method to run code when an entry is removed from the dictionary.
+
+        Args:
+            item: The value being removed.
+        """
 
     def __eq__(self, other):
         self._trigger_gather()
@@ -4237,7 +5404,11 @@ class DADict(DAObject):
 
 
 class DAOrderedDict(DADict):
-    """A base class for objects that behave like Python OrderedDicts."""
+    """A DADict that preserves insertion order (backed by OrderedDict).
+
+    Inherits all methods from DADict. Keys and items are iterated in
+    insertion order rather than sorted order.
+    """
 
     def _new_elements(self):
         return OrderedDict()
@@ -4268,7 +5439,20 @@ class DAOrderedDict(DADict):
 
 
 class DASet(DAObject):
-    """A base class for objects that behave like Python sets."""
+    """A set that docassemble can populate through interview questions.
+
+    DASet behaves like a Python set, but docassemble can ask questions to
+    add members. Gathering is controlled by the same ``there_are_any`` /
+    ``there_is_another`` attributes as DAList.
+
+    Attributes:
+        elements (set): The underlying Python set of items.
+        gathered (bool): True when all items have been gathered.
+        auto_gather (bool): If True (the default), gathering is triggered
+            automatically.
+        there_are_any (bool): Whether any items exist.
+        there_is_another (bool): Whether there is another item to add.
+    """
 
     def init(self, *pargs, **kwargs):
         self.elements = set()
@@ -4283,7 +5467,11 @@ class DASet(DAObject):
         super().init(*pargs, **kwargs)
 
     def gathered_and_complete(self):
-        """Ensures all items in the set are complete and then returns True."""
+        """Ensure every item in the set is complete and return True.
+
+        Returns:
+            bool: Always True once all items are complete.
+        """
         if not hasattr(self, 'doing_gathered_and_complete'):
             self.doing_gathered_and_complete = True
             if hasattr(self, 'complete_attribute') and self.complete_attribute == 'complete':
@@ -4306,7 +5494,16 @@ class DASet(DAObject):
         return True
 
     def complete_elements(self, complete_attribute=None):
-        """Returns a set of the elements that are complete."""
+        """Return a gathered DASet of only the complete items.
+
+        Args:
+            complete_attribute (str or list, optional): Override the set's
+                own ``complete_attribute`` setting.
+
+        Returns:
+            DASet: A new DASet with ``gathered=True`` containing only
+                complete items.
+        """
         if complete_attribute is None and hasattr(self, 'complete_attribute'):
             complete_attribute = self.complete_attribute
         items = self.__class__(self.instanceName)
@@ -4331,7 +5528,16 @@ class DASet(DAObject):
         return items
 
     def filter(self, *pargs, **kwargs):
-        """Returns a filtered version of the set containing only items with particular values of attributes."""
+        """Return a new DASet containing only items matching the given attribute values.
+
+        Args:
+            *pargs: Optional first argument sets the instance name of the
+                returned set; defaults to this set's instance name.
+            **kwargs: Attribute name/value pairs used to filter items.
+
+        Returns:
+            DASet: A gathered copy containing only matching items.
+        """
         self._trigger_gather()
         new_elements = set()
         for item in self.elements:
@@ -4355,14 +5561,24 @@ class DASet(DAObject):
 
     def _trigger_gather(self):
         """Triggers the gathering process."""
-        if docassemble.base.functions.get_gathering_mode(self.instanceName) is False:
+        if get_gathering_mode(self.instanceName) is False:
             if self.auto_gather:
                 self.gather()
             else:
                 self.gathered  # pylint: disable=pointless-statement
 
     def reset_gathered(self, recursive=False, only_if_empty=False, mark_incomplete=False):
-        """Indicates that there is more to be gathered"""
+        """Reset the gathered state so the collection will be re-gathered.
+
+        Args:
+            recursive (bool): If True, also reset gathering on nested DAList
+                and DADict objects within the collection. Defaults to False.
+            only_if_empty (bool): If True, only reset if the collection is
+                empty. Defaults to False.
+            mark_incomplete (bool): If True, delete the ``complete_attribute``
+                on each item so items are treated as incomplete. Defaults to
+                False.
+        """
         # logmessage("reset_gathered: " + self.instanceName + ": del on there_is_another")
         if only_if_empty and len(self.elements) > 0:
             return
@@ -4388,7 +5604,11 @@ class DASet(DAObject):
             self._reset_gathered_recursively()
 
     def has_been_gathered(self):
-        """Returns whether the set has been gathered"""
+        """Return True if the gathering process for this set has completed.
+
+        Returns:
+            bool: True if the set has been gathered; False otherwise.
+        """
         if hasattr(self, 'gathered'):
             return True
         return False
@@ -4405,7 +5625,14 @@ class DASet(DAObject):
         self.elements = set()
 
     def remove(self, elem):
-        """Removes an element from the set."""
+        """Remove an element from the set.
+
+        Args:
+            elem: The element to remove.
+
+        Raises:
+            KeyError: If ``elem`` is not present in the set.
+        """
         if elem in self.elements:
             self.hook_on_remove(elem)
         self.elements.remove(elem)
@@ -4413,7 +5640,11 @@ class DASet(DAObject):
             self.there_are_any = False
 
     def discard(self, elem):
-        """Removes an element from the set if it exists."""
+        """Remove an element from the set if it is present; do nothing otherwise.
+
+        Args:
+            elem: The element to discard.
+        """
         if elem in self.elements:
             self.hook_on_remove(elem)
         self.elements.discard(elem)
@@ -4421,14 +5652,25 @@ class DASet(DAObject):
             self.there_are_any = False
 
     def pop(self):
-        """Remove and return an arbitrary element from the set"""
+        """Remove and return an arbitrary element from the set.
+
+        Returns:
+            object: An arbitrary element removed from the set.
+
+        Raises:
+            KeyError: If the set is empty.
+        """
         if len(self.elements) == 1:
             self.there_are_any = False
         return self.elements.pop()
 
     def add(self, *pargs):
-        """Adds the arguments to the set, unpacking each argument if it is a
-        group of some sort (i.e. it is iterable)."""
+        """Add items to the set, unpacking iterables automatically.
+
+        Args:
+            *pargs: Items to add. If an argument is a DAList, DASet, or other
+                iterable (but not a string), its members are added individually.
+        """
         something_added = False
         for parg in pargs:
             if isinstance(parg, (DAList, DASet, abc.Iterable)) and not isinstance(parg, str):
@@ -4456,13 +5698,13 @@ class DASet(DAObject):
             first_element = list(self.elements)[0]
             if isinstance(first_element, DAObject):
                 return first_element.itself(**kwargs)
-            return docassemble.base.functions.itself(**kwargs)
+            return itself(**kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            return docassemble.base.functions.yourselves(**kwargs)
+            return yourselves(**kwargs)
         if person in ('1', '1p'):
-            return docassemble.base.functions.ourselves(**kwargs)
-        return docassemble.base.functions.themselves(**kwargs)
+            return ourselves(**kwargs)
+        return themselves(**kwargs)
 
     def do_question(self, the_verb, **kwargs):
         """Given a verb like "eat," returns "do x eat" if there is
@@ -4479,10 +5721,10 @@ class DASet(DAObject):
             return does_a_b(first_element, the_verb, **kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            return docassemble.base.functions.do_you_plural(the_verb, **kwargs)
+            return do_you_plural(the_verb, **kwargs)
         if person in ('1', '1p'):
-            return docassemble.base.functions.do_we(the_verb, **kwargs)
-        return docassemble.base.functions.do_a_b(self, the_verb, **kwargs)
+            return do_we(the_verb, **kwargs)
+        return do_a_b(self, the_verb, **kwargs)
 
     def did_question(self, the_verb, **kwargs):
         """Given a verb like "eat," returns "did x eat" if there is
@@ -4499,10 +5741,10 @@ class DASet(DAObject):
             return did_a_b(first_element, the_verb, **kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            return docassemble.base.functions.did_you_plural(the_verb, **kwargs)
+            return did_you_plural(the_verb, **kwargs)
         if person in ('1', '1p'):
-            return docassemble.base.functions.did_we(the_verb, **kwargs)
-        return docassemble.base.functions.did_a_b_plural(self, the_verb, **kwargs)
+            return did_we(the_verb, **kwargs)
+        return did_a_b_plural(self, the_verb, **kwargs)
 
     def were_question(self, the_target, **kwargs):
         """Given a target like "married", returns "were x married" if
@@ -4519,10 +5761,10 @@ class DASet(DAObject):
             return was_a_b(first_element, the_target, **kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            return docassemble.base.functions.were_you_plural(the_target, **kwargs)
+            return were_you_plural(the_target, **kwargs)
         if person in ('1', '1p'):
-            return docassemble.base.functions.were_we(the_target, **kwargs)
-        return docassemble.base.functions.were_a_b_plural(self, the_target, **kwargs)
+            return were_we(the_target, **kwargs)
+        return were_a_b_plural(self, the_target, **kwargs)
 
     def have_question(self, the_target, **kwargs):
         """Given a target like "married", returns "have x married" if
@@ -4539,18 +5781,22 @@ class DASet(DAObject):
             return has_a_b(first_element, the_target, **kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            return docassemble.base.functions.have_you_plural(the_target, **kwargs)
+            return have_you_plural(the_target, **kwargs)
         if person in ('1', '1p'):
-            return docassemble.base.functions.have_we(the_target, **kwargs)
-        return docassemble.base.functions.have_a_b(self, the_target, **kwargs)
+            return have_we(the_target, **kwargs)
+        return have_a_b(self, the_target, **kwargs)
 
     def does_verb(self, the_verb, **kwargs):
-        """Returns the appropriate conjugation of the given verb
-        depending on whether there is only one element in the set or
-        multiple items.  E.g., player.does_verb('finish') will return
-        "finishes" if there is one player and "finish" if there is
-        more than one player.
+        """Return the correctly conjugated present-tense form of a verb for the set.
 
+        Args:
+            the_verb (str): The base form of the verb (e.g., ``"finish"``).
+            **kwargs: Accepts ``person`` (str), ``language`` (str), ``past``
+                (bool), and ``present`` (bool) for tense control.
+
+        Returns:
+            str: Conjugated verb, e.g. "finishes" for one item or "finish"
+                for multiple items.
         """
         language = kwargs.get('language', None)
         person = str(kwargs.pop('person', self.get_point_of_view()))
@@ -4595,7 +5841,15 @@ class DASet(DAObject):
         return verb_present(the_verb, tense, language=language)
 
     def did_verb(self, the_verb, **kwargs):
-        """Like does_verb(), except it returns the past tense of the verb."""
+        """Return the correctly conjugated past-tense form of a verb for the collection.
+
+        Args:
+            the_verb (str): The base form of the verb (e.g., ``"sue"``).
+            **kwargs: Accepts ``person`` (str) and ``language`` (str).
+
+        Returns:
+            str: Past-tense conjugated verb, e.g. "sued".
+        """
         language = kwargs.get('language', None)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if self.number() > 1:
@@ -4619,30 +5873,46 @@ class DASet(DAObject):
         return verb_past(the_verb, tense, language=language)
 
     def as_singular_noun(self):
-        """Returns a human-readable expression of the object based on its
-        instanceName, without making it plural.  E.g.,
-        player.as_singular_noun() returns "player" even if there are
-        multiple players.
+        """Return the singular noun form derived from the set's instance name.
 
+        E.g., ``player.as_singular_noun()`` returns ``"player"`` regardless
+        of how many players are in the set.
+
+        Returns:
+            str: Singular noun form of the trailing part of the instance name.
         """
         the_noun = self.instanceName
         the_noun = re.sub(r'.*\.', '', the_noun)
         return the_noun
 
     def quantity_noun(self, *pargs, **kwargs):
-        """Returns the output of the quantity_noun() function using the number
-        of elements in the set as the quantity."""
+        """Return a noun phrase combining the number of items with the noun.
+
+        Args:
+            *pargs: Passed to the ``quantity_noun()`` function after the count.
+            **kwargs: Passed through to ``quantity_noun()``.
+
+        Returns:
+            str: Phrase such as "3 players".
+        """
         the_args = [self.number()] + list(pargs)
         return quantity_noun(*the_args, **kwargs)
 
     def as_noun(self, *pargs, **kwargs):
-        """Returns a human-readable expression of the object based on its
-        instanceName, using singular or plural depending on whether
-        the set has one item in it or multiple items.  E.g.,
-        player.as_noun() returns "player" or "players," as
-        appropriate.  If an argument is supplied, the argument is used
-        instead of the instanceName.
+        """Return a singular or plural noun form for the set, derived from the instance name.
 
+        E.g., ``player.as_noun()`` returns ``"player"`` or ``"players"``
+        depending on how many items are in the set.
+
+        Args:
+            *pargs: If provided, the first argument overrides the noun instead
+                of using the instance name.
+            **kwargs: Accepts ``plural`` (bool), ``singular`` (bool),
+                ``article`` (bool), ``some`` (bool), ``this`` (bool),
+                ``capitalize`` (bool), and ``language`` (str).
+
+        Returns:
+            str: Noun form with optional article.
         """
         language = kwargs.get('language', None)
         the_noun = self.instanceName
@@ -4670,9 +5940,10 @@ class DASet(DAObject):
         return output
 
     def number(self):
-        """Returns the number of items in the set.  Forces the gathering of
-        the items if necessary.
+        """Return the number of items in the set, triggering gathering if needed.
 
+        Returns:
+            int: Count of items in the set.
         """
         if self.ask_number:
             return self._target_or_actual()
@@ -4680,27 +5951,50 @@ class DASet(DAObject):
         return len(self.elements)
 
     def gathering_started(self):
-        """Returns True if the gathering process has started or the number of elements is non-zero."""
+        """Return True if any items have been gathered or ``there_are_any`` has been set.
+
+        Returns:
+            bool: True if gathering has started; False otherwise.
+        """
         if hasattr(self, 'gathered') or hasattr(self, 'there_are_any') or len(self.elements) > 0:
             return True
         return False
 
     def number_gathered(self, if_started=False):
-        """Returns the number of elements in the set that have been gathered so far."""
+        """Return the count of items gathered so far, without triggering gathering.
+
+        Args:
+            if_started (bool): If True, trigger gathering when gathering has
+                not yet started. Defaults to False.
+
+        Returns:
+            int: Number of items currently in the set.
+        """
         if if_started and not self.gathering_started():
             self._trigger_gather()
         return len(self.elements)
 
     def number_as_word(self, language=None):
-        """Returns the number of items in the set, spelling out the number if
-        ten or below.  Forces the gathering of the items if necessary.
+        """Return the number of items spelled out as a word when ten or fewer.
 
+        Args:
+            language (str, optional): Language code for localization.
+
+        Returns:
+            str: Spelled-out number (e.g., "three") for counts up to ten;
+                numeral string otherwise.
         """
         return nice_number(self.number(), language=language)
 
     def gather(self, number=None, minimum=None):
-        """Causes the items in the set to be gathered.  Returns True.
+        """Trigger the gathering process for the set and return True.
 
+        Args:
+            number (int, optional): Collect exactly this many items.
+            minimum (int, optional): Minimum number of items to collect.
+
+        Returns:
+            bool: Always True once gathering is complete.
         """
         if hasattr(self, 'gathered') and self.gathered:
             if self.auto_gather and len(self.elements) == 0 and hasattr(self, 'there_are_any') and self.there_are_any:
@@ -4709,7 +6003,7 @@ class DASet(DAObject):
                 return True
         if not self.auto_gather:
             return self.gathered
-        docassemble.base.functions.set_gathering_mode(True, self.instanceName)
+        set_gathering_mode(True, self.instanceName)
         for elem in sorted(self.elements):
             str(elem)
         if number is None and self.ask_number:
@@ -4741,13 +6035,16 @@ class DASet(DAObject):
         if self.auto_gather:
             self.gathered = True
             self.revisit = True
-        docassemble.base.functions.set_gathering_mode(False, self.instanceName)
+        set_gathering_mode(False, self.instanceName)
         self.hook_after_gather()
         return True
 
     def comma_and_list(self, **kwargs):
-        """Returns the items in the set, separated by commas, with
-        "and" before the last item."""
+        """Return the set items as a comma-separated string with "and" before the last.
+
+        Returns:
+            str: Human-readable enumeration of items such as "Alice, Bob, and Carol".
+        """
         self._trigger_gather()
         return comma_and_list(sorted(map(str, self.elements)), **kwargs)
 
@@ -4832,62 +6129,98 @@ class DASet(DAObject):
         return repr(self.elements)
 
     def union(self, other_set):
-        """Returns a Python set consisting of the elements of current set
-        combined with the elements of the other_set.
+        """Return a new set that is the union of this set and another collection.
 
+        Args:
+            other_set: Any iterable or DASet to union with.
+
+        Returns:
+            DASet: Elements from either this set or ``other_set``.
         """
         self._trigger_gather()
         return self.__class__(elements=self.elements.union(setify(other_set)))
 
     def intersection(self, other_set):
-        """Returns a Python set consisting of the elements of the current set
-        that also exist in the other_set.
+        """Return a new set of elements present in both this set and another collection.
 
+        Args:
+            other_set: Any iterable or DASet to intersect with.
+
+        Returns:
+            DASet: Elements that appear in both this set and ``other_set``.
         """
         self._trigger_gather()
         return self.__class__(elements=self.elements.intersection(setify(other_set)))
 
     def difference(self, other_set):
-        """Returns a Python set consisting of the elements of the current set
-        that do not exist in the other_set.
+        """Return a new set of elements in this set that are not in another collection.
 
+        Args:
+            other_set: Any iterable or DASet to subtract.
+
+        Returns:
+            DASet: Elements in this set but not in ``other_set``.
         """
         self._trigger_gather()
         return self.__class__(elements=self.elements.difference(setify(other_set)))
 
     def isdisjoint(self, other_set):
-        """Returns True if no elements overlap between the current set and the
-        other_set.  Otherwise, returns False."""
+        """Return True if this set and another collection share no elements.
+
+        Args:
+            other_set: Any iterable or DASet to compare against.
+
+        Returns:
+            bool: True if there is no overlap; False otherwise.
+        """
         self._trigger_gather()
         return self.elements.isdisjoint(setify(other_set))
 
     def issubset(self, other_set):
-        """Returns True if the current set is a subset of the other_set.
-        Otherwise, returns False.
+        """Return True if every element of this set is also in another collection.
 
+        Args:
+            other_set: Any iterable or DASet to compare against.
+
+        Returns:
+            bool: True if this set is a subset of ``other_set``; False
+                otherwise.
         """
         self._trigger_gather()
         return self.elements.issubset(setify(other_set))
 
     def issuperset(self, other_set):
-        """Returns True if the other_set is a subset of the current set.
-        Otherwise, returns False.
+        """Return True if every element of another collection is in this set.
 
+        Args:
+            other_set: Any iterable or DASet to compare against.
+
+        Returns:
+            bool: True if ``other_set`` is a subset of this set; False
+                otherwise.
         """
         self._trigger_gather()
         return self.elements.issuperset(setify(other_set))
 
     def pronoun_possessive(self, target, **kwargs):
-        """Returns "their <target>." """
+        """Return a possessive pronoun phrase for the collection followed by the target.
+
+        Args:
+            target (str): The possessed noun phrase (e.g., ``"fish"``).
+            **kwargs: Accepts ``person`` (str) and ``capitalize`` (bool).
+
+        Returns:
+            str: Possessive phrase such as "their fish".
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
             output = your(target, **kwargs)
         elif person == '2p':
-            output = docassemble.base.functions.your_plural(target, **kwargs)
+            output = your_plural(target, **kwargs)
         elif person == '1':
-            output = docassemble.base.functions.my_possessive(target, **kwargs)
+            output = my_possessive(target, **kwargs)
         elif person == '1p':
-            output = docassemble.base.functions.our_possessive(target, **kwargs)
+            output = our_possessive(target, **kwargs)
         else:
             output = their(target, **kwargs)
         if 'capitalize' in kwargs and kwargs['capitalize']:
@@ -4895,19 +6228,29 @@ class DASet(DAObject):
         return output
 
     def pronoun(self, **kwargs):
-        """Returns them, or the pronoun for the one element."""
+        """Return an objective pronoun appropriate for the set.
+
+        Returns "them" for multiple items, or delegates to the single
+        item for a one-item set.
+
+        Args:
+            **kwargs: Accepts ``person`` (str) and ``capitalize`` (bool).
+
+        Returns:
+            str: A pronoun such as "them", "her", "him", "you", or "us".
+        """
         if self.number() == 1:
             self._trigger_gather()
             if isinstance(list(self.elements)[0], DAObject):
                 return list(self.elements)[0].pronoun(**kwargs)
-            return docassemble.base.functions.it_objective(**kwargs)
+            return it_objective(**kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            output = docassemble.base.functions.you_objective_plural(**kwargs)
+            output = you_objective_plural(**kwargs)
         elif person in ('1', '1p'):
-            output = docassemble.base.functions.us_objective(**kwargs)
+            output = us_objective(**kwargs)
         else:
-            output = docassemble.base.functions.them_objective(**kwargs)
+            output = them_objective(**kwargs)
         if 'capitalize' in kwargs and kwargs['capitalize']:
             return capitalize_func(output)
         return output
@@ -4917,34 +6260,52 @@ class DASet(DAObject):
         return self.pronoun(**kwargs)
 
     def pronoun_subjective(self, **kwargs):
-        """Returns a pronoun like "you," "she," "he," or "they" as appropriate."""
+        """Return a subjective pronoun appropriate for the collection.
+
+        Returns "they" for multiple elements, or delegates to the single
+        element for a one-item collection.
+
+        Args:
+            **kwargs: Accepts ``person`` (str) and ``capitalize`` (bool).
+
+        Returns:
+            str: A pronoun such as "they", "she", "he", "you", or "we".
+        """
         if self.number() == 1:
             self._trigger_gather()
             if isinstance(list(self.elements)[0], DAObject):
                 return list(self.elements)[0].pronoun_subjective(**kwargs)
-            return docassemble.base.functions.it_subjective(**kwargs)
+            return it_subjective(**kwargs)
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person in ('2', '2p'):
-            output = docassemble.base.functions.you_subjective_plural(**kwargs)
+            output = you_subjective_plural(**kwargs)
         elif person in ('1', '1p'):
-            output = docassemble.base.functions.we_subjective(**kwargs)
+            output = we_subjective(**kwargs)
         else:
-            output = docassemble.base.functions.they_subjective(**kwargs)
+            output = they_subjective(**kwargs)
         if 'capitalize' in kwargs and kwargs['capitalize']:
             return capitalize_func(output)
         return output
 
     def hook_on_gather(self, *pargs, **kwargs):
-        """Code that runs just before a set is marked as gathered."""
+        """Override this method to run code just before the set is marked as gathered."""
 
     def hook_after_gather(self, *pargs, **kwargs):
-        """Code that runs just after a set is marked as gathered."""
+        """Override this method to run code just after the set is marked as gathered."""
 
     def hook_on_item_complete(self, item, *pargs, **kwargs):
-        """Code that runs when an item is marked as complete."""
+        """Override this method to run code when an item becomes complete.
+
+        Args:
+            item: The item that has just been marked complete.
+        """
 
     def hook_on_remove(self, item, *pargs, **kwargs):
-        """Code that runs when an item is removed from the set."""
+        """Override this method to run code when an item is removed from the set.
+
+        Args:
+            item: The item being removed.
+        """
 
     def __eq__(self, other):
         self._trigger_gather()
@@ -4952,7 +6313,22 @@ class DASet(DAObject):
 
 
 class DAFile(DAObject):
-    """Used internally by docassemble to represent a file."""
+    """Represent an uploaded, generated, or stored file in a docassemble interview.
+
+    DAFile objects track a file by a server-side number and offer methods to
+    read, write, convert, and display the file.
+
+    Attributes:
+        number (int): Internal file number used to locate the file on the
+            server.
+        ok (bool): True when the file has been initialized with a valid
+            number.
+        filename (str): Original or assigned filename, including extension.
+        extension (str): Lowercase file extension (e.g., ``'pdf'``, ``'docx'``).
+        mimetype (str): MIME type of the file.
+        initialized (bool): True after the file storage slot has been created.
+        alt_text (str): Alternative text for image display.
+    """
 
     def init(self, *pargs, **kwargs):
         if 'filename' in kwargs:
@@ -4983,7 +6359,17 @@ class DAFile(DAObject):
                 self._make_pngs_for_pdf()
 
     def convert_to(self, output_extension, output_to=None):
-        """Converts the file in-place to a different file extension."""
+        """Convert this file to a different format.
+
+        Args:
+            output_extension (str): Target file extension (e.g., ``'pdf'``).
+            output_to (DAFile or DAFileList, optional): Destination file
+                object. Defaults to converting this file in-place.
+
+        Raises:
+            DAError: If the file type cannot be identified or the conversion
+                is not supported.
+        """
         if output_to is None:
             output_to = self
         elif isinstance(output_to, DAFileList):
@@ -4994,7 +6380,7 @@ class DAFile(DAObject):
         if hasattr(self, 'extension'):
             input_extension = self.extension
         elif hasattr(self, 'filename'):
-            input_extension, input_mimetype = server.get_ext_and_mimetype(self.filename)  # pylint: disable=assignment-from-none,unpacking-non-sequence,unused-variable
+            input_extension, input_mimetype = get_ext_and_mimetype(self.filename)  # pylint: disable=assignment-from-none,unpacking-non-sequence,unused-variable
         else:
             raise DAError("DAFile.convert: could not identify file type")
         output_extension = output_extension.strip().lower()
@@ -5013,13 +6399,13 @@ class DAFile(DAObject):
         if input_extension == output_extension:
             shutil.copyfile(input_path, output_to.path())
         elif input_extension in ("docx", "doc", "odt", "rtf", "png", "jpg", "tif") and output_extension == "pdf":
-            shutil.copyfile(docassemble.base.pandoc.concatenate_files([input_path]), output_to.path())
+            shutil.copyfile(concatenate_files([input_path]), output_to.path())
         elif input_extension in ("docx", "doc", "odt", "rtf") and output_extension in ("docx", "doc", "odt", "rtf"):
-            if not docassemble.base.pandoc.convert_file(input_path, output_to.path(), input_extension, output_extension):
+            if not convert_file(input_path, output_to.path(), input_extension, output_extension):
                 raise DAError("Could not convert file")
         elif input_extension in ("docx", "doc", "odt", "rtf") and output_extension == 'md':
             if can_convert_word_to_markdown():
-                result = docassemble.base.pandoc.word_to_markdown(input_path, input_extension)
+                result = word_to_markdown(input_path, input_extension)
             else:
                 result = None
             if result is None:
@@ -5038,13 +6424,16 @@ class DAFile(DAObject):
         output_to.retrieve()
 
     def fix_up(self):
-        """Make corrections to the file and changes it in-place if necessary.
-        Raises an exception if the file is corrupt and cannot be fixed."""
+        """Attempt to repair the file in-place if it is corrupt or malformed.
+
+        Raises:
+            Exception: If the file is corrupt and cannot be repaired.
+        """
         if not self.ok and not hasattr(self, 'content'):
             self.initialized  # pylint: disable=pointless-statement
         if hasattr(self, 'extension'):
             if self.extension == 'pdf':
-                docassemble.base.pdftk.apply_qpdf(self.path())
+                apply_qpdf(self.path())
             elif self.extension == 'gif':
                 fix_gif(self.path())
             elif self.extension == 'png':
@@ -5057,17 +6446,29 @@ class DAFile(DAObject):
                 fix_word_processing(self.path(), self.extension)
 
     def set_alt_text(self, alt_text):
-        """Sets the alt text for the file."""
+        """Set the alternative text for the file (used in image display).
+
+        Args:
+            alt_text (str): The alt text to associate with this file.
+        """
         self.alt_text = alt_text
 
     def get_alt_text(self):
-        """Returns the alt text for the file.  If no alt text is defined, None is returned."""
+        """Return the alternative text for the file, or None if not set.
+
+        Returns:
+            str or None: The alt text string, or None if not defined.
+        """
         if hasattr(self, 'alt_text'):
             return str(self.alt_text)
         return None
 
     def set_mimetype(self, mimetype):
-        """Sets the MIME type of the file"""
+        """Set the MIME type of the file and update the extension accordingly.
+
+        Args:
+            mimetype (str): MIME type string (e.g., ``'image/jpeg'``).
+        """
         self.mimetype = mimetype
         if mimetype == 'image/jpeg':
             self.extension = 'jpg'
@@ -5078,7 +6479,15 @@ class DAFile(DAObject):
         return str(self.show())
 
     def initialize(self, **kwargs):
-        """Creates the file on the system if it does not already exist, and ensures that the file is ready to be used."""
+        """Create the file on the server if it does not already exist and prepare it for use.
+
+        Args:
+            **kwargs: Accepts ``filename`` (str), ``mimetype`` (str),
+                ``extension`` (str), ``content`` (str), ``markdown`` (str),
+                ``alt_text`` (str), ``number`` (int), and
+                ``reinitialize`` (bool). Pass ``reinitialize=True`` to delete
+                the existing file and create a fresh one.
+        """
         # logmessage("initialize")
         to_delete = []
         for key, val in kwargs.items():
@@ -5094,7 +6503,7 @@ class DAFile(DAObject):
             if hasattr(self, 'filename'):
                 del self.filename
             if hasattr(self, 'number'):
-                server.SavedFile(self.number).delete()
+                get_saved_file_class()(self.number).delete()
                 del self.number
             self.ok = False
             if hasattr(self, 'initialized'):
@@ -5122,13 +6531,13 @@ class DAFile(DAObject):
             self.number = kwargs['number']
             self.ok = True
         if hasattr(self, 'extension'):
-            self.extension = server.secure_filename(self.extension)
+            self.extension = secure_filename(self.extension)
         if not hasattr(self, 'filename'):
             if hasattr(self, 'extension'):
                 self.filename = kwargs.get('filename', 'file.' + self.extension)
             else:
                 self.filename = kwargs.get('filename', 'file.txt')
-        self.filename = server.secure_filename_unicode_ok(self.filename)
+        self.filename = secure_filename_unicode_ok(self.filename)
         if self.filename == '':
             if hasattr(self, 'extension'):
                 self.filename = 'file.' + self.extension
@@ -5139,32 +6548,36 @@ class DAFile(DAObject):
         else:
             yaml_filename = None
             uid = None
-            if hasattr(docassemble.base.functions.this_thread, 'current_info'):
-                yaml_filename = docassemble.base.functions.this_thread.current_info.get('yaml_filename', None)
-            uid = docassemble.base.functions.get_uid()
-            self.number = server.get_new_file_number(uid, server.secure_filename_spaces_ok(self.filename) or 'file.txt', yaml_file_name=yaml_filename)  # pylint: disable=assignment-from-none
+            if hasattr(this_thread, 'current_info'):
+                yaml_filename = this_thread.current_info.get('yaml_filename', None)
+            uid = get_uid()
+            self.number = get_new_file_number(uid, secure_filename_spaces_ok(self.filename) or 'file.txt', yaml_file_name=yaml_filename)  # pylint: disable=assignment-from-none
             self.ok = True
-            self.extension, self.mimetype = server.get_ext_and_mimetype(self.filename)  # pylint: disable=assignment-from-none,unpacking-non-sequence
+            self.extension, self.mimetype = get_ext_and_mimetype(self.filename)  # pylint: disable=assignment-from-none,unpacking-non-sequence
             should_not_exist = True
         self.retrieve()
         the_path = self.path()
         if not (os.path.isfile(the_path) or os.path.islink(the_path)):
-            sf = server.SavedFile(self.number, extension=self.extension, fix=True, should_not_exist=should_not_exist)
+            sf = get_saved_file_class()(self.number, extension=self.extension, fix=True, should_not_exist=should_not_exist)
             sf.save()
         self.initialized = True
 
     def retrieve(self):
-        """Ensures that the file is ready to be used."""
+        """Ensure the file is available locally and update ``file_info``.
+
+        Raises:
+            DAError: If the file cannot be retrieved.
+        """
         if not self.ok:
             self.initialize()
         if not hasattr(self, 'number'):
             raise DAError("Cannot retrieve a file without a file number.")
-        docassemble.base.functions.this_thread.open_files.add(self)
+        this_thread.open_files.add(self)
         # logmessage("Retrieve: calling file finder")
         if self.has_specific_filename:
-            self.file_info = server.file_number_finder(self.number, filename=self.filename)
+            self.file_info = file_number_finder(self.number, filename=self.filename)
         else:
-            self.file_info = server.file_number_finder(self.number)
+            self.file_info = file_number_finder(self.number)
         if self.file_info is None:
             raise DAError("Could not retrieve file " + str(self.number))
         if 'path' not in self.file_info:
@@ -5175,13 +6588,28 @@ class DAFile(DAObject):
         self.private = self.file_info['private']
 
     def size_in_bytes(self):
-        """Returns the number of bytes in the file."""
+        """Return the size of the file in bytes.
+
+        Returns:
+            int: Number of bytes in the file.
+        """
         self.retrieve()
         the_path = self.path()
         return os.path.getsize(the_path)
 
     def slurp(self, auto_decode=True):
-        """Returns the contents of the file."""
+        """Return the entire contents of the file as a string or bytes.
+
+        Args:
+            auto_decode (bool): If True (the default), return a ``str`` for
+                text and JSON files; otherwise return ``bytes``.
+
+        Returns:
+            str or bytes: File contents.
+
+        Raises:
+            DAError: If the file does not yet exist on disk.
+        """
         self.retrieve()
         the_path = self.path()
         if not os.path.isfile(the_path):
@@ -5194,7 +6622,14 @@ class DAFile(DAObject):
                 return f.read()
 
     def readlines(self):
-        """Returns the contents of the file."""
+        """Return the lines of the file as a list of strings.
+
+        Returns:
+            list[str]: Lines of the file including newline characters.
+
+        Raises:
+            DAError: If the file does not yet exist on disk.
+        """
         self.retrieve()
         the_path = self.path()
         if not os.path.isfile(the_path):
@@ -5203,7 +6638,13 @@ class DAFile(DAObject):
             return f.readlines()
 
     def write(self, content, binary=False):
-        """Writes the given content to the file, replacing existing contents."""
+        """Write content to the file, replacing any existing contents.
+
+        Args:
+            content (str or bytes): The content to write.
+            binary (bool): If True, open the file in binary mode for writing
+                bytes. Defaults to False.
+        """
         self.retrieve()
         the_path = self.file_info['path']
         if binary:
@@ -5215,7 +6656,12 @@ class DAFile(DAObject):
         self.retrieve()
 
     def copy_into(self, other_file):
-        """Makes the contents of the file the same as those of another file."""
+        """Replace this file's contents with the contents of another file.
+
+        Args:
+            other_file (DAFile, DAFileList, DAFileCollection, DAStaticFile,
+                or str): Source file object or filesystem path.
+        """
         if isinstance(other_file, (DAFile, DAFileList, DAFileCollection, DAStaticFile)):
             filepath = other_file.path()
         else:
@@ -5253,7 +6699,7 @@ class DAFile(DAObject):
             input_path = temp_file.name
         output_to.initialize(extension='pdf', filename=input_filename, reinitialize=output_to.ok)
         try:
-            docassemble.base.pdftk.extract_pages(input_path, output_to.path(), first, last)
+            extract_pages(input_path, output_to.path(), first, last)
         except BaseException as err:
             raise DAError("extract_pages: " + str(err))
         output_to.retrieve()
@@ -5261,7 +6707,22 @@ class DAFile(DAObject):
         return output_to
 
     def bates_number(self, *pargs, **kwargs):
-        """Makes the contents of the file a Bates-numbered of the file or, if provided, another file."""
+        """Apply Bates numbering to this file or a set of provided files.
+
+        Args:
+            *pargs: Optional source files (DAFile, DAFileList, DAFileCollection,
+                or DAStaticFile) to Bates-number. If none provided, this file
+                is used.
+            **kwargs: Accepts ``filename`` (str), ``prefix`` (str, default
+                ``'TEST'``), ``digits`` (int, default 5), ``start`` (int,
+                default 1), ``area`` (str, one of ``'TOP_LEFT'``,
+                ``'TOP_RIGHT'``, ``'BOTTOM_RIGHT'``, ``'BOTTOM_LEFT'``),
+                ``font_size`` (int, default 10),
+                ``offset_horizontal`` (int), ``offset_vertical`` (int).
+
+        Raises:
+            DAError: If Bates numbering fails.
+        """
         docs = []
         all_pdf = True
         for other_file in pargs:
@@ -5288,20 +6749,22 @@ class DAFile(DAObject):
         if not all_pdf:
             docs = [pdf_concatenate(docs).path()]
         filename = kwargs.get('filename', None)
-        prefix = kwargs.get('prefix', 'TEST')
-        digits = kwargs.get('digits', 5)
-        start = kwargs.get('start', 1)
-        area = kwargs.get('area', None)
-        font_size = kwargs.get('font_size', None)
-        offset_horizontal = kwargs.get('offset_horizontal', None)
-        offset_vertical = kwargs.get('offset_vertical', None)
+        prefix = kwargs.get('prefix')
+        if prefix is None:
+            prefix = 'TEST'
+        digits = kwargs.get('digits') or 5
+        start = kwargs.get('start') or 1
+        area = kwargs.get('area') or None
+        font_size = kwargs.get('font_size') or 10
+        offset_horizontal = kwargs.get('offset_horizontal') or 15
+        offset_vertical = kwargs.get('offset_vertical') or 15
         if area is None:
             area = 'BOTTOM_RIGHT'
         if area not in ('TOP_LEFT', 'TOP_RIGHT', 'BOTTOM_RIGHT', 'BOTTOM_LEFT'):
             raise DAError("bates_number: area must be one of TOP_LEFT, TOP_RIGHT, BOTTOM_RIGHT, or BOTTOM_LEFT")
         if filename is None:
             filename = 'file.pdf'
-        args = [os.path.join(server.daconfig['modules'], 'bin', 'python'), '-m', 'docassemble.base.bates', '--prefix', str(prefix), '--digits', str(digits), '--start', str(start), '--area', area, '--font-size', str(font_size), '--offset-horizontal', str(offset_horizontal), '--offset-vertical', str(offset_vertical)]
+        args = [os.path.join(get_configuration()['modules'], 'bin', 'python'), '-m', 'docassemble.base.bates', '--prefix', str(prefix), '--digits', str(digits), '--start', str(start), '--area', area, '--font-size', str(font_size), '--offset-horizontal', str(offset_horizontal), '--offset-vertical', str(offset_vertical)]
         for doc in docs:
             if isinstance(doc, str):
                 args.append(doc)
@@ -5329,15 +6792,34 @@ class DAFile(DAObject):
         self.retrieve()
 
     def make_ocr_pdf(self, *pargs, **kwargs):
-        """Makes the contents of the file an OCRed PDF of the file or, if provided, another file."""
+        """Replace this file's contents with an OCR'd PDF of this or other files.
+
+        Args:
+            *pargs: Optional source files to OCR. Defaults to this file.
+            **kwargs: Accepts ``language`` (str), ``psm`` (int), and
+                ``preserve_color`` (bool).
+        """
         lang = get_ocr_language(kwargs.get('language', None))
         ocr_pdf(*pargs, target=self, filename=kwargs.get('filename', None), lang=lang, psm=kwargs.get('psm', None), preserve_color=kwargs.get('preserve_color', False))
 
     def make_ocr_pdf_in_background(self, *pargs, **kwargs):
-        """In the background, makes the contents of the file an OCRed PDF of the file or, if provided, another file."""
+        """Asynchronously replace this file's contents with an OCR'd PDF.
+
+        Starts a background Celery task. The result is a chord handle.
+
+        Args:
+            *pargs: Optional source files to OCR. Defaults to this file.
+            **kwargs: Accepts ``language`` (str), ``psm`` (int),
+                ``preserve_color`` (bool), ``dafilelist`` (DAFileList), and
+                ``filename`` (str).
+
+        Returns:
+            AsyncResult: A Celery chord handle for the background task.
+        """
         lang = get_ocr_language(kwargs.get('language', None))
-        args = {'yaml_filename': docassemble.base.functions.this_thread.current_info['yaml_filename'], 'user': docassemble.base.functions.this_thread.current_info['user'], 'user_code': docassemble.base.functions.this_thread.current_info['session'], 'secret': docassemble.base.functions.this_thread.current_info['secret'], 'url': docassemble.base.functions.this_thread.current_info['url'], 'url_root': docassemble.base.functions.this_thread.current_info['url_root'], 'language': lang, 'psm': kwargs.get('psm', None), 'x': None, 'y': None, 'W': None, 'H': None, 'extra': None, 'message': None, 'pdf': True, 'preserve_color': kwargs.get('preserve_color', False), 'target': self, 'dafilelist': kwargs.get('dafilelist', None), 'filename': kwargs.get('filename', None)}
-        collector = server.ocr_finalize.s(**args)
+        args = {'yaml_filename': this_thread.current_info['yaml_filename'], 'user': this_thread.current_info['user'], 'user_code': this_thread.current_info['session'], 'secret': this_thread.current_info['secret'], 'url': this_thread.current_info['url'], 'url_root': this_thread.current_info['url_root'], 'language': lang, 'psm': kwargs.get('psm', None), 'x': None, 'y': None, 'W': None, 'H': None, 'extra': None, 'message': None, 'pdf': True, 'preserve_color': kwargs.get('preserve_color', False), 'target': self, 'dafilelist': kwargs.get('dafilelist', None), 'filename': kwargs.get('filename', None)}
+        celery_app = get_celery_app()
+        collector = celery_app.signature('tasks.ocr_finalize', kwargs=args)
         docs = []
         for parg in pargs:
             if isinstance(parg, DAFileList):
@@ -5350,28 +6832,27 @@ class DAFile(DAObject):
         indexno = 0
         for image_file in docs:
             if hasattr(image_file, 'extension') and image_file.extension in ('docx', 'doc', 'odt', 'rtf'):
-                todo.append(server.ocr_dummy.s(image_file, indexno, **args))
+                todo.append(celery_app.signature('tasks.ocr_dummy', args=[image_file, indexno], kwargs=args))
                 indexno += 1
             elif hasattr(image_file, 'extension') and image_file._is_pdf() and hasattr(image_file, 'has_ocr') and image_file.has_ocr:
-                todo.append(server.ocr_dummy.s(image_file, indexno, **args))
+                todo.append(celery_app.signature('tasks.ocr_dummy', args=[image_file, indexno], kwargs=args))
                 indexno += 1
             else:
                 for item in ocr_page_tasks(image_file, **args):
-                    todo.append(server.ocr_page.s(indexno, **item))
+                    todo.append(celery_app.signature('tasks.ocr_page', args=[indexno], kwargs=item))
                     indexno += 1
         if len(todo) == 0:
             if hasattr(self, 'extension') and self.extension in ('docx', 'doc', 'odt', 'rtf'):
-                todo.append(server.ocr_dummy.s(self, indexno, **args))
+                todo.append(celery_app.signature('tasks.ocr_dummy', args=[self, indexno], kwargs=args))
                 indexno += 1
             elif self._is_pdf() and hasattr(self, 'has_ocr') and self.has_ocr:
-                todo.append(server.ocr_dummy.s(self, indexno, **args))
+                todo.append(celery_app.signature('tasks.ocr_dummy', args=[self, indexno], kwargs=args))
                 indexno += 1
             else:
                 for item in ocr_page_tasks(self, **args):
-                    todo.append(server.ocr_page.s(indexno, **item))
+                    todo.append(celery_app.signature('tasks.ocr_page', args=[indexno], kwargs=item))
                     indexno += 1
-        the_chord = server.chord(todo)(collector)  # pylint: disable=assignment-from-none
-        return the_chord
+        return chord(todo)(collector)  # pylint: disable=assignment-from-none
 
     def _is_pdf(self):
         if hasattr(self, 'extension') and self.extension.lower() == 'pdf':
@@ -5381,13 +6862,22 @@ class DAFile(DAObject):
         return False
 
     def get_docx_variables(self):
-        """Returns a list of variables used by the Jinja2 templating of a DOCX template file."""
-        return docassemble.base.parse.get_docx_variables(self.path())
+        """Return a list of Jinja2 variable names used in a DOCX template file.
+
+        Returns:
+            list[str]: Variable names referenced in the document template.
+        """
+        return get_docx_variables(self.path())
 
     def get_pdf_fields(self):
-        """Returns a list of fields that exist in the PDF document"""
+        """Return a list of form fields found in the PDF document.
+
+        Returns:
+            list[tuple]: Each tuple contains field information: name, value,
+                position, page number, field type, and flags.
+        """
         results = []
-        all_items = docassemble.base.pdftk.read_fields(self.path())
+        all_items = read_fields(self.path())
         if all_items is not None:
             for item in all_items:
                 the_type = re.sub(r'[^/A-Za-z]', '', str(item[4]))
@@ -5398,7 +6888,11 @@ class DAFile(DAObject):
         return results
 
     def from_url(self, url):
-        """Makes the contents of the file the contents of the given URL."""
+        """Download content from a URL and store it as this file's contents.
+
+        Args:
+            url (str): The URL to download.
+        """
         self.retrieve()
         try:
             with requests.get(url, stream=True, timeout=60) as r:
@@ -5411,13 +6905,21 @@ class DAFile(DAObject):
         self.retrieve()
 
     def uses_acroform(self):
-        """Returns True if the file uses AcroForm, otherwise returns False."""
+        """Return True if the PDF file uses AcroForm fields.
+
+        Returns:
+            bool: True if the file uses AcroForm; False otherwise.
+        """
         if not hasattr(self, 'file_info'):
             self.retrieve()
         return self.file_info.get('acroform', False)
 
     def is_encrypted(self):
-        """Returns True if the file is a PDF file and it is encrypted, otherwise returns False."""
+        """Return True if the file is an encrypted PDF.
+
+        Returns:
+            bool: True if the file is an encrypted PDF; False otherwise.
+        """
         if not hasattr(self, 'file_info'):
             self.retrieve()
         return self.file_info.get('encrypted', False)
@@ -5430,16 +6932,20 @@ class DAFile(DAObject):
         formatter = '%0' + str(len(str(max_pages))) + 'd'
         the_path = self.file_info['path'] + 'screen-' + (formatter % int(page)) + '.png'
         if not os.path.isfile(the_path):
-            server.fg_make_png_for_pdf(self, 'screen', page=page)
+            fg_make_png_for_pdf(self, 'screen', page=page)
         if both_formats:
             the_path = self.file_info['path'] + 'page-' + (formatter % int(page)) + '.png'
             if not os.path.isfile(the_path):
-                server.fg_make_png_for_pdf(self, 'page', page=page)
+                fg_make_png_for_pdf(self, 'page', page=page)
 
     def pngs_ready(self):
-        """Returns True if the PNGs have been generated."""
+        """Return True if the PNG page images for the PDF have been generated.
+
+        Returns:
+            bool: True if all PNG images are ready; False otherwise.
+        """
         self._make_pngs_for_pdf()
-        if server.task_ready(self._taskscreen) and server.task_ready(self._taskpage):
+        if task_ready(self._taskscreen) and task_ready(self._taskpage):
             return True
         return False
 
@@ -5457,7 +6963,7 @@ class DAFile(DAObject):
                     self.commit()
                     self.retrieve()
             if os.path.isfile(test_path) and hasattr(self, '_task' + prefix):
-                server.wait_for_task(getattr(self, '_task' + prefix), timeout=10)
+                wait_for_task(getattr(self, '_task' + prefix), timeout=10)
                 self.commit()
                 self.retrieve()
             if os.path.isfile(test_path):
@@ -5483,12 +6989,19 @@ class DAFile(DAObject):
 
     def _make_pngs_for_pdf(self):
         if not hasattr(self, '_taskscreen'):
-            setattr(self, '_taskscreen', server.make_png_for_pdf(self, 'screen'))
+            setattr(self, '_taskscreen', server_make_png_for_pdf(self, 'screen'))
         if not hasattr(self, '_taskpage'):
-            setattr(self, '_taskpage', server.make_png_for_pdf(self, 'page'))
+            setattr(self, '_taskpage', server_make_png_for_pdf(self, 'page'))
 
     def num_pages(self):
-        """Returns the number of pages in the file, if a PDF file, and 1 otherwise"""
+        """Return the number of pages in the file.
+
+        Returns:
+            int: Number of pages for a PDF; 1 for all other file types.
+
+        Raises:
+            DAError: If the file has no file number assigned.
+        """
         if not self.ok:
             self.initialized  # pylint: disable=pointless-statement
         if not hasattr(self, 'number'):
@@ -5521,7 +7034,21 @@ class DAFile(DAObject):
         return False
 
     def page_path(self, page, prefix, wait=True):
-        """Returns a file path at which a PDF page image can be accessed."""
+        """Return the filesystem path for a PDF page image.
+
+        Args:
+            page (int): One-based page number.
+            prefix (str): Image type prefix, either ``'page'`` or ``'screen'``.
+            wait (bool): If True, wait for the image to be generated if not
+                yet ready. Defaults to True.
+
+        Returns:
+            str or None: Filesystem path to the PNG image, or None if not
+                ready and ``wait`` is False.
+
+        Raises:
+            DAError: If the file has no number or page count information.
+        """
         if not self.ok:
             self.initialized  # pylint: disable=pointless-statement
         if not hasattr(self, 'number'):
@@ -5553,7 +7080,7 @@ class DAFile(DAObject):
             if wait:
                 tries = 4
                 while tries > 0:
-                    server.wait_for_task(getattr(self, '_task' + prefix))
+                    wait_for_task(getattr(self, '_task' + prefix))
                     self.commit()
                     self.retrieve()
                     if self._path_ready(the_path):
@@ -5567,28 +7094,47 @@ class DAFile(DAObject):
             if wait:
                 tries = 4
                 while tries > 0:
-                    server.wait_for_task(getattr(self, '_task' + prefix))
+                    wait_for_task(getattr(self, '_task' + prefix))
                     self.commit()
                     self.retrieve()
                     if self._path_ready(the_path):
                         return the_path
                     tries -= 1
         if wait:
-            server.fg_make_png_for_pdf(self, prefix, page=page)
+            fg_make_png_for_pdf(self, prefix, page=page)
         if os.path.isfile(the_path):
             return the_path
         return None
 
     def cloud_path(self, filename=None):
-        """Returns the path with which the file can be accessed using S3 or Azure Blob Storage, or None if cloud storage is not enabled."""
+        """Return the cloud storage path for the file, or None if cloud storage is not enabled.
+
+        Args:
+            filename (str, optional): Specific filename within the file's
+                cloud storage directory.
+
+        Returns:
+            str or None: Cloud storage path (S3 or Azure Blob), or None.
+
+        Raises:
+            DAError: If the file has no file number assigned.
+        """
         if not self.ok and not hasattr(self, 'content'):
             self.initialized  # pylint: disable=pointless-statement
         if not hasattr(self, 'number'):
             raise DAError("Cannot get the cloud path of file without a file number.")
-        return server.SavedFile(self.number, fix=False).cloud_path(filename)
+        return get_saved_file_class()(self.number, fix=False).cloud_path(filename)
 
     def path(self):
-        """Returns a path and filename at which the file can be accessed."""
+        """Return the filesystem path at which the file can be accessed.
+
+        Returns:
+            str: Absolute filesystem path to the file.
+
+        Raises:
+            DAError: If the file has no file number assigned or the path
+                cannot be determined.
+        """
         # logmessage("path")
         if not self.ok and not hasattr(self, 'content'):
             self.initialized  # pylint: disable=pointless-statement
@@ -5601,18 +7147,22 @@ class DAFile(DAObject):
         return self.file_info['fullpath']
 
     def commit(self):
-        """Ensures that changes to the file are saved and will be available in
-        the future.
-
-        """
+        """Persist any changes to the file so they are available in the future."""
         if hasattr(self, 'number'):
-            sf = server.SavedFile(self.number, fix=True)
+            sf = get_saved_file_class()(self.number, fix=True)
             sf.finalize()
 
     def show(self, width=None, wait=True, alt_text=None):
-        """Inserts markup that displays the file as an image.  Takes
-        optional keyword arguments width and alt_text.
+        """Return markup that displays the file inline.
 
+        Args:
+            width (str or int, optional): Display width for images.
+            wait (bool): If True, wait for PDF page images to be generated
+                before returning markup. Defaults to True.
+            alt_text (str, optional): Alternative text for the image.
+
+        Returns:
+            str: Markup string for embedding the file in interview output.
         """
         if not self.ok:
             if hasattr(self, 'content'):
@@ -5626,18 +7176,18 @@ class DAFile(DAObject):
         if self.mimetype == 'text/plain':
             the_content = self.slurp()
             return the_content
-        if docassemble.base.functions.this_thread.evaluation_context == 'docx':
+        if alt_text is None:
+            alt_text = self.get_alt_text()
+        if this_thread.evaluation_context == 'docx':
             if self.mimetype == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
                 return docassemble.base.file_docx.include_docx_template(self, _use_jinja2=False)
             if self.mimetype in ('application/pdf', 'application/rtf', 'application/vnd.oasis.opendocument.text', 'application/msword'):
                 return self._pdf_pages(width)
-            return docassemble.base.file_docx.image_for_docx(self.number, docassemble.base.functions.this_thread.current_question, docassemble.base.functions.this_thread.misc.get('docx_template', None), width=width)
+            return docassemble.base.file_docx.image_for_docx(self.number, this_thread.current_question, this_thread.misc.get('docx_template', None), width=width, alt_text=alt_text)
         if width is not None:
             the_width = str(width)
         else:
             the_width = 'None'
-        if alt_text is None:
-            alt_text = self.get_alt_text()
         if alt_text is not None:
             the_alt_text = re.sub(r'\]', '', str(alt_text))
         else:
@@ -5645,13 +7195,21 @@ class DAFile(DAObject):
         return '[FILE ' + str(self.number) + ', ' + the_width + ', ' + the_alt_text + ']'
 
     def _pdf_pages(self, width):
-        file_info = server.file_finder(self.number, question=docassemble.base.functions.this_thread.current_question)
+        file_info = file_finder(self.number, question=this_thread.current_question)
         if 'path' not in file_info:
             return ''
         return docassemble.base.file_docx.pdf_pages(file_info, width)
 
     def url_for(self, **kwargs):
-        """Returns a URL to the file."""
+        """Return a URL at which the file can be accessed.
+
+        Args:
+            **kwargs: Accepts ``temporary`` (bool), ``external`` (bool), and
+                ``attachment`` (bool).
+
+        Returns:
+            str: URL string for the file.
+        """
         if kwargs.get('temporary', False) and 'external' not in kwargs:
             kwargs['_external'] = True
         if kwargs.get('external', False):
@@ -5660,29 +7218,40 @@ class DAFile(DAObject):
         if kwargs.get('attachment', False):
             kwargs['_attachment'] = True
             del kwargs['attachment']
-        return server.url_finder(self, **kwargs)
+        return url_finder(self, **kwargs)
 
     def set_attributes(self, **kwargs):
-        """Sets attributes of the file stored on the server.  Takes optional keyword arguments private and persistent, which must be boolean values.  Also takes the optional keyword argument filename."""
+        """Set server-side attributes for the file.
+
+        Args:
+            **kwargs: Accepts ``private`` (bool), ``persistent`` (bool), and
+                ``filename`` (str).
+        """
         if 'private' in kwargs and kwargs['private'] in [True, False]:
             self.private = kwargs['private']
         if 'persistent' in kwargs and kwargs['persistent'] in [True, False]:
             self.persistent = kwargs['persistent']
         if 'filename' in kwargs:
-            self.filename = server.secure_filename_unicode_ok(kwargs['filename'])
+            self.filename = secure_filename_unicode_ok(kwargs['filename'])
             if kwargs['filename'] == '':
                 if hasattr(self, 'extension'):
-                    self.extension = server.secure_filename(self.extension)
+                    self.extension = secure_filename(self.extension)
                     self.filename = 'file.' + self.extension
                 else:
                     self.filename = 'file.txt'
-                kwargs['filename'] = server.secure_filename_spaces_ok(self.filename)
+                kwargs['filename'] = secure_filename_spaces_ok(self.filename)
         if 'session' in kwargs:
             del kwargs['session']
-        return server.file_set_attributes(self.number, **kwargs)
+        return file_set_attributes(self.number, **kwargs)
 
     def user_access(self, *pargs, **kwargs):
-        """Allows or disallows access to the file for a given user."""
+        """Grant or revoke access to the file for specific users.
+
+        Args:
+            *pargs: User objects whose access should be modified.
+            **kwargs: Accepts ``allow`` (bool, default True) and ``access``
+                (str) to specify access level.
+        """
         allow_user_id = []
         allow_email = []
         disallow_user_id = []
@@ -5716,10 +7285,16 @@ class DAFile(DAObject):
                             disallow_user_id.append(item)
                         elif isinstance(item, str):
                             disallow_email.append(item)
-        return server.file_user_access(self.number, allow_user_id=allow_user_id, allow_email=allow_email, disallow_user_id=disallow_user_id, disallow_email=disallow_email, disallow_all=disallow_all)
+        return file_user_access(self.number, allow_user_id=allow_user_id, allow_email=allow_email, disallow_user_id=disallow_user_id, disallow_email=disallow_email, disallow_all=disallow_all)
 
     def privilege_access(self, *pargs, **kwargs):
-        """Allows or disallows access to the file for a given privilege."""
+        """Grant or revoke access to the file for users with specific privileges.
+
+        Args:
+            *pargs (str): Privilege names to grant access.
+            **kwargs: Accepts ``disallow`` (str, list, or ``'all'``) to
+                revoke access from named privileges or all privileges.
+        """
         allow = []
         disallow = []
         disallow_all = False
@@ -5738,15 +7313,20 @@ class DAFile(DAObject):
                     for item in disallow_arg:
                         if isinstance(item, str):
                             disallow.append(item)
-        return server.file_privilege_access(self.number, allow=allow, disallow=disallow, disallow_all=disallow_all)
+        return file_privilege_access(self.number, allow=allow, disallow=disallow, disallow_all=disallow_all)
 
 
 class DAFileCollection(DAObject):
-    """Used internally by docassemble to refer to a collection of DAFile
-    objects, usually representing the same document in different
-    formats.  Attributes represent file types.  The attachments
-    feature generates objects of this type.
+    """Represent a collection of DAFile objects for the same document in multiple formats.
 
+    Created by the ``attachments`` feature to group a document's PDF, DOCX,
+    and RTF renderings. Each format is accessible as an attribute (e.g.,
+    ``collection.pdf``, ``collection.docx``).
+
+    Attributes:
+        pdf (DAFile): The PDF version of the document, if available.
+        docx (DAFile): The DOCX version of the document, if available.
+        rtf (DAFile): The RTF version of the document, if available.
     """
 
     def init(self, *pargs, **kwargs):
@@ -5759,22 +7339,30 @@ class DAFileCollection(DAObject):
         return ['pdf', 'docx', 'rtf']
 
     def fix_up(self):
-        """Makes corrections to the files and changes them in-place if necessary.
-        Raises an exception if a file is corrupt and cannot be fixed."""
+        """Attempt to repair each file in the collection in-place.
+
+        Raises:
+            Exception: If a file is corrupt and cannot be repaired.
+        """
         for ext in self._extension_list():
             if hasattr(self, ext):
                 getattr(self, ext).fix_up()
 
     def set_alt_text(self, alt_text):
-        """Sets the alt text of each of the files in the collection."""
+        """Set the alternative text on each file in the collection.
+
+        Args:
+            alt_text (str): The alt text to set on all files.
+        """
         for ext in self._extension_list():
             if hasattr(self, ext):
                 getattr(self, ext).alt_text = alt_text
 
     def get_alt_text(self):
-        """Returns the alt text for the first file in the collection.  If no
-        alt text is defined, None is returned.
+        """Return the alternative text of the first file in the collection, or None.
 
+        Returns:
+            str or None: Alt text of the first file, or None if not defined.
         """
         for ext in self._extension_list():
             if hasattr(self, ext):
@@ -5782,19 +7370,31 @@ class DAFileCollection(DAObject):
         return None
 
     def uses_acroform(self):
-        """Returns True if there is a PDF file and it uses AcroForm, otherwise returns False."""
+        """Return True if the collection has a PDF file that uses AcroForm.
+
+        Returns:
+            bool: True if the PDF uses AcroForm; False otherwise.
+        """
         if hasattr(self, 'pdf'):
             return self.pdf.uses_acroform()
         return False
 
     def is_encrypted(self):
-        """Returns True if there is a PDF file and it is encrypted, otherwise returns False."""
+        """Return True if the collection has an encrypted PDF file.
+
+        Returns:
+            bool: True if the PDF is encrypted; False otherwise.
+        """
         if hasattr(self, 'pdf'):
             return self.pdf.is_encrypted()
         return False
 
     def num_pages(self):
-        """If there is a PDF file, returns the number of pages in the file, otherwise returns 1."""
+        """Return the page count of the PDF file in the collection, or 1 if none.
+
+        Returns:
+            int: Number of pages in the PDF, or 1 if no PDF is present.
+        """
         if hasattr(self, 'pdf'):
             return self.pdf.num_pages()
         return 1
@@ -5806,9 +7406,10 @@ class DAFileCollection(DAObject):
         return None
 
     def path(self):
-        """Returns a path and filename at which one of the attachments in the
-        collection can be accessed.
+        """Return the filesystem path of the first available file in the collection.
 
+        Returns:
+            str or None: Absolute path to the first available file, or None.
         """
         the_file = self._first_file()
         if the_file is None:
@@ -5816,26 +7417,50 @@ class DAFileCollection(DAObject):
         return the_file.path()
 
     def get_docx_variables(self):
-        """Returns a list of variables used by the Jinja2 templating of a DOCX template file."""
+        """Return a list of Jinja2 variable names used in a DOCX template file.
+
+        Returns:
+            list[str]: Variable names referenced in the document template.
+        """
         if hasattr(self, 'docx'):
             return self.docx.get_docx_variables()
         return None
 
     def get_pdf_fields(self):
-        """Returns a list of fields that exist in the PDF document"""
+        """Return a list of form fields found in the PDF document.
+
+        Returns:
+            list[tuple]: Each tuple contains field information: name, value,
+                position, page number, field type, and flags.
+        """
         if hasattr(self, 'pdf'):
             return self.pdf.get_pdf_fields()
         return None
 
     def url_for(self, **kwargs):
-        """Returns a URL to one of the attachments in the collection."""
+        """Return a URL to the first available file in the collection.
+
+        Args:
+            **kwargs: Passed through to the individual file's ``url_for()``.
+
+        Returns:
+            str: URL for the first available format.
+
+        Raises:
+            DAError: If no file is found in the collection.
+        """
         for ext in self._extension_list():
             if hasattr(self, ext):
                 return getattr(self, ext).url_for(**kwargs)
         raise DAError("Could not find a file within a DACollection.")
 
     def set_attributes(self, **kwargs):
-        """Sets attributes of the file(s) stored on the server.  Takes optional keyword arguments private and persistent, which must be boolean values."""
+        """Set server-side attributes on each file in the collection.
+
+        Args:
+            **kwargs: Accepts ``private`` (bool) and ``persistent`` (bool).
+                The ``filename`` argument is ignored.
+        """
         if 'filename' in kwargs:
             del kwargs['filename']
         for ext in self._extension_list():
@@ -5843,22 +7468,34 @@ class DAFileCollection(DAObject):
                 getattr(self, ext).set_attributes(**kwargs)
 
     def user_access(self, *pargs, **kwargs):
-        """Allows or disallows access to the file(s) for a given user."""
+        """Grant or revoke access to all files in the collection for specific users.
+
+        Args:
+            *pargs: User objects whose access should be modified.
+            **kwargs: Passed through to each file's ``user_access()``.
+        """
         for ext in self._extension_list():
             if hasattr(self, ext):
                 if getattr(self, ext).ok:
                     getattr(self, ext).user_access(*pargs, **kwargs)
 
     def privilege_access(self, *pargs, **kwargs):
-        """Allows or disallows access to the file(s) for a given privilege."""
+        """Grant or revoke access to all files in the collection for specific privileges.
+
+        Args:
+            *pargs (str): Privilege names to grant access.
+            **kwargs: Passed through to each file's ``privilege_access()``.
+        """
         for ext in self._extension_list():
             if hasattr(self, ext):
                 if getattr(self, ext).ok:
                     getattr(self, ext).privilege_access(*pargs, **kwargs)
 
     def show(self, **kwargs):
-        """Inserts markup that displays each part of the file collection as an
-        image or link.
+        """Return markup that displays each file in the collection inline.
+
+        Returns:
+            str: Markup for embedding the collection files in interview output.
         """
         the_files = [getattr(self, ext).show(**kwargs) for ext in self._extension_list() if hasattr(self, ext)]
         for the_file in the_files:
@@ -5867,25 +7504,63 @@ class DAFileCollection(DAObject):
         return ' '.join(the_files)
 
     def extract_pages(self, first=None, last=None):
-        """Extracts a page range from a PDF file and returns a new PDF file"""
+        """Extract a page range from the PDF and return a new DAFile.
+
+        Args:
+            first (int, optional): First page to include (1-based). Defaults
+                to 1.
+            last (int, optional): Last page to include (inclusive). Defaults
+                to the last page.
+
+        Returns:
+            DAFile: A new DAFile containing the extracted pages.
+
+        Raises:
+            DAError: If no PDF is available.
+        """
         if not hasattr(self, 'pdf'):
             raise DAError("Cannot call extract_pages() on a DAFileCollection object without a pdf attribute.")
         return self.pdf.extract_pages(first=first, last=last)
 
     def bates_number(self, **kwargs):
-        """Makes the contents of the pdf file a Bates-numbered PDF."""
+        """Apply Bates numbering to the collection's PDF file in-place.
+
+        Args:
+            **kwargs: Passed through to the PDF file's ``bates_number()``.
+
+        Raises:
+            DAError: If the collection has no PDF attribute.
+        """
         if not hasattr(self, 'pdf'):
             raise DAError("Cannot call bates_number() on a DAFileCollection object without a pdf attribute.")
         self.pdf.bates_number(**kwargs)
 
     def make_ocr_pdf(self, **kwargs):
-        """Makes the contents of the pdf file an OCRed PDF."""
+        """Replace the collection's PDF file with an OCR'd version.
+
+        Args:
+            **kwargs: Passed through to the PDF file's ``make_ocr_pdf()``.
+
+        Raises:
+            DAError: If the collection has no PDF attribute.
+        """
         if not hasattr(self, 'pdf'):
             raise DAError("Cannot call make_ocr_pdf() on a DAFileCollection object without a pdf attribute.")
         self.pdf.make_ocr_pdf(**kwargs)
 
     def make_ocr_pdf_in_background(self, **kwargs):
-        """In the background, makes the contents of the pdf file an OCRed PDF."""
+        """Asynchronously replace the collection's PDF with an OCR'd version.
+
+        Args:
+            **kwargs: Passed through to the PDF file's
+                ``make_ocr_pdf_in_background()``.
+
+        Returns:
+            AsyncResult: A Celery chord handle for the background task.
+
+        Raises:
+            DAError: If the collection has no PDF attribute.
+        """
         if not hasattr(self, 'pdf'):
             raise DAError("Cannot call make_ocr_pdf_in_background() on a DAFileCollection object without a pdf attribute.")
         return self.pdf.make_ocr_pdf_in_background(**kwargs)
@@ -5895,9 +7570,11 @@ class DAFileCollection(DAObject):
 
 
 class DAFileList(DAList):
-    """Used internally by docassemble to refer to a list of files, such as
-    a list of files uploaded to a single variable.
+    """A list of DAFile objects, typically from a multi-file upload field.
 
+    Inherits from DAList and is used internally to manage uploaded files.
+    Each element is a DAFile. Most file operations (e.g., ``path()``,
+    ``url_for()``, ``show()``) delegate to the first element.
     """
 
     def init(self, *pargs, **kwargs):
@@ -5911,27 +7588,41 @@ class DAFileList(DAList):
         return str(self.show())
 
     def fix_up(self):
-        """Makes corrections to the files and changes them in-place if necessary.
-        Raises an exception if a file is corrupt and cannot be fixed."""
+        """Attempt to repair each file in the list in-place.
+
+        Raises:
+            Exception: If a file is corrupt and cannot be repaired.
+        """
         for item in self.elements:
             item.fix_up()
 
     def set_alt_text(self, alt_text):
-        """Sets the alt text of each of the files in the list."""
+        """Set the alternative text on each file in the list.
+
+        Args:
+            alt_text (str): The alt text to assign to all files.
+        """
         for item in self:
             item.alt_text = alt_text
 
     def get_alt_text(self):
-        """Returns the alt text for the first file in the list.  If no alt
-        text is defined, None is returned.
+        """Return the alternative text of the first file in the list, or None.
 
+        Returns:
+            str or None: Alt text of the first file, or None if the list is
+                empty or no alt text is defined.
         """
         if len(self.elements) == 0:
             return None
         return self.elements[0].get_alt_text()
 
     def num_pages(self):
-        """Returns the total number of pages in the PDF documents, or one page per non-PDF file."""
+        """Return the total page count across all files in the list.
+
+        Returns:
+            int: Sum of pages for PDF files; non-PDF files count as one page
+                each.
+        """
         result = 0
         for element in sorted(self.elements):
             if element.ok:
@@ -5939,38 +7630,71 @@ class DAFileList(DAList):
         return result
 
     def uses_acroform(self):
-        """Returns True if the first file is a PDF file and it uses AcroForm, otherwise returns False."""
+        """Return True if the first file is a PDF that uses AcroForm.
+
+        Returns:
+            bool or None: True if the first file uses AcroForm; None if the
+                list is empty.
+        """
         if len(self.elements) == 0:
             return None
         return self.elements[0].uses_acroform()
 
     def is_encrypted(self):
-        """Returns True if the first file is a PDF file and it is encrypted, otherwise returns False."""
+        """Return True if the first file is an encrypted PDF.
+
+        Returns:
+            bool or None: True if the first file is an encrypted PDF; None
+                if the list is empty.
+        """
         if len(self.elements) == 0:
             return None
         return self.elements[0].is_encrypted()
 
     def convert_to(self, output_extension, output_to=None):
-        """Converts each file in-place to a different file extension."""
+        """Convert each file in the list to a different format.
+
+        Args:
+            output_extension (str): Target file extension (e.g., ``'pdf'``).
+            output_to (DAFile or DAFileList, optional): Destination file;
+                converts in-place when None.
+        """
         for element in self.elements:
             element.convert_to(output_extension, output_to=output_to)
 
     def size_in_bytes(self):
-        """Returns the number of bytes in the first file."""
+        """Return the size in bytes of the first file, or None if the list is empty.
+
+        Returns:
+            int or None: Byte count of the first file, or None.
+        """
         if len(self.elements) == 0:
             return None
         return self.elements[0].size_in_bytes()
 
     def slurp(self, auto_decode=True):
-        """Returns the contents of the first file."""
+        """Return the contents of the first file, or None if the list is empty.
+
+        Args:
+            auto_decode (bool): If True (the default), return ``str`` for
+                text files; otherwise return ``bytes``.
+
+        Returns:
+            str, bytes, or None: File contents, or None if the list is empty.
+        """
         if len(self.elements) == 0:
             return None
         return self.elements[0].slurp(auto_decode=auto_decode)
 
     def show(self, width=None, alt_text=None):
-        """Inserts markup that displays each element in the list as an image.
-        Takes optional keyword arguments width and alt_text.
+        """Return markup that displays each file in the list inline.
 
+        Args:
+            width (str or int, optional): Display width for images.
+            alt_text (str, optional): Alternative text for images.
+
+        Returns:
+            str: Markup for embedding the files in interview output.
         """
         output = ''
         for element in sorted(self.elements):
@@ -5982,34 +7706,56 @@ class DAFileList(DAList):
         return output
 
     def path(self):
-        """Returns a path and filename at which the first file in the
-        list can be accessed.
+        """Return the filesystem path of the first file in the list.
 
+        Returns:
+            str or None: Path to the first file, or None if the list is empty.
         """
         if len(self.elements) == 0:
             return None
         return self.elements[0].path()
 
     def get_docx_variables(self):
-        """Returns a list of variables used by the Jinja2 templating of a DOCX template file."""
+        """Return a list of Jinja2 variable names used in a DOCX template file.
+
+        Returns:
+            list[str]: Variable names referenced in the document template.
+        """
         if len(self.elements) == 0:
             return None
         return self.elements[0].get_docx_variables()
 
     def get_pdf_fields(self):
-        """Returns a list of fields that exist in the PDF document"""
+        """Return a list of form fields found in the PDF document.
+
+        Returns:
+            list[tuple]: Each tuple contains field information: name, value,
+                position, page number, field type, and flags.
+        """
         if len(self.elements) == 0:
             return None
         return self.elements[0].get_pdf_fields()
 
     def url_for(self, **kwargs):
-        """Returns a URL to the first file in the list."""
+        """Return a URL for the first file in the list.
+
+        Args:
+            **kwargs: Passed through to the first file's ``url_for()``.
+
+        Returns:
+            str or None: URL for the first file, or None if the list is empty.
+        """
         if len(self.elements) == 0:
             return None
         return self.elements[0].url_for(**kwargs)
 
     def set_attributes(self, **kwargs):
-        """Sets attributes of the file(s) stored on the server.  Takes optional keyword arguments private and persistent, which must be boolean values."""
+        """Set server-side attributes on each file in the list.
+
+        Args:
+            **kwargs: Accepts ``private`` (bool) and ``persistent`` (bool).
+                The ``filename`` argument is ignored.
+        """
         if 'filename' in kwargs:
             del kwargs['filename']
         for element in sorted(self.elements):
@@ -6017,23 +7763,50 @@ class DAFileList(DAList):
                 element.set_attributes(**kwargs)
 
     def user_access(self, *pargs, **kwargs):
-        """Allows or disallows access to the file(s) for a given user."""
+        """Grant or revoke access to all files in the list for specific users.
+
+        Args:
+            *pargs: User objects whose access should be modified.
+            **kwargs: Passed through to each file's ``user_access()``.
+        """
         for element in sorted(self.elements):
             if element.ok:
                 element.user_access(*pargs, **kwargs)
 
     def privilege_access(self, *pargs, **kwargs):
-        """Allows or disallows access to the file(s) for a given privilege."""
+        """Grant or revoke access to all files in the list for specific privileges.
+
+        Args:
+            *pargs (str): Privilege names to grant access.
+            **kwargs: Passed through to each file's ``privilege_access()``.
+        """
         for element in sorted(self.elements):
             if element.ok:
                 element.privilege_access(*pargs, **kwargs)
 
     def extract_pages(self, first=None, last=None):
-        """Extracts a page range from a PDF file and returns a new PDF file"""
+        """Extract a page range from the PDF and return a new DAFile.
+
+        Args:
+            first (int, optional): First page to include (1-based). Defaults
+                to 1.
+            last (int, optional): Last page to include (inclusive). Defaults
+                to the last page.
+
+        Returns:
+            DAFile: A new DAFile containing the extracted pages.
+
+        Raises:
+            DAError: If no PDF is available.
+        """
         return self.elements[0].extract_pages(first=first, last=last)
 
     def bates_number(self, **kwargs):
-        """Makes the contents of the first file a Bates-numbered PDF of the list of files."""
+        """Apply Bates numbering to the list of files and store the result in the first file.
+
+        Args:
+            **kwargs: Passed through to the first file's ``bates_number()``.
+        """
         if len(self.elements) == 0:
             return
         if len(self.elements) > 1:
@@ -6044,7 +7817,11 @@ class DAFileList(DAList):
         return
 
     def make_ocr_pdf(self, **kwargs):
-        """Makes the contents of the first file an OCRed PDF of the list of files."""
+        """OCR the list of files and store the result in the first file.
+
+        Args:
+            **kwargs: Passed through to the first file's ``make_ocr_pdf()``.
+        """
         if len(self.elements) == 0:
             return
         if len(self.elements) > 1:
@@ -6054,7 +7831,16 @@ class DAFileList(DAList):
             self.elements[0].make_ocr_pdf(**kwargs)
 
     def make_ocr_pdf_in_background(self, **kwargs):
-        """Makes the contents of the first file an OCRed PDF of the list of files."""
+        """Asynchronously OCR the list of files and store the result in the first file.
+
+        Args:
+            **kwargs: Passed through to the first file's
+                ``make_ocr_pdf_in_background()``.
+
+        Returns:
+            AsyncResult or None: Celery chord handle, or None if the list is
+                empty.
+        """
         if len(self.elements) == 0:
             return None
         if len(self.elements) > 1:
@@ -6064,28 +7850,45 @@ class DAFileList(DAList):
 
 
 class DAStaticFile(DAObject):
+    """Represent a static file included with a docassemble package.
+
+    Provides access to files in the ``data/static/`` directory of a package.
+    Supports the same display and information methods as DAFile.
+
+    Attributes:
+        filename (str): The package-relative or fully qualified filename.
+        package (str): The Python package that contains the file.
+        extension (str): Lowercase file extension.
+        mimetype (str): MIME type of the file.
+        alt_text (str): Alternative text for image display.
+    """
 
     def init(self, *pargs, **kwargs):
         if 'filename' in kwargs and 'mimetype' not in kwargs and 'extension' not in kwargs:
-            self.extension, self.mimetype = server.get_ext_and_mimetype(kwargs['filename'])  # pylint: disable=assignment-from-none,unpacking-non-sequence
-        self.package = docassemble.base.functions.this_thread.current_question.package
+            self.extension, self.mimetype = get_ext_and_mimetype(kwargs['filename'])  # pylint: disable=assignment-from-none,unpacking-non-sequence
+        self.package = this_thread.current_question.package
         super().init(*pargs, **kwargs)
 
     def _populate(self):
         if not hasattr(self, 'extension') or not hasattr(self, 'mimetype'):
-            self.extension, self.mimetype = server.get_ext_and_mimetype(self.filename)  # pylint: disable=assignment-from-none,unpacking-non-sequence
+            self.extension, self.mimetype = get_ext_and_mimetype(self.filename)  # pylint: disable=assignment-from-none,unpacking-non-sequence
 
     def get_alt_text(self):
-        """Returns the alt text for the file.  If no alt text is defined, None
-        is returned.
+        """Return the alternative text for the file, or None if not set.
 
+        Returns:
+            str or None: The alt text string, or None if not defined.
         """
         if hasattr(self, 'alt_text'):
             return str(self.alt_text)
         return None
 
     def set_alt_text(self, alt_text):
-        """Sets the alt text for the file."""
+        """Set the alternative text for the file (used in image display).
+
+        Args:
+            alt_text (str): The alt text to associate with this file.
+        """
         self.alt_text = alt_text
 
     def _get_unqualified_reference(self):
@@ -6099,24 +7902,29 @@ class DAStaticFile(DAObject):
         return str(self.filename)
 
     def show(self, width=None, alt_text=None):
-        """Inserts markup that displays the file.  Takes optional keyword
-        arguments width and alt_text.
+        """Return markup that displays the static file inline.
 
+        Args:
+            width (str or int, optional): Display width for images.
+            alt_text (str, optional): Alternative text for the image.
+
+        Returns:
+            str: Markup string for embedding the file in interview output.
         """
         self._populate()
-        if docassemble.base.functions.this_thread.evaluation_context == 'docx':
+        if alt_text is None:
+            alt_text = self.get_alt_text()
+        if this_thread.evaluation_context == 'docx':
             if self.mimetype == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
                 return docassemble.base.file_docx.include_docx_template(self)
             if self.mimetype in ('application/pdf', 'application/rtf', 'application/vnd.oasis.opendocument.text', 'application/msword'):
                 return self._pdf_pages(width)
-            the_text = docassemble.base.file_docx.image_for_docx(docassemble.base.functions.DALocalFile(self.path()), docassemble.base.functions.this_thread.current_question, docassemble.base.functions.this_thread.misc.get('docx_template', None), width=width)
+            the_text = docassemble.base.file_docx.image_for_docx(DALocalFile(self.path()), this_thread.current_question, this_thread.misc.get('docx_template', None), width=width, alt_text=alt_text)
             return the_text
         if width is not None:
             the_width = str(width)
         else:
             the_width = 'None'
-        if alt_text is None:
-            alt_text = self.get_alt_text()
         if alt_text is not None:
             the_alt_text = the_alt_text = re.sub(r'\]', '', str(alt_text))
         else:
@@ -6133,22 +7941,45 @@ class DAStaticFile(DAObject):
         return docassemble.base.file_docx.pdf_pages(file_info, width)
 
     def uses_acroform(self):
-        """Returns True if the file is a PDF file and it uses AcroForm, otherwise returns False."""
-        file_info = server.file_finder(self._get_unqualified_reference())
+        """Return True if the static file is a PDF that uses AcroForm.
+
+        Returns:
+            bool: True if the file uses AcroForm; False otherwise.
+        """
+        file_info = file_finder(self._get_unqualified_reference())
         return file_info.get('acroform', False)
 
     def is_encrypted(self):
-        """Returns True if the file is a PDF file and it is encrypted, otherwise returns False."""
-        file_info = server.file_finder(self._get_unqualified_reference())
+        """Return True if the file is an encrypted PDF.
+
+        Returns:
+            bool: True if the file is an encrypted PDF; False otherwise.
+        """
+        file_info = file_finder(self._get_unqualified_reference())
         return file_info.get('encrypted', False)
 
     def size_in_bytes(self):
-        """Returns the number of bytes in the file."""
+        """Return the size of the file in bytes.
+
+        Returns:
+            int: Number of bytes in the file.
+        """
         the_path = self.path()
         return os.path.getsize(the_path)
 
     def slurp(self, auto_decode=True):
-        """Returns the contents of the file."""
+        """Return the entire contents of the file as a string or bytes.
+
+        Args:
+            auto_decode (bool): If True (the default), return a ``str`` for
+                text and JSON files; otherwise return ``bytes``.
+
+        Returns:
+            str or bytes: File contents.
+
+        Raises:
+            DAError: If the file does not yet exist on disk.
+        """
         the_path = self.path()
         if not os.path.isfile(the_path):
             raise DAError("File " + str(the_path) + " does not exist.")
@@ -6160,20 +7991,32 @@ class DAStaticFile(DAObject):
                 return f.read()
 
     def path(self):
-        """Returns a path and filename at which the file can be accessed.
+        """Return the filesystem path at which the static file can be accessed.
 
+        Returns:
+            str or None: Absolute filesystem path to the file, or None if not
+                found.
         """
-        file_info = server.file_finder(self._get_unqualified_reference())
+        file_info = file_finder(self._get_unqualified_reference())
         return file_info.get('fullpath', None)
 
     def get_docx_variables(self):
-        """Returns a list of variables used by the Jinja2 templating of a DOCX template file."""
-        return docassemble.base.parse.get_docx_variables(self.path())
+        """Return a list of Jinja2 variable names used in a DOCX template file.
+
+        Returns:
+            list[str]: Variable names referenced in the document template.
+        """
+        return get_docx_variables(self.path())
 
     def get_pdf_fields(self):
-        """Returns a list of fields that exist in the PDF document"""
+        """Return a list of form fields found in the PDF document.
+
+        Returns:
+            list[tuple]: Each tuple contains field information: name, value,
+                position, page number, field type, and flags.
+        """
         results = []
-        all_items = docassemble.base.pdftk.read_fields(self.path())
+        all_items = read_fields(self.path())
         if all_items is not None:
             for item in all_items:
                 the_type = re.sub(r'[^/A-Za-z]', '', str(item[4]))
@@ -6184,7 +8027,16 @@ class DAStaticFile(DAObject):
         return results
 
     def url_for(self, **kwargs):
-        """Returns a URL to the static file."""
+        """Return a URL that points to the static file.
+
+        Args:
+            **kwargs: Optional keyword arguments. ``external=True`` generates
+                an absolute URL; ``attachment=True`` sets the
+                Content-Disposition header to trigger a download.
+
+        Returns:
+            str: URL to the static file.
+        """
         the_args = {}
         for key, val in kwargs.items():
             the_args[key] = val
@@ -6194,8 +8046,8 @@ class DAStaticFile(DAObject):
         if 'attachment' in kwargs:
             the_args['_attachment'] = kwargs['attachment']
             del the_args['attachment']
-        the_args['question'] = docassemble.base.functions.this_thread.current_question
-        return server.url_finder(self._get_unqualified_reference(), **the_args)
+        the_args['question'] = this_thread.current_question
+        return url_finder(self._get_unqualified_reference(), **the_args)
 
     def _is_pdf(self):
         if hasattr(self, 'extension') and self.extension.lower() == 'pdf':
@@ -6209,7 +8061,7 @@ class DAStaticFile(DAObject):
 
 
 class DAEmailRecipientList(DAList):
-    """Represents a list of DAEmailRecipient objects."""
+    """A list of DAEmailRecipient objects used to address an outgoing email."""
 
     def init(self, *pargs, **kwargs):
         # logmessage("DAEmailRecipientList: pargs is " + str(pargs) + " and kwargs is " + str(kwargs))
@@ -6226,9 +8078,11 @@ class DAEmailRecipientList(DAList):
 
 
 class DAEmailRecipient(DAObject):
-    """An object type used within DAEmail objects to represent a single
-    e-mail address and the name associated with that e-mail address.
+    """A single email recipient with a name and address.
 
+    Attributes:
+        name (str): Display name of the recipient.
+        address (str): Email address of the recipient.
     """
 
     def init(self, *pargs, **kwargs):
@@ -6242,7 +8096,16 @@ class DAEmailRecipient(DAObject):
         super().init(*pargs, **kwargs)
 
     def email_address(self, include_name=None):
-        """Returns a properly formatted e-mail address for the recipient."""
+        """Return the recipient's email address, optionally including the display name.
+
+        Args:
+            include_name (bool or None): If True, include the name in RFC 5321
+                format (``"Name" <address>``). If None (the default), include
+                the name only when it is non-empty.
+
+        Returns:
+            str: Formatted email address string.
+        """
         if hasattr(self, 'empty') and self.empty:
             return ''
         if include_name is True or (include_name is not False and self.name is not None and self.name != ''):
@@ -6263,7 +8126,7 @@ class DAEmailRecipient(DAObject):
             return 'EMAIL NOT DEFINED'
         if self.address == '' and name != '':
             return name
-        if docassemble.base.functions.this_thread.evaluation_context == 'docx':
+        if this_thread.evaluation_context == 'docx':
             return str(self.address)
         if name == '' and self.address != '':
             return '[' + str(self.address) + '](mailto:' + str(self.address) + ')'
@@ -6271,9 +8134,17 @@ class DAEmailRecipient(DAObject):
 
 
 class DAEmail(DAObject):
-    """An object type used to represent an e-mail that has been received
-    through the e-mail receiving feature.
+    """An email message received through docassemble's email-receiving feature.
 
+    Attributes:
+        subject (str): Subject line of the received email.
+        from_address (DAEmailRecipient): Sender of the email.
+        to_address (DAEmailRecipientList): Primary recipients.
+        cc_address (DAEmailRecipientList): Carbon-copy recipients.
+        reply_to (DAEmailRecipient): Reply-to address, if present.
+        body_text (str): Plain-text body of the email.
+        body_html (str): HTML body of the email.
+        attachments (DAFileList): Files attached to the email.
     """
 
     def __str__(self):
@@ -6281,9 +8152,14 @@ class DAEmail(DAObject):
 
 
 class DATemplate(DAObject):
-    """The class used for Markdown templates.  A template block saves to
-    an object of this type.  The two attributes are "subject" and
-    "content." """
+    """A Markdown template created from a ``template`` block.
+
+    Attributes:
+        subject (str): Subject line of the template (used for email subjects).
+        content (str): Markdown body of the template.
+        decorations (list): List of decoration identifiers attached to the
+            template.
+    """
 
     def init(self, *pargs, **kwargs):
         if 'content' in kwargs:
@@ -6301,18 +8177,26 @@ class DATemplate(DAObject):
                     self.decorations.append(decoration)
 
     def show(self, **kwargs):  # pylint: disable=unused-argument
-        """Displays the contents of the template."""
+        """Return the rendered content of the template as a string.
+
+        Returns:
+            str: Rendered template content.
+        """
         return str(self)
 
     def show_as_markdown(self, **kwargs):  # pylint: disable=unused-argument
-        """Displays the contents of the template."""
+        """Return the raw Markdown content of the template.
+
+        Returns:
+            str: Markdown source of the template content.
+        """
         return str(self.content)
 
     def __str__(self):
-        if docassemble.base.functions.this_thread.evaluation_context == 'docx':
+        if this_thread.evaluation_context == 'docx':
             content = self.content
             content = re.sub(r'\\_', r'\\\\_', content)
-            return str(docassemble.base.file_docx.markdown_to_docx(content, docassemble.base.functions.this_thread.current_question, docassemble.base.functions.this_thread.misc.get('docx_template', None)))
+            return str(markdown_to_docx(content, this_thread.current_question, this_thread.misc.get('docx_template', None)))
         return str(self.content)
 
 
@@ -6357,7 +8241,7 @@ def text_of_table(table_info, orig_user_dict, temp_vars, editable=True):
             the_iterable = the_iterable.complete_elements()
         elif table_info.show_incomplete and the_iterable.gathering_started():
             the_iterable = the_iterable.elements
-        elif docassemble.base.functions.get_gathering_mode(the_iterable.instanceName):
+        elif get_gathering_mode(the_iterable.instanceName):
             the_iterable = the_iterable.complete_elements()
     contents = []
     if hasattr(the_iterable, 'items') and callable(the_iterable.items):
@@ -6482,17 +8366,17 @@ class DALazyTemplate(DAObject):
         the_args = {}
         for key, val in kwargs.items():
             the_args[key] = val
-        the_args['status'] = docassemble.base.functions.this_thread.interview_status
-        the_args['question'] = docassemble.base.functions.this_thread.current_question
-        return docassemble.base.filter.markdown_to_html(self.subject, **the_args)
+        the_args['status'] = this_thread.interview_status
+        the_args['question'] = this_thread.current_question
+        return markdown_to_html(self.subject, **the_args)
 
     def content_as_html(self, **kwargs):
         the_args = {}
         for key, val in kwargs.items():
             the_args[key] = val
-        the_args['status'] = docassemble.base.functions.this_thread.interview_status
-        the_args['question'] = docassemble.base.functions.this_thread.current_question
-        return docassemble.base.filter.markdown_to_html(self.content, **the_args)
+        the_args['status'] = this_thread.interview_status
+        the_args['question'] = this_thread.current_question
+        return markdown_to_html(self.content, **the_args)
 
     @property
     def subject(self):
@@ -6526,9 +8410,9 @@ class DALazyTemplate(DAObject):
         user_dict_copy.update(self.tempvars)
         user_dict_copy.update(kwargs)
         content = self.source_content.text(user_dict_copy).rstrip()
-        if docassemble.base.functions.this_thread.evaluation_context == 'docx' and server.daconfig.get('new template markdown behavior', False):
+        if this_thread.evaluation_context == 'docx' and get_configuration().get('new template markdown behavior', False):
             content = re.sub(r'\\_', r'\\\\_', content)
-            return str(docassemble.base.file_docx.markdown_to_docx(content, docassemble.base.functions.this_thread.current_question, docassemble.base.functions.this_thread.misc.get('docx_template', None)))
+            return str(markdown_to_docx(content, this_thread.current_question, this_thread.misc.get('docx_template', None)))
         return content
 
     def show_as_markdown(self, **kwargs):
@@ -6541,10 +8425,10 @@ class DALazyTemplate(DAObject):
         return self.source_content.text(user_dict_copy).rstrip()
 
     def __str__(self):
-        if docassemble.base.functions.this_thread.evaluation_context == 'docx' and server.daconfig.get('new template markdown behavior', False):
+        if this_thread.evaluation_context == 'docx' and get_configuration().get('new template markdown behavior', False):
             content = self.content
             content = re.sub(r'\\_', r'\\\\_', content)
-            return str(docassemble.base.file_docx.markdown_to_docx(content, docassemble.base.functions.this_thread.current_question, docassemble.base.functions.this_thread.misc.get('docx_template', None)))
+            return str(markdown_to_docx(content, this_thread.current_question, this_thread.misc.get('docx_template', None)))
         return str(self.content)
 
 
@@ -6553,7 +8437,7 @@ class DALazyTableTemplate(DALazyTemplate):
 
     def show(self, **kwargs):
         """Displays the contents of the table."""
-        if docassemble.base.functions.this_thread.evaluation_context == 'docx':
+        if this_thread.evaluation_context == 'docx':
             return word("ERROR: you cannot insert a table into a .docx document")
         if kwargs.get('editable', True):
             return str(self.content)
@@ -6577,6 +8461,7 @@ class DALazyTableTemplate(DALazyTemplate):
         if file_format not in ('json', 'xlsx', 'csv'):
             raise DAError("export: unsupported file format")
         header_output, contents = self.header_and_contents()
+        import pandas  # pylint: disable=import-outside-toplevel
         df = pandas.DataFrame.from_records(contents, columns=header_output)
         if output_to is None:
             output_to = DAFile()
@@ -6610,13 +8495,16 @@ class DALazyTableTemplate(DALazyTemplate):
     def as_df(self):
         """Returns the table as a pandas data frame"""
         header_output, contents = self.header_and_contents()
+        import pandas  # pylint: disable=import-outside-toplevel
         return pandas.DataFrame.from_records(contents, columns=header_output)
 
     def export_safe_eval(self, x, user_dict_copy):
-        try:
-            return table_safe(eval(x, user_dict_copy))
-        except:
-            return table_safe(word(self.table_info.not_available_label))
+
+        with evaluation_context('export'):
+            try:
+                return table_safe(eval(x, user_dict_copy))
+            except:
+                return table_safe(word(self.table_info.not_available_label))
 
     def header_and_contents(self):
         if not hasattr(self, 'table_info'):
@@ -6634,7 +8522,7 @@ class DALazyTableTemplate(DALazyTemplate):
                 the_iterable = the_iterable.complete_elements()
             elif self.table_info.show_incomplete and the_iterable.gathering_started():
                 the_iterable = the_iterable.elements
-            elif docassemble.base.functions.get_gathering_mode(the_iterable.instanceName):
+            elif get_gathering_mode(the_iterable.instanceName):
                 the_iterable = the_iterable.complete_elements()
         contents = []
         if hasattr(the_iterable, 'items') and callable(the_iterable.items):
@@ -6704,8 +8592,25 @@ class DALazyTableTemplate(DALazyTemplate):
 
 
 def selections(*pargs, **kwargs):
-    """Packs a list of objects in the appropriate format for including
-    as code in a multiple-choice field."""
+    """Build a list of choice dictionaries from DAObject instances for use in a multiple-choice field.
+
+    Args:
+        *pargs: One or more DAObject instances, DAList/DASet collections, or
+            plain lists containing DAObjects to include as choices.
+        **kwargs: Optional keyword arguments:
+            - ``object_labeler`` (callable): Function that returns the display
+              label for each object. Defaults to ``str``.
+            - ``help_generator`` (callable): Function that returns help text
+              for each object, or None to omit help.
+            - ``image_generator`` (callable): Function that returns an image
+              reference for each object, or None to omit images.
+            - ``exclude``: Object(s) to exclude from the choices.
+            - ``default``: Object(s) to mark as selected by default.
+
+    Returns:
+        list[dict]: List of choice dictionaries suitable for use as ``code``
+            in a ``choices`` field.
+    """
     if 'object_labeler' in kwargs:
         def object_labeler(x):
             return str(kwargs['object_labeler'](x))
@@ -6792,8 +8697,8 @@ def objects_from_data(data, recursive=True, gathered=True, name=None, package=No
         del frame
     else:
         thename = name
-    if package is None and docassemble.base.functions.this_thread.current_question is not None:
-        package = docassemble.base.functions.this_thread.current_question.package
+    if package is None and this_thread.current_question is not None:
+        package = this_thread.current_question.package
     if thename is None:
         objects = DAList('objects')
         objects.set_random_instance_name()
@@ -6819,7 +8724,30 @@ def objects_from_data(data, recursive=True, gathered=True, name=None, package=No
 
 
 def objects_from_file(file_ref, recursive=True, gathered=True, name=None, use_objects=False, package=None):
-    """A utility function for initializing a group of objects from a YAML file written in a certain format."""
+    """Load and return objects from a YAML or JSON source file in the ``sources`` folder.
+
+    Args:
+        file_ref (DAFile, DAFileList, DAFileCollection, or int): Reference to
+            the file containing the object data.
+        recursive (bool): If True (default), recursively convert nested
+            structures into docassemble objects.
+        gathered (bool): If True (default), mark resulting collections as
+            gathered. If False, reset gathered state so the interview can
+            prompt for more items.
+        name (str or None): Instance name to assign to the returned object.
+            If None, the variable name at the call site is used.
+        use_objects (bool): If True, convert dicts and lists into DADict and
+            DAList objects instead of plain Python types.
+        package (str or None): Package context for locating the file. Defaults
+            to the current interview's package.
+
+    Returns:
+        DAObject, DAList, DADict, or a plain value: The deserialized object(s).
+
+    Raises:
+        DAError: If no file reference is provided.
+        SystemError: If the referenced file cannot be found.
+    """
     if isinstance(file_ref, DAFileCollection):
         file_ref = file_ref._first_file()
     if isinstance(file_ref, DAFileList) and len(file_ref.elements):
@@ -6840,9 +8768,9 @@ def objects_from_file(file_ref, recursive=True, gathered=True, name=None, use_ob
     else:
         thename = name
     # logmessage("objects_from_file: thename is " + str(thename))
-    if package is None and docassemble.base.functions.this_thread.current_question is not None:
-        package = docassemble.base.functions.this_thread.current_question.package
-    file_info = server.file_finder(file_ref, folder='sources', package=package)
+    if package is None and this_thread.current_question is not None:
+        package = this_thread.current_question.package
+    file_info = file_finder(file_ref, folder='sources', package=package)
     if file_info is None or 'path' not in file_info:
         raise SystemError('objects_from_file: file reference ' + str(file_ref) + ' not found')
     if thename is None:
@@ -6919,7 +8847,7 @@ def recurse_obj(the_object, recursive=True, use_objects=False):
             if not constructor:
                 if 'module' in the_object:
                     if the_object['module'].startswith('.'):
-                        module_name = docassemble.base.functions.this_thread.current_package + the_object['module']
+                        module_name = this_thread.current_package + the_object['module']
                     else:
                         module_name = the_object['module']
                     new_module = __import__(module_name, globals(), locals(), [the_object['object']], 0)
@@ -6939,6 +8867,8 @@ def recurse_obj(the_object, recursive=True, use_objects=False):
                     # if isinstance(new_obj, DAList) or isinstance(new_obj, DADict) or isinstance(new_obj, DASet):
                     #    new_obj.gathered = True
                     objects.append(constructor(**transformed_item))
+                if use_objects:
+                    return DAList('return_object', elements=objects)
                 return objects
             if 'item' in the_object:
                 item = the_object['item']
@@ -6971,19 +8901,44 @@ def recurse_obj(the_object, recursive=True, use_objects=False):
 
 
 class DALink(DAObject):
-    """An object type Represents a hyperlink to a URL."""
+    """A hyperlink to a URL that renders appropriately in each output context.
+
+    Attributes:
+        url (str): The destination URL.
+        anchor_text (str): The visible link text.
+    """
 
     def __str__(self):
         return str(self.show())
 
     def show(self):
-        """In the DOCX context, returns a DOCX hyperlink. Otherwise, returns a Markdown hyperlink."""
-        if docassemble.base.functions.this_thread.evaluation_context == 'docx':
-            return docassemble.base.file_docx.create_hyperlink(self.url, self.anchor_text, docassemble.base.functions.this_thread.misc.get('docx_template', None))
+        """Return a hyperlink rendered for the current output context.
+
+        Returns:
+            str or docx Run: A DOCX hyperlink object when evaluated inside a
+                DOCX template; a Markdown hyperlink string otherwise.
+        """
+        if this_thread.evaluation_context == 'docx':
+            return docassemble.base.file_docx.create_hyperlink(self.url, self.anchor_text, this_thread.misc.get('docx_template', None))
         return '[%s](%s)' % (self.anchor_text, self.url)
 
 
 class DAContext(DADict):
+    """A context-sensitive value that renders differently depending on the output format.
+
+    When converted to a string, the value appropriate for the current output
+    context (``question``, ``docx``, ``pdf``, ``pandoc``, or ``document``) is
+    returned.
+
+    Attributes:
+        question (str): Text used in interview questions (default context).
+        document (str): Text used in PDF and DOCX document contexts when no
+            more-specific key is present.
+        docx (str): Text used in DOCX documents (overrides ``document``).
+        pdf (str): Text used in PDF documents (overrides ``document``).
+        pandoc (str): Text used in Pandoc-rendered documents (overrides
+            ``document``).
+    """
 
     def init(self, *pargs, **kwargs):
         super().init()
@@ -6999,10 +8954,10 @@ class DAContext(DADict):
             self[key] = val
 
     def __str__(self):
-        if isinstance(docassemble.base.functions.this_thread.evaluation_context, str) and docassemble.base.functions.this_thread.evaluation_context.startswith('pandoc'):
+        if isinstance(this_thread.evaluation_context, str) and this_thread.evaluation_context.startswith('pandoc'):
             context = 'pandoc'
         else:
-            context = docassemble.base.functions.this_thread.evaluation_context
+            context = this_thread.evaluation_context
         if context in ('docx', 'pdf', 'pandoc'):
             if context in self.elements:
                 return str(self.elements[context])
@@ -7073,39 +9028,66 @@ class DAUserLocal(DAObject):
 
 
 class DAGlobal(DAObject):
-    """A class for objects that are stored in an unencrypted global area outside of the interview answers."""
+    """An object whose attributes are persisted in unencrypted global storage outside the interview session.
+
+    Attributes saved on this object are written to a server-side SQL store keyed
+    by ``base`` and ``key``, and are restored automatically each time the object
+    is unpickled.
+
+    Attributes:
+        base (str): Storage scope — ``'user'`` (per-user), ``'interview'``
+            (per-interview), or ``'global'`` (site-wide). Defaults to
+            ``'user'``.
+        key (str): Unique identifier for this object within the chosen base.
+            Defaults to a random 32-character alphanumeric string.
+    """
 
     @classmethod
     def keys(cls, base):
         if base == 'interview':
-            globalbase = 'da:daglobal:i:' + str(docassemble.base.functions.this_thread.current_info.get('yaml_filename', ''))
+            globalbase = 'da:daglobal:i:' + str(this_thread.current_info.get('yaml_filename', ''))
         elif base == 'global':
             globalbase = 'da:daglobal:global'
         else:
-            globalbase = 'da:daglobal:userid:' + str(docassemble.base.functions.this_thread.current_info['user']['the_user_id'])
-        return server.server_sql_keys(globalbase + ':')
+            globalbase = 'da:daglobal:userid:' + str(this_thread.current_info['user']['the_user_id'])
+        return server_sql_keys(globalbase + ':')
 
     @classmethod
     def defined(cls, base, key):
-        """Returns True if the key exists in the data store, otherwise returns False."""
+        """Return True if a DAGlobal value exists for the given base and key.
+
+        Args:
+            base (str): Storage scope (``'user'``, ``'interview'``, or
+                ``'global'``).
+            key (str): The key to look up.
+
+        Returns:
+            bool: True if the key exists; False otherwise.
+        """
         if base == 'interview':
-            globalkey = 'da:daglobal:i:' + str(docassemble.base.functions.this_thread.current_info.get('yaml_filename', '')) + ':' + str(key)
+            globalkey = 'da:daglobal:i:' + str(this_thread.current_info.get('yaml_filename', '')) + ':' + str(key)
         elif base == 'global':
             globalkey = 'da:daglobal:global:' + str(key)
         else:
-            globalkey = 'da:daglobal:userid:' + str(docassemble.base.functions.this_thread.current_info['user']['the_user_id']) + ':' + str(key)
-        return server.server_sql_defined(globalkey)
+            globalkey = 'da:daglobal:userid:' + str(this_thread.current_info['user']['the_user_id']) + ':' + str(key)
+        return server_sql_defined(globalkey)
 
     @classmethod
     def remove(cls, base, key):
-        """Deletes the key from the data store."""
+        """Delete the stored value for the given base and key.
+
+        Args:
+            base (str): Storage scope (``'user'``, ``'interview'``, or
+                ``'global'``).
+            key (str): The key to delete.
+        """
         if base == 'interview':
-            globalkey = 'da:daglobal:i:' + str(docassemble.base.functions.this_thread.current_info.get('yaml_filename', '')) + ':' + str(key)
+            globalkey = 'da:daglobal:i:' + str(this_thread.current_info.get('yaml_filename', '')) + ':' + str(key)
         elif base == 'global':
             globalkey = 'da:daglobal:global:' + str(key)
         else:
-            globalkey = 'da:daglobal:userid:' + str(docassemble.base.functions.this_thread.current_info['user']['the_user_id']) + ':' + str(key)
-        server.server_sql_delete(globalkey)
+            globalkey = 'da:daglobal:userid:' + str(this_thread.current_info['user']['the_user_id']) + ':' + str(key)
+        server_sql_delete(globalkey)
 
     def init(self, *pargs, **kwargs):
         super().init(*pargs, **kwargs)
@@ -7114,12 +9096,12 @@ class DAGlobal(DAObject):
         if 'key' not in kwargs:
             self.key = random_alphanumeric(32)
         if self.base == 'interview':
-            globalkey = 'da:daglobal:i:' + str(docassemble.base.functions.this_thread.current_info.get('yaml_filename', '')) + ':' + str(self.key)
+            globalkey = 'da:daglobal:i:' + str(this_thread.current_info.get('yaml_filename', '')) + ':' + str(self.key)
         elif self.base == 'global':
             globalkey = 'da:daglobal:global:' + str(self.key)
         else:
-            globalkey = 'da:daglobal:userid:' + str(docassemble.base.functions.this_thread.current_info['user']['the_user_id']) + ':' + str(self.key)
-        saved_dict = server.server_sql_get(globalkey)  # pylint: disable=assignment-from-none
+            globalkey = 'da:daglobal:userid:' + str(this_thread.current_info['user']['the_user_id']) + ':' + str(self.key)
+        saved_dict = server_sql_get(globalkey)  # pylint: disable=assignment-from-none
         if isinstance(saved_dict, dict):
             for key, val in saved_dict.items():
                 setattr(self, key, val)
@@ -7127,11 +9109,11 @@ class DAGlobal(DAObject):
     def __getstate__(self):
         if hasattr(self, 'base') and hasattr(self, 'key'):
             if self.base == 'interview':
-                globalkey = 'da:daglobal:i:' + str(docassemble.base.functions.this_thread.current_info.get('yaml_filename', '')) + ':' + str(self.key)
+                globalkey = 'da:daglobal:i:' + str(this_thread.current_info.get('yaml_filename', '')) + ':' + str(self.key)
             elif self.base == 'global':
                 globalkey = 'da:daglobal:global:' + str(self.key)
             else:
-                globalkey = 'da:daglobal:userid:' + str(docassemble.base.functions.this_thread.current_info['user']['the_user_id']) + ':' + str(self.key)
+                globalkey = 'da:daglobal:userid:' + str(this_thread.current_info['user']['the_user_id']) + ':' + str(self.key)
             dict_to_save = copy.copy(self.__dict__)
             dict_to_return = {'attrList': []}
             if 'instanceName' in dict_to_save:
@@ -7146,7 +9128,7 @@ class DAGlobal(DAObject):
             if 'key' in dict_to_save:
                 dict_to_return['key'] = dict_to_save['key']
                 del dict_to_save['key']
-            server.server_sql_set(globalkey, dict_to_save, encrypted=False)
+            server_sql_set(globalkey, dict_to_save, encrypted=False)
             return dict_to_return
         dict_to_return = copy.copy(self.__dict__)
         return dict_to_return
@@ -7155,35 +9137,48 @@ class DAGlobal(DAObject):
         self.__dict__ = pickle_dict
         if 'base' in pickle_dict and 'key' in pickle_dict:
             if pickle_dict['base'] == 'interview':
-                globalkey = 'da:daglobal:i:' + str(docassemble.base.functions.this_thread.current_info.get('yaml_filename', '')) + ':' + str(pickle_dict['key'])
+                globalkey = 'da:daglobal:i:' + str(this_thread.current_info.get('yaml_filename', '')) + ':' + str(pickle_dict['key'])
             elif pickle_dict['base'] == 'global':
                 globalkey = 'da:daglobal:global:' + str(pickle_dict['key'])
             else:
-                globalkey = 'da:daglobal:userid:' + str(docassemble.base.functions.this_thread.current_info['user']['the_user_id']) + ':' + str(pickle_dict['key'])
+                globalkey = 'da:daglobal:userid:' + str(this_thread.current_info['user']['the_user_id']) + ':' + str(pickle_dict['key'])
 
-            saved_dict = server.server_sql_get(globalkey)  # pylint: disable=assignment-from-none
+            saved_dict = server_sql_get(globalkey)  # pylint: disable=assignment-from-none
             if isinstance(saved_dict, dict):
                 for key, val in saved_dict.items():
                     setattr(self, key, val)
 
     def delete(self):
-        """Deletes the data in the global storage area and undefines all attributes."""
+        """Delete all data from global storage and undefine all object attributes."""
         if hasattr(self, 'base') and hasattr(self, 'key'):
             if self.base == 'interview':
-                globalkey = 'da:daglobal:i:' + docassemble.base.functions.this_thread.current_info.get('yaml_filename', '') + ':' + self.key
+                globalkey = 'da:daglobal:i:' + this_thread.current_info.get('yaml_filename', '') + ':' + self.key
             elif self.base == 'global':
                 globalkey = 'da:daglobal:global:' + self.key
             else:
-                globalkey = 'da:daglobal:userid:' + str(docassemble.base.functions.this_thread.current_info['user']['the_user_id']) + ':' + self.key
-            server.server_sql_delete(globalkey)
+                globalkey = 'da:daglobal:userid:' + str(this_thread.current_info['user']['the_user_id']) + ':' + self.key
+            server_sql_delete(globalkey)
             self.__dict__ = {'instanceName': self.instanceName, 'attrList': [], 'has_nonrandom_instance_name': self.has_nonrandom_instance_name}
 
 
 class DAStore(DAObject):
-    """A class used to save objects to SQL."""
+    """A key-value store backed by server-side SQL, with optional encryption.
+
+    Attributes:
+        base (str): Storage scope — ``'user'`` (per-user, encrypted),
+            ``'interview'`` (per-interview, unencrypted), ``'session'``
+            (per-session, encrypted), ``'global'`` (site-wide, unencrypted),
+            or a custom string prefix. Defaults to ``'user'``.
+        encrypted (bool): If set, overrides the default encryption behavior
+            for the chosen ``base``.
+    """
 
     def is_encrypted(self):
-        """Returns True if the storage object is using encryption, otherwise returns False."""
+        """Return True if data is stored with encryption.
+
+        Returns:
+            bool: True if encryption is enabled for this store.
+        """
         if hasattr(self, 'encrypted'):
             return self.encrypted
         if hasattr(self, 'base'):
@@ -7201,39 +9196,66 @@ class DAStore(DAObject):
     def _get_base_key(self):
         if hasattr(self, 'base'):
             if self.base == 'interview':
-                return 'da:i:' + docassemble.base.functions.this_thread.current_info.get('yaml_filename', '')
+                return 'da:i:' + this_thread.current_info.get('yaml_filename', '')
             if self.base == 'user':
-                return 'da:userid:' + str(docassemble.base.functions.this_thread.current_info['user']['the_user_id'])
+                return 'da:userid:' + str(this_thread.current_info['user']['the_user_id'])
             if self.base == 'session':
-                return 'da:uid:' + get_uid() + ':i:' + docassemble.base.functions.this_thread.current_info.get('yaml_filename', '')
+                return 'da:uid:' + get_uid() + ':i:' + this_thread.current_info.get('yaml_filename', '')
             if self.base == 'global':
                 return 'da:global'
             return str(self.base)
-        return 'da:userid:' + str(docassemble.base.functions.this_thread.current_info['user']['the_user_id'])
+        return 'da:userid:' + str(this_thread.current_info['user']['the_user_id'])
 
     def defined(self, key):
-        """Returns True if the key exists in the data store, otherwise returns False."""
+        """Return True if the given key exists in the store.
+
+        Args:
+            key (str): Key to check.
+
+        Returns:
+            bool: True if the key exists; False otherwise.
+        """
         the_key = self._get_base_key() + ':' + key
-        return server.server_sql_defined(the_key)
+        return server_sql_defined(the_key)
 
     def get(self, key):
-        """Reads an object from the data store for the given key."""
+        """Retrieve the value stored under the given key.
+
+        Args:
+            key (str): Key to retrieve.
+
+        Returns:
+            object: The stored value, or None if not found.
+        """
         the_key = self._get_base_key() + ':' + key
-        return server.server_sql_get(the_key, secret=docassemble.base.functions.this_thread.current_info.get('secret', None))
+        return server_sql_get(the_key, secret=this_thread.current_info.get('secret', None))
 
     def set(self, key, the_value):
-        """Writes an object to the data store under the given key."""
+        """Store a value under the given key.
+
+        Args:
+            key (str): Key under which to store the value.
+            the_value (object): Value to store.
+        """
         the_key = self._get_base_key() + ':' + key
-        server.server_sql_set(the_key, the_value, encrypted=self.is_encrypted(), secret=docassemble.base.functions.this_thread.current_info.get('secret', None), the_user_id=docassemble.base.functions.this_thread.current_info['user']['the_user_id'])
+        server_sql_set(the_key, the_value, encrypted=self.is_encrypted(), secret=this_thread.current_info.get('secret', None), the_user_id=this_thread.current_info['user']['the_user_id'])
 
     def delete(self, key):
-        """Deletes an object from the data store"""
+        """Delete the value stored under the given key.
+
+        Args:
+            key (str): Key to delete.
+        """
         the_key = self._get_base_key() + ':' + key
-        server.server_sql_delete(the_key)
+        server_sql_delete(the_key)
 
     def keys(self):
-        """Returns a list of keys in use."""
-        return server.server_sql_keys(self._get_base_key() + ':')
+        """Return a list of all keys currently stored.
+
+        Returns:
+            list[str]: Keys present in this store.
+        """
+        return server_sql_keys(self._get_base_key() + ':')
 
 
 class BearerAuth(AuthBase):
@@ -7247,7 +9269,26 @@ class BearerAuth(AuthBase):
 
 
 class DAWeb(DAObject):
-    """A class used to call external APIs"""
+    """An HTTP client for calling external REST APIs from an interview.
+
+    Attributes:
+        base_url (str): Base URL prepended to relative paths passed to HTTP
+            methods.
+        headers (dict): Default request headers merged into every call.
+        cookies (dict): Default cookies sent with every call and updated from
+            each response.
+        auth (dict): Authentication credentials. The ``type`` key selects the
+            scheme (``'basic'``, ``'digest'``, or ``'bearer'``).
+        json_body (bool): If True (the default), POST/PUT/PATCH bodies are
+            sent as JSON; otherwise as form-encoded data.
+        on_failure: Default value returned (or exception raised) when a
+            request fails. Use ``'raise'`` to raise a ``DAWebError``.
+        on_success: Default value returned on success. By default the parsed
+            JSON response (or raw text) is returned.
+        success_code (int or list[int]): HTTP status code(s) considered
+            successful. Defaults to any 2xx code.
+        task (str): Interview task name to mark as performed on success.
+    """
 
     def _get_base_url(self):
         if hasattr(self, 'base_url'):
@@ -7405,7 +9446,7 @@ class DAWeb(DAObject):
                 if not isinstance(key, str):
                     raise DAError("DAWeb.call: files must be a dictionary of string keys")
                 try:
-                    path = server.path_from_reference(val)
+                    path = path_from_reference(val)
                     logmessage("path is " + str(path))
                     assert path is not None
                 except:
@@ -7489,72 +9530,237 @@ class DAWeb(DAObject):
         return the_json_response if the_json_response is not None else r.text
 
     def get(self, url, data=None, params=None, headers=None, json_body=None, on_failure=None, on_success=None, auth=None, cookies=None, task=None, task_persistent=None):
-        """Makes a GET request"""
+        """Send an HTTP GET request.
+
+        Args:
+            url (str): Target URL or path relative to ``base_url``.
+            data (dict): Query parameters (merged with ``params``).
+            params (dict): URL query parameters.
+            headers (dict): Additional request headers.
+            json_body (bool): Ignored for GET (no body).
+            on_failure: Value to return on failure, or ``'raise'``.
+            on_success: Value to return on success (default: parsed JSON or text).
+            auth: Authentication credentials.
+            cookies (dict): Additional cookies.
+            task (str): Task name to mark as performed on success.
+            task_persistent (bool): If True, the task persists across sessions.
+
+        Returns:
+            object: Parsed JSON response, raw text, or the ``on_failure``/
+                ``on_success`` value.
+        """
         return self._call(url, method='GET', data=data, params=params, headers=headers, json_body=json_body, on_failure=on_failure, on_success=on_success, auth=auth, cookies=cookies, task=task, task_persistent=task_persistent)
 
     def post(self, url, data=None, params=None, headers=None, json_body=None, on_failure=None, on_success=None, auth=None, cookies=None, task=None, task_persistent=None, files=None):
-        """Makes a POST request"""
+        """Send an HTTP POST request.
+
+        Args:
+            url (str): Target URL or path relative to ``base_url``.
+            data (dict): Request body data.
+            params (dict): URL query parameters.
+            headers (dict): Additional request headers.
+            json_body (bool): If True (default), send body as JSON.
+            on_failure: Value to return on failure, or ``'raise'``.
+            on_success: Value to return on success.
+            auth: Authentication credentials.
+            cookies (dict): Additional cookies.
+            task (str): Task name to mark as performed on success.
+            task_persistent (bool): If True, the task persists across sessions.
+            files (dict): Files to upload, mapping field names to file objects.
+
+        Returns:
+            object: Parsed JSON response, raw text, or the ``on_failure``/
+                ``on_success`` value.
+        """
         return self._call(url, method='POST', data=data, params=params, headers=headers, json_body=json_body, on_failure=on_failure, on_success=on_success, auth=auth, cookies=cookies, task=task, task_persistent=task_persistent, files=files)
 
     def put(self, url, data=None, params=None, headers=None, json_body=None, on_failure=None, on_success=None, auth=None, cookies=None, task=None, task_persistent=None, files=None):
-        """Makes a PUT request"""
+        """Send an HTTP PUT request.
+
+        Args:
+            url (str): Target URL or path relative to ``base_url``.
+            data (dict): Request body data.
+            params (dict): URL query parameters.
+            headers (dict): Additional request headers.
+            json_body (bool): If True (default), send body as JSON.
+            on_failure: Value to return on failure, or ``'raise'``.
+            on_success: Value to return on success.
+            auth: Authentication credentials.
+            cookies (dict): Additional cookies.
+            task (str): Task name to mark as performed on success.
+            task_persistent (bool): If True, the task persists across sessions.
+            files (dict): Files to upload.
+
+        Returns:
+            object: Parsed JSON response, raw text, or the ``on_failure``/
+                ``on_success`` value.
+        """
         return self._call(url, method='PUT', data=data, params=params, headers=headers, json_body=json_body, on_failure=on_failure, on_success=on_success, auth=auth, cookies=cookies, task=task, task_persistent=task_persistent, files=files)
 
     def patch(self, url, data=None, params=None, headers=None, json_body=None, on_failure=None, on_success=None, auth=None, cookies=None, task=None, task_persistent=None, files=None):
-        """Makes a PATCH request"""
+        """Send an HTTP PATCH request.
+
+        Args:
+            url (str): Target URL or path relative to ``base_url``.
+            data (dict): Request body data.
+            params (dict): URL query parameters.
+            headers (dict): Additional request headers.
+            json_body (bool): If True (default), send body as JSON.
+            on_failure: Value to return on failure, or ``'raise'``.
+            on_success: Value to return on success.
+            auth: Authentication credentials.
+            cookies (dict): Additional cookies.
+            task (str): Task name to mark as performed on success.
+            task_persistent (bool): If True, the task persists across sessions.
+            files (dict): Files to upload.
+
+        Returns:
+            object: Parsed JSON response, raw text, or the ``on_failure``/
+                ``on_success`` value.
+        """
         return self._call(url, method='PATCH', data=data, params=params, headers=headers, json_body=json_body, on_failure=on_failure, on_success=on_success, auth=auth, cookies=cookies, task=task, task_persistent=task_persistent, files=files)
 
     def delete(self, url, data=None, params=None, headers=None, json_body=None, on_failure=None, on_success=None, auth=None, cookies=None, task=None, task_persistent=None):
-        """Makes a DELETE request"""
+        """Send an HTTP DELETE request.
+
+        Args:
+            url (str): Target URL or path relative to ``base_url``.
+            data (dict): Query parameters.
+            params (dict): URL query parameters.
+            headers (dict): Additional request headers.
+            json_body (bool): Ignored for DELETE.
+            on_failure: Value to return on failure, or ``'raise'``.
+            on_success: Value to return on success.
+            auth: Authentication credentials.
+            cookies (dict): Additional cookies.
+            task (str): Task name to mark as performed on success.
+            task_persistent (bool): If True, the task persists across sessions.
+
+        Returns:
+            object: Parsed JSON response, raw text, or the ``on_failure``/
+                ``on_success`` value.
+        """
         return self._call(url, method='DELETE', data=data, params=params, headers=headers, json_body=json_body, on_failure=on_failure, on_success=on_success, auth=auth, cookies=cookies, task=task, task_persistent=task_persistent)
 
     def options(self, url, data=None, params=None, headers=None, json_body=None, on_failure=None, on_success=None, auth=None, cookies=None, task=None, task_persistent=None):
-        """Makes an OPTIONS request"""
+        """Send an HTTP OPTIONS request.
+
+        Args:
+            url (str): Target URL or path relative to ``base_url``.
+            data (dict): Query parameters.
+            params (dict): URL query parameters.
+            headers (dict): Additional request headers.
+            json_body (bool): Ignored for OPTIONS.
+            on_failure: Value to return on failure, or ``'raise'``.
+            on_success: Value to return on success.
+            auth: Authentication credentials.
+            cookies (dict): Additional cookies.
+            task (str): Task name to mark as performed on success.
+            task_persistent (bool): If True, the task persists across sessions.
+
+        Returns:
+            object: Parsed JSON response, raw text, or the ``on_failure``/
+                ``on_success`` value.
+        """
         return self._call(url, method='OPTIONS', data=data, params=params, headers=headers, json_body=json_body, on_failure=on_failure, on_success=on_success, auth=auth, cookies=cookies, task=task, task_persistent=task_persistent)
 
     def head(self, url, data=None, params=None, headers=None, json_body=None, on_failure=None, on_success=None, auth=None, cookies=None, task=None, task_persistent=None):
-        """Makes a HEAD request"""
+        """Send an HTTP HEAD request.
+
+        Args:
+            url (str): Target URL or path relative to ``base_url``.
+            data (dict): Query parameters.
+            params (dict): URL query parameters.
+            headers (dict): Additional request headers.
+            json_body (bool): Ignored for HEAD.
+            on_failure: Value to return on failure, or ``'raise'``.
+            on_success: Value to return on success.
+            auth: Authentication credentials.
+            cookies (dict): Additional cookies.
+            task (str): Task name to mark as performed on success.
+            task_persistent (bool): If True, the task persists across sessions.
+
+        Returns:
+            object: Parsed JSON response, raw text, or the ``on_failure``/
+                ``on_success`` value.
+        """
         return self._call(url, method='HEAD', data=data, params=params, headers=headers, json_body=json_body, on_failure=on_failure, on_success=on_success, auth=auth, cookies=cookies, task=task, task_persistent=task_persistent)
 
 
 class DARedis(DAObject):
-    """A class used to interact with the redis server."""
+    """An interface for reading and writing data in the Redis cache.
+
+    Provides convenience wrappers for pickling Python objects to Redis and
+    exposes the raw ``redis-py`` client via attribute access.
+    """
 
     def key(self, keyname):
-        """Returns a key that combines the interview name with the keyname."""
-        return docassemble.base.functions.this_thread.current_info.get('yaml_filename', '') + ':' + str(keyname)
+        """Return a namespaced Redis key prefixed with the current interview name.
+
+        Args:
+            keyname (str): Suffix to append to the interview-based prefix.
+
+        Returns:
+            str: Fully qualified Redis key.
+        """
+        return this_thread.current_info.get('yaml_filename', '') + ':' + str(keyname)
 
     def get_data(self, key):
-        """Returns data from Redis and unpickles it."""
-        result = server.server_redis_user.get(key)
+        """Retrieve and unpickle a Python object stored in Redis.
+
+        Args:
+            key (str): Redis key.
+
+        Returns:
+            object: Unpickled value, or None if the key does not exist or
+                unpickling fails.
+        """
+        result = get_server_redis_user().get(key)
         if result is None:
             return None
         try:
-            result = server.fix_pickle_obj(result)
+            result = fix_pickle_obj(result)
         except:
             logmessage("get_data: could not unpickle contents of " + str(key))
             result = None
         return result
 
     def set_data(self, key, data, expire=None):
-        """Saves data in Redis after pickling it."""
+        """Pickle and store a Python object in Redis.
+
+        Args:
+            key (str): Redis key under which to store the value.
+            data (object): Python object to pickle and store.
+            expire (int or None): Optional TTL in seconds. If None, the key
+                does not expire.
+
+        Raises:
+            DAError: If ``expire`` is provided but is not an integer.
+        """
         pickled_data = pickle.dumps(data)
         if expire is not None:
             if not isinstance(expire, int):
                 raise DAError("set_data: expire time must be an integer")
-            pipe = server.server_redis_user.pipeline()
+            pipe = get_server_redis_user().pipeline()
             pipe.set(key, pickled_data)
             pipe.expire(key, expire)
             pipe.execute()
         else:
-            server.server_redis_user.set(key, pickled_data)
+            get_server_redis_user().set(key, pickled_data)
 
     def __getattr__(self, funcname):
-        return getattr(server.server_redis_user, funcname)
+        return getattr(get_server_redis_user(), funcname)
 
 
 class DACloudStorage(DAObject):
-    """Returns an object that can be used to interface with S3 or Azure."""
+    """An interface for interacting with cloud object storage (S3 or Azure Blob Storage).
+
+    Attributes:
+        provider (str): Cloud provider identifier (used only for custom
+            configurations).
+        config (dict): Provider-specific configuration (used only for custom
+            configurations).
+    """
 
     def init(self, *pargs, **kwargs):
         if 'provider' in kwargs and 'config' in kwargs:
@@ -7563,49 +9769,58 @@ class DACloudStorage(DAObject):
             self.config = kwargs['config']
             del kwargs['provider']
             del kwargs['config']
-            server.cloud_custom(self.provider, self.config)
+            cloud_custom(self.provider, self.config)
         else:
             self.custom = False
         super().init(*pargs, **kwargs)
 
     @property
     def conn(self):
-        """This property returns a boto3.resource('s3') or BlockBlobService() object."""
+        """The underlying cloud connection object (``boto3.resource('s3')`` or ``BlockBlobService``)."""
         if self.custom:
-            return server.cloud_custom(self.provider, self.config).conn
-        return server.cloud.conn
+            return cloud_custom(self.provider, self.config).conn
+        return get_cloud().conn
 
     @property
     def client(self):
-        """This property returns a boto3.client('s3') object."""
+        """The ``boto3.client('s3')`` object for low-level S3 operations."""
         if self.custom:
-            return server.cloud_custom(self.provider, self.config).client
-        return server.cloud.client
+            return cloud_custom(self.provider, self.config).client
+        return get_cloud().client
 
     @property
     def bucket(self):
-        """This property returns a boto3 Bucket() object."""
+        """The ``boto3 Bucket`` object for the configured S3 bucket."""
         if self.custom:
-            return server.cloud_custom(self.provider, self.config).bucket
-        return server.cloud.bucket
+            return cloud_custom(self.provider, self.config).bucket
+        return get_cloud().bucket
 
     @property
     def bucket_name(self):
-        """This property returns the name of the Amazon S3 bucket."""
+        """The name of the Amazon S3 bucket."""
         if self.custom:
-            return server.cloud_custom(self.provider, self.config).bucket_name
-        return server.cloud.bucket_name
+            return cloud_custom(self.provider, self.config).bucket_name
+        return get_cloud().bucket_name
 
     @property
     def container_name(self):
-        """This property returns the name of the Azure Blob Storage container."""
+        """The name of the Azure Blob Storage container."""
         if self.custom:
-            return server.cloud_custom(self.provider, self.config).container
-        return server.cloud.container
+            return cloud_custom(self.provider, self.config).container
+        return get_cloud().container
 
 
 class BackgroundAction(DAObject):
-    """Runs a background action or raises a wait command if the action is still running."""
+    """Manages a long-running Celery background action from within an interview.
+
+    On first access the background action is dispatched and the interview
+    shows a wait screen; on subsequent accesses the result is returned once
+    the action completes.
+
+    Attributes:
+        refresh_seconds (int): Seconds between wait-screen refresh polls.
+            Defaults to 4.
+    """
 
     def init(self, *pargs, **kwargs):
         self._running = False
@@ -7654,46 +9869,112 @@ class BackgroundAction(DAObject):
 
 
 class DAGoogleAPI(DAObject):
+    """A helper for accessing Google APIs using service-account credentials.
+
+    Provides factory methods that return authenticated client objects for
+    Google Drive, Sheets, Cloud Storage, and Cloud Vision.
+    """
 
     def api_credentials(self, scope):
-        """Returns an OAuth2 credentials object for the given scope."""
-        return server.google_api.google_api_credentials(scope)
+        """Return an OAuth2 credentials object for the given API scope.
+
+        Args:
+            scope (str): OAuth2 scope URL.
+
+        Returns:
+            google.oauth2.credentials.Credentials: Authenticated credentials.
+        """
+        return google_api().google_api_credentials(scope)
 
     def http(self, scope):
-        """Returns a credentialized http object for the given scope."""
+        """Return an authorized ``httplib2.Http`` object for the given API scope.
+
+        Args:
+            scope (str): OAuth2 scope URL.
+
+        Returns:
+            google_auth_httplib2.AuthorizedHttp: Authorized HTTP transport.
+        """
         return google_auth_httplib2.AuthorizedHttp(self.cloud_credentials(scopes=[scope]), http=httplib2.Http())
 
     def drive_service(self):
-        """Returns a Google Drive service object using google-api-python-client."""
+        """Return an authenticated Google Drive v3 service object.
+
+        Returns:
+            googleapiclient.discovery.Resource: Authorized Drive service.
+        """
+        import apiclient
         return apiclient.discovery.build('drive', 'v3', http=self.http('https://www.googleapis.com/auth/drive'))
 
     def sheets_service(self):
-        """Returns a Google Sheets service object using google-api-python-client."""
+        """Return an authenticated Google Sheets v4 service object.
+
+        Returns:
+            googleapiclient.discovery.Resource: Authorized Sheets service.
+        """
+        import apiclient
         return apiclient.discovery.build('sheets', 'v4', http=self.http('https://www.googleapis.com/auth/spreadsheets.readonly'))
 
     def cloud_credentials(self, scopes=None):
-        """Returns a google.oauth2.service_account credentials object."""
-        return server.google_api.google_cloud_credentials(scopes=scopes)
+        """Return Google Cloud service-account credentials.
+
+        Args:
+            scopes (list[str] or None): OAuth2 scopes to request. If None,
+                uses the default scopes configured on the service account.
+
+        Returns:
+            google.oauth2.service_account.Credentials: Service account
+                credentials.
+        """
+        return google_api().google_cloud_credentials(scopes=scopes)
 
     def project_id(self):
-        """Returns the ID of the project referenced in the google service account credentials in the Configuration."""
-        return server.google_api.project_id()
+        """Return the Google Cloud project ID from the service-account credentials.
+
+        Returns:
+            str: Google Cloud project ID.
+        """
+        return google_api().project_id()
 
     def google_cloud_storage_client(self):
-        """Returns a google.cloud.storage.Client object."""
-        return server.google_api.google_cloud_storage_client()
+        """Return an authenticated Google Cloud Storage client.
+
+        Returns:
+            google.cloud.storage.Client: Authorized Cloud Storage client.
+        """
+        return google_api().google_cloud_storage_client()
 
     def google_cloud_vision_client(self):
-        """Returns a google.cloud.vision.ImageAnnotatorClient object."""
-        return server.google_api.google_cloud_vision_client()
+        """Return an authenticated Google Cloud Vision client.
+
+        Returns:
+            google.cloud.vision.ImageAnnotatorClient: Authorized Vision client.
+        """
+        return google_api().google_cloud_vision_client()
 
 
 def run_python_module(module, arguments=None):
-    """Runs a python module, as though from the command line, and returns the output."""
+    """Run a Python module as a subprocess and return its output.
+
+    Args:
+        module (str): Dotted module name or a ``.py`` filename (resolved
+            relative to the current package). A leading ``.`` is treated as
+            a relative import.
+        arguments (list or None): Command-line arguments to pass to the
+            module.
+
+    Returns:
+        tuple[str, int]: A 2-tuple of ``(output, return_code)`` where
+            ``output`` is the combined stdout/stderr text and ``return_code``
+            is the process exit code (0 on success).
+
+    Raises:
+        DAError: If ``arguments`` is not a list.
+    """
     if re.search(r'\.py$', module):
-        module = docassemble.base.functions.this_thread.current_package + '.' + re.sub(r'\.py$', '', module)
+        module = this_thread.current_package + '.' + re.sub(r'\.py$', '', module)
     elif re.search(r'^\.', module):
-        module = docassemble.base.functions.this_thread.current_package + module
+        module = this_thread.current_package + module
     commands = [re.sub(r'/lib/python.*', '/bin/python3', docassemble.base.pandoc.__file__), '-m', module]
     if arguments:
         if not isinstance(arguments, list):
@@ -7707,339 +9988,6 @@ def run_python_module(module, arguments=None):
         output = err.output.decode()
         return_code = err.returncode
     return output, return_code
-
-
-def today(timezone=None, format=None):  # pylint: disable=redefined-builtin
-    """Returns today's date at midnight as a DADateTime object."""
-    ensure_definition(timezone, format)
-    if timezone is None:
-        timezone = get_default_timezone()
-    val = datetime.datetime.now(datetime.timezone.utc).astimezone(zoneinfo.ZoneInfo(timezone))
-    if format is not None:
-        return dd(val.replace(hour=0, minute=0, second=0, microsecond=0)).format_date(format)
-    return dd(val.replace(hour=0, minute=0, second=0, microsecond=0))
-
-
-def babel_language(language):
-    if 'babel dates map' not in server.daconfig:
-        return language
-    return server.daconfig['babel dates map'].get(language, language)
-
-
-def month_of(the_date, as_word=False, language=None):
-    """Interprets the_date as a date and returns the month.
-    Set as_word to True if you want the month as a word."""
-    ensure_definition(the_date, as_word, language)
-    if language is None:
-        language = get_language()
-    try:
-        if isinstance(the_date, (datetime.datetime, datetime.date)):
-            date = the_date
-        else:
-            date = dateutil.parser.parse(the_date)
-        if as_word:
-            return babel.dates.format_date(date, format='MMMM', locale=babel_language(language))
-        return int(date.strftime('%m'))
-    except:
-        return word("Bad date")
-
-
-def day_of(the_date, language=None):
-    """Interprets the_date as a date and returns the day of month."""
-    ensure_definition(the_date, language)
-    try:
-        if isinstance(the_date, (datetime.datetime, datetime.date)):
-            date = the_date
-        else:
-            date = dateutil.parser.parse(the_date)
-        return int(date.strftime('%d'))
-    except:
-        return word("Bad date")
-
-
-def dow_of(the_date, as_word=False, language=None):
-    """Interprets the_date as a date and returns the day of week as a number from 1 to 7 for Sunday through Saturday.  Set as_word to True if you want the day of week as a word."""
-    ensure_definition(the_date, as_word, language)
-    if language is None:
-        language = get_language()
-    try:
-        if isinstance(the_date, (datetime.datetime, datetime.date)):
-            date = the_date
-        else:
-            date = dateutil.parser.parse(the_date)
-        if as_word:
-            return babel.dates.format_date(date, format='EEEE', locale=babel_language(language))
-        return int(date.strftime('%u'))
-    except:
-        return word("Bad date")
-
-
-def year_of(the_date, language=None):
-    """Interprets the_date as a date and returns the year."""
-    ensure_definition(the_date, language)
-    try:
-        if isinstance(the_date, (datetime.datetime, datetime.date)):
-            date = the_date
-        else:
-            date = dateutil.parser.parse(the_date)
-        return int(date.strftime('%Y'))
-    except:
-        return word("Bad date")
-
-
-def interview_default(the_part, default_value, language):
-    if the_part in docassemble.base.functions.this_thread.internal and docassemble.base.functions.this_thread.internal[the_part] is not None:
-        return docassemble.base.functions.this_thread.internal[the_part]
-    for lang in (language, get_language(), '*'):
-        if lang is not None and docassemble.base.functions.this_thread.interview is not None and lang in docassemble.base.functions.this_thread.interview.default_title and the_part in docassemble.base.functions.this_thread.interview.default_title[lang]:
-            return docassemble.base.functions.this_thread.interview.default_title[lang][the_part]
-    return default_value
-
-
-def format_date(the_date, format=None, language=None):  # pylint: disable=redefined-builtin
-    """Interprets the_date as a date and returns the date formatted for the current locale."""
-    ensure_definition(the_date, format, language)
-    if isinstance(the_date, DAEmpty):
-        return ""
-    if language is None:
-        language = get_language()
-    if format is None:
-        format = interview_default('date format', 'long', language)
-    try:
-        if isinstance(the_date, (datetime.datetime, datetime.date)):
-            date = the_date
-        else:
-            date = dateutil.parser.parse(the_date)
-        return babel.dates.format_date(date, format=format, locale=babel_language(language))
-    except:
-        return word("Bad date")
-
-
-def format_datetime(the_date, format=None, language=None):  # pylint: disable=redefined-builtin
-    """Interprets the_date as a date/time and returns the date/time formatted for the current locale."""
-    ensure_definition(the_date, format, language)
-    if isinstance(the_date, DAEmpty):
-        return ""
-    if language is None:
-        language = get_language()
-    if format is None:
-        format = interview_default('datetime format', 'long', language)
-    try:
-        if isinstance(the_date, (datetime.datetime, datetime.date)):
-            date = the_date
-        else:
-            date = dateutil.parser.parse(the_date)
-        return babel.dates.format_datetime(date, format=format, locale=babel_language(language))
-    except:
-        return word("Bad date")
-
-
-def format_time(the_time, format=None, language=None):  # pylint: disable=redefined-builtin
-    """Interprets the_time as a date/time and returns the time formatted for the current locale."""
-    ensure_definition(the_time, format, language)
-    if isinstance(the_time, DAEmpty):
-        return ""
-    if language is None:
-        language = get_language()
-    if format is None:
-        format = interview_default('time format', 'short', language)
-    try:
-        if isinstance(the_time, (datetime.datetime, datetime.date, datetime.time)):
-            this_time = the_time
-        else:
-            this_time = dateutil.parser.parse(the_time)
-        return babel.dates.format_time(this_time, format=format, locale=babel_language(language))
-    except BaseException as errmess:
-        return word("Bad date: " + str(errmess))
-
-
-class DateTimeDelta:
-
-    def __str__(self):
-        return str(self.describe())
-
-    def describe(self, **kwargs):
-        specificity = kwargs.get('specificity', None)
-        output = []
-        diff = dateutil.relativedelta.relativedelta(self.end, self.start)
-        if diff.years != 0:
-            output.append((abs(diff.years), noun_plural(word('year'), abs(diff.years), noun_is_singular=True)))
-        if diff.months != 0 and specificity != 'year':
-            output.append((abs(diff.months), noun_plural(word('month'), abs(diff.months), noun_is_singular=True)))
-        if diff.days != 0 and specificity not in ('year', 'month'):
-            output.append((abs(diff.days), noun_plural(word('day'), abs(diff.days), noun_is_singular=True)))
-        if len(output) == 0 or specificity in ('hour', 'minute', 'second'):
-            if diff.hours != 0 and specificity not in ('year', 'month', 'day'):
-                output.append((abs(diff.hours), noun_plural(word('hour'), abs(diff.hours), noun_is_singular=True)))
-            if (abs(diff.hours) < 2 or specificity in ('minute', 'second')) and diff.minutes != 0 and specificity not in ('year', 'month', 'day', 'hour'):
-                output.append((abs(diff.minutes), noun_plural(word('minute'), abs(diff.minutes), noun_is_singular=True)))
-        if len(output) == 0 or specificity == 'second':
-            if diff.seconds != 0 and specificity not in ('year', 'month', 'day', 'hour', 'minute'):
-                output.append((abs(diff.seconds), noun_plural(word('second'), abs(diff.seconds), noun_is_singular=True)))
-        if len(output) == 0:
-            if specificity is None:
-                output.append((0, noun_plural(word('second'), 0, noun_is_singular=True)))
-            else:
-                output.append((0, noun_plural(word(specificity), 0, noun_is_singular=True)))
-        if kwargs.get('nice', True):
-            return_value = comma_and_list(["%s %s" % (nice_number(y[0]), y[1]) for y in output])
-            if kwargs.get('capitalize', False):
-                return capitalize(return_value)
-            return return_value
-        return comma_and_list(["%d %s" % y for y in output])
-
-
-class DADateTime(datetime.datetime):
-
-    def format(self, format=None, language=None):  # pylint: disable=redefined-builtin
-        return format_date(self, format=format, language=language)
-
-    def format_date(self, format=None, language=None):  # pylint: disable=redefined-builtin
-        return format_date(self, format=format, language=language)
-
-    def format_datetime(self, format=None, language=None):  # pylint: disable=redefined-builtin
-        return format_datetime(self, format=format, language=language)
-
-    def format_time(self, format=None, language=None):  # pylint: disable=redefined-builtin
-        return format_time(self, format=format, language=language)
-
-    def replace_time(self, the_time):
-        return self.replace(hour=the_time.hour, minute=the_time.minute, second=the_time.second, microsecond=the_time.microsecond)
-
-    @property
-    def nanosecond(self):
-        return 0
-
-    @property
-    def dow(self):
-        return self.isocalendar()[2]
-
-    @property
-    def week(self):
-        return self.isocalendar()[1]
-
-    def plus(self, **kwargs):
-        return dd(dt(self) + date_interval(**kwargs))
-
-    def minus(self, **kwargs):
-        return dd(dt(self) - date_interval(**kwargs))
-
-    def __str__(self):
-        return str(format_date(self))
-
-    def __add__(self, other):
-        if isinstance(other, str):
-            return str(self) + other
-        val = dt(self) + other
-        if isinstance(val, datetime.date):
-            return dd(val)
-        return val
-
-    def __radd__(self, other):
-        if isinstance(other, str):
-            return other + str(self)
-        return dd(dt(self) + other)
-
-    def __sub__(self, other):
-        val = dt(self) - other
-        if isinstance(val, datetime.date):
-            return dd(val)
-        return val
-
-    def __rsub__(self, other):
-        val = other - dt(self)
-        if isinstance(val, datetime.date):
-            return dd(val)
-        return val
-
-
-def current_datetime(timezone=None):
-    """Returns the current time.  Uses the default timezone unless another
-    timezone is explicitly provided.
-
-    """
-    ensure_definition(timezone)
-    if timezone is None:
-        timezone = get_default_timezone()
-    return dd(datetime.datetime.now(datetime.timezone.utc).astimezone(zoneinfo.ZoneInfo(timezone)))
-
-
-def as_datetime(the_date, timezone=None):
-    """Converts the_date to a DADateTime object with a timezone.  Uses the
-
-    default timezone unless another timezone is explicitly provided."""
-    ensure_definition(the_date, timezone)
-    if timezone is None:
-        timezone = get_default_timezone()
-    if isinstance(the_date, datetime.date) and not isinstance(the_date, datetime.datetime):
-        the_date = datetime.datetime.combine(the_date, datetime.datetime.min.time())
-    if isinstance(the_date, datetime.datetime):
-        new_datetime = the_date
-    else:
-        new_datetime = dateutil.parser.parse(the_date)
-    if new_datetime.tzinfo:
-        new_datetime = new_datetime.astimezone(zoneinfo.ZoneInfo(timezone))
-    else:
-        new_datetime = new_datetime.replace(tzinfo=zoneinfo.ZoneInfo(timezone))
-    return dd(new_datetime)
-
-
-def dd(obj):
-    if isinstance(obj, DADateTime):
-        return obj
-    return DADateTime(obj.year, month=obj.month, day=obj.day, hour=obj.hour, minute=obj.minute, second=obj.second, microsecond=obj.microsecond, tzinfo=obj.tzinfo)
-
-
-def dt(obj):
-    return datetime.datetime(obj.year, obj.month, obj.day, obj.hour, obj.minute, obj.second, obj.microsecond, obj.tzinfo)
-
-
-def date_interval(**kwargs):
-    """Expresses a date and time interval.  Passes through all arguments
-    to dateutil.relativedelta.relativedelta."""
-    ensure_definition(**kwargs)
-    return dateutil.relativedelta.relativedelta(**kwargs)
-
-
-def date_difference(starting=None, ending=None, timezone=None):
-    """Calculates the difference between the date indicated by "starting"
-    and the date indicated by "ending."  Returns an object with attributes weeks,
-    days, hours, minutes, seconds, and delta."""
-    ensure_definition(starting, ending, timezone)
-    if starting is None:
-        starting = current_datetime()
-    if ending is None:
-        ending = current_datetime()
-    if timezone is None:
-        timezone = get_default_timezone()
-    if isinstance(starting, datetime.date) and not isinstance(starting, datetime.datetime):
-        starting = datetime.datetime.combine(starting, datetime.datetime.min.time())
-    if isinstance(ending, datetime.date) and not isinstance(ending, datetime.datetime):
-        ending = datetime.datetime.combine(ending, datetime.datetime.min.time())
-    if not isinstance(starting, datetime.datetime):
-        starting = dateutil.parser.parse(starting)
-    if not isinstance(ending, datetime.datetime):
-        ending = dateutil.parser.parse(ending)
-    if starting.tzinfo:
-        starting = starting.astimezone(zoneinfo.ZoneInfo(timezone))
-    else:
-        starting = starting.replace(tzinfo=zoneinfo.ZoneInfo(timezone))
-    if ending.tzinfo:
-        ending = ending.astimezone(zoneinfo.ZoneInfo(timezone))
-    else:
-        ending = ending.replace(tzinfo=zoneinfo.ZoneInfo(timezone))
-    delta = ending - starting
-    output = DateTimeDelta()
-    output.start = starting
-    output.end = ending
-    output.weeks = (delta.days / 7.0) + (delta.seconds / 604800.0)
-    output.days = delta.days + (delta.seconds / 86400.0)
-    output.hours = (delta.days * 24.0) + (delta.seconds / 3600.0)
-    output.minutes = (delta.days * 1440.0) + (delta.seconds / 60.0)
-    output.seconds = (delta.days * 86400) + delta.seconds
-    output.years = (delta.days + delta.seconds / 86400.0) / 365.2425
-    output.delta = delta
-    return output
 
 
 def fax_string(person, country=None):
@@ -8104,17 +10052,30 @@ def valid_datetime(the_datetime):
 
 
 def timezone_list():
-    """Returns a list of timezone choices, expressed as text."""
+    """Return a sorted list of all available IANA timezone names.
+
+    Returns:
+        list[str]: Sorted list of timezone strings (e.g. ``'America/New_York'``).
+    """
     return sorted(list(zoneinfo.available_timezones()))
 
 
 def returning_user(minutes=None, hours=None, days=None):
-    """Returns True if the user is returning to the interview after six
-    hours of inactivity, or other time indicated by the optional
-    keyword arguments minutes, hours, or days.
+    """Return True if the user is returning after a period of inactivity.
 
+    Args:
+        minutes (float or None): Return True if more than this many minutes
+            have elapsed since the last access.
+        hours (float or None): Return True if more than this many hours have
+            elapsed.
+        days (float or None): Return True if more than this many days have
+            elapsed.
+
+    Returns:
+        bool: True if the user is returning after the specified period (or
+            after 6 hours by default); False otherwise or on POST requests.
     """
-    if docassemble.base.functions.this_thread.current_info['method'] != 'GET':
+    if this_thread.current_info['method'] != 'GET':
         return False
     if minutes is not None and last_access_minutes() > minutes:
         return True
@@ -8128,8 +10089,14 @@ def returning_user(minutes=None, hours=None, days=None):
 
 
 def last_access_delta(*pargs, **kwargs):
-    """Returns a datetime.timedelta object expressing the length of
-    time that has passed since the last time the interview was accessed."""
+    """Return the time elapsed since the interview was last accessed.
+
+    Accepts the same arguments as :func:`last_access_time`.
+
+    Returns:
+        datetime.timedelta: Elapsed time since last access, or a zero
+            timedelta if there is no access record.
+    """
     last_time = last_access_time(*pargs, **kwargs)
     if last_time is None:
         return datetime.timedelta(0)
@@ -8137,28 +10104,58 @@ def last_access_delta(*pargs, **kwargs):
 
 
 def last_access_days(*pargs, **kwargs):
-    """Returns the number of days since the last time the interview
-    was accessed."""
+    """Return the number of days since the interview was last accessed.
+
+    Accepts the same arguments as :func:`last_access_time`.
+
+    Returns:
+        float: Days since last access.
+    """
     delta = last_access_delta(*pargs, **kwargs)
     return delta.days + (delta.seconds / 86400.0)
 
 
 def last_access_hours(*pargs, **kwargs):
-    """Returns the number of hours since the last time the interview
-    was accessed."""
+    """Return the number of hours since the interview was last accessed.
+
+    Accepts the same arguments as :func:`last_access_time`.
+
+    Returns:
+        float: Hours since last access.
+    """
     delta = last_access_delta(*pargs, **kwargs)
     return (delta.days * 24.0) + (delta.seconds / 3600.0)
 
 
 def last_access_minutes(*pargs, **kwargs):
-    """Returns the number of minutes since the last time the interview
-    was accessed."""
+    """Return the number of minutes since the interview was last accessed.
+
+    Accepts the same arguments as :func:`last_access_time`.
+
+    Returns:
+        float: Minutes since last access.
+    """
     delta = last_access_delta(*pargs, **kwargs)
     return (delta.days * 1440.0) + (delta.seconds / 60.0)
 
 
 def last_access_time(include_privileges=None, exclude_privileges=None, include_cron=False, timezone=None):
-    """Returns the last time the interview was accessed, as a DADateTime object."""
+    """Return the most recent time the interview was accessed.
+
+    Args:
+        include_privileges (list[str] or str or None): If provided, only
+            consider accesses by users with one of these privilege names.
+        exclude_privileges (list[str] or str or None): If provided, ignore
+            accesses by users with one of these privilege names.
+        include_cron (bool): If True, include accesses by cron jobs.
+            Defaults to False.
+        timezone (str or None): IANA timezone for the returned datetime.
+            Defaults to the interview's default timezone.
+
+    Returns:
+        DADateTime or None: The most recent access time, or None if no
+            matching access record exists.
+    """
     max_time = None
     if include_privileges is not None:
         if not isinstance(include_privileges, (list, tuple, dict)):
@@ -8176,7 +10173,7 @@ def last_access_time(include_privileges=None, exclude_privileges=None, include_c
                 exclude_privileges = [exclude_privileges]
     else:
         exclude_privileges = []
-    for user_id, access_time in docassemble.base.functions.this_thread.internal['accesstime'].items():
+    for user_id, access_time in this_thread.internal['accesstime'].items():
         if user_id == -1:
             if 'anonymous' in exclude_privileges:
                 continue
@@ -8185,7 +10182,7 @@ def last_access_time(include_privileges=None, exclude_privileges=None, include_c
                     max_time = access_time
                     break
         else:
-            user_object = server.get_user_object(user_id)
+            user_object = get_user_object(user_id)
             if user_object is not None and hasattr(user_object, 'roles'):
                 if len(user_object.roles) == 0:
                     if 'user' in exclude_privileges:
@@ -8210,14 +10207,33 @@ def last_access_time(include_privileges=None, exclude_privileges=None, include_c
 
 
 def start_time(timezone=None):
-    """Returns the time the interview was started, as a DADateTime object."""
+    """Return the time the current interview session was started.
+
+    Args:
+        timezone (str or None): IANA timezone name for the returned datetime.
+            If None, UTC is used.
+
+    Returns:
+        DADateTime: Session start time.
+    """
     if timezone is not None:
-        return dd(docassemble.base.functions.this_thread.internal['starttime'].replace(tzinfo=datetime.timezone.utc).astimezone(zoneinfo.ZoneInfo(timezone)))
-    return dd(docassemble.base.functions.this_thread.internal['starttime'].replace(tzinfo=datetime.timezone.utc))
+        return dd(this_thread.internal['starttime'].replace(tzinfo=datetime.timezone.utc).astimezone(zoneinfo.ZoneInfo(timezone)))
+    return dd(this_thread.internal['starttime'].replace(tzinfo=datetime.timezone.utc))
 
 
 class LatitudeLongitude(DAObject):
-    """Represents a GPS location."""
+    """A GPS coordinate obtained from the user's browser.
+
+    Attributes:
+        gathered (bool): True once the browser has responded with a location
+            or an error.
+        known (bool): True if a valid latitude and longitude were obtained.
+        latitude (float): Latitude in decimal degrees (set when known).
+        longitude (float): Longitude in decimal degrees (set when known).
+        error (str): Browser error message (set when the location is
+            unavailable).
+        description (str): String representation of the location.
+    """
 
     def init(self, *pargs, **kwargs):
         self.gathered = False
@@ -8226,8 +10242,12 @@ class LatitudeLongitude(DAObject):
         super().init(*pargs, **kwargs)
 
     def status(self):
-        """Returns True or False depending on whether an attempt has yet been made
-        to gather the latitude and longitude."""
+        """Return True if the browser should be asked for the location; False otherwise.
+
+        Returns:
+            bool: True if a geolocation request should be sent; False if the
+                location has already been gathered or returned.
+        """
         # logmessage("got to status")
         if self.gathered:
             # logmessage("gathered is true")
@@ -8240,14 +10260,14 @@ class LatitudeLongitude(DAObject):
 
     def _set_to_current(self):
         # logmessage("set to current")
-        if 'user' in docassemble.base.functions.this_thread.current_info and 'location' in docassemble.base.functions.this_thread.current_info['user'] and isinstance(docassemble.base.functions.this_thread.current_info['user']['location'], dict):
-            if 'latitude' in docassemble.base.functions.this_thread.current_info['user']['location'] and 'longitude' in docassemble.base.functions.this_thread.current_info['user']['location']:
-                self.latitude = docassemble.base.functions.this_thread.current_info['user']['location']['latitude']
-                self.longitude = docassemble.base.functions.this_thread.current_info['user']['location']['longitude']
+        if 'user' in this_thread.current_info and 'location' in this_thread.current_info['user'] and isinstance(this_thread.current_info['user']['location'], dict):
+            if 'latitude' in this_thread.current_info['user']['location'] and 'longitude' in this_thread.current_info['user']['location']:
+                self.latitude = this_thread.current_info['user']['location']['latitude']
+                self.longitude = this_thread.current_info['user']['location']['longitude']
                 self.known = True
                 # logmessage("known is true")
-            elif 'error' in docassemble.base.functions.this_thread.current_info['user']['location']:
-                self.error = docassemble.base.functions.this_thread.current_info['user']['location']['error']
+            elif 'error' in this_thread.current_info['user']['location']:
+                self.error = this_thread.current_info['user']['location']['error']
                 self.known = False
                 # logmessage("known is false")
             self.gathered = True
@@ -8262,9 +10282,11 @@ class LatitudeLongitude(DAObject):
 
 
 class RoleChangeTracker(DAObject):
-    """Used within an interview to facilitate changes in the active role
-    required for filling in interview information.  Ensures that participants
-    do not receive multiple e-mails needlessly."""
+    """Tracks role changes in a multi-user interview to prevent duplicate notifications.
+
+    Stores the last role for which a notification was sent and skips sending
+    emails when the required role has not changed.
+    """
 
     def init(self, *pargs, **kwargs):
         self.last_role = None
@@ -8281,11 +10303,20 @@ class RoleChangeTracker(DAObject):
         self.last_role = target_role
 
     def send_email(self, roles_needed, **kwargs):
-        """Sends a notification e-mail if necessary because of a change in the
-        active of the interviewee.  Returns True if an e-mail was
-        successfully sent.  Otherwise, returns False.  False could
-        mean that it was not necessary to send an e-mail."""
-        # logmessage("Current role is " + str(docassemble.base.functions.this_thread.global_vars.role))
+        """Send a role-change notification email if needed.
+
+        Args:
+            roles_needed (list[str]): Role names that are now required for the
+                interview to proceed.
+            **kwargs: Each keyword argument is a role name mapping to a dict
+                with ``'to'`` (recipient) and ``'email'`` (DATemplate) keys.
+                A ``'config'`` key may specify the email configuration to use.
+
+        Returns:
+            bool: True if an email was successfully sent; False if no email
+                was necessary or sending failed.
+        """
+        # logmessage("Current role is " + str(this_thread.global_vars.role))
         for key, val in kwargs.items():  # pylint: disable=unused-variable
             if 'to' in val:
                 need(val['to'].email)
@@ -8311,30 +10342,58 @@ class RoleChangeTracker(DAObject):
 
 
 class Name(DAObject):
-    """Base class for an object's name."""
+    """Base class for a person's name, backed by a single ``text`` attribute.
+
+    Attributes:
+        text (str): The full name as a single string.
+    """
 
     def full(self, **kwargs):  # pylint: disable=unused-argument
-        """Returns the full name."""
+        """Return the full name.
+
+        Returns:
+            str: The ``text`` attribute of the name.
+        """
         return self.text
 
     def familiar(self):
-        """Returns the familiar name."""
+        """Return the familiar (first) name.
+
+        Returns:
+            str: The familiar form of the name.
+        """
         return self.text
 
     def firstlast(self):
-        """This method is included for compatibility with other types of names."""
+        """Return the name in first-last order (compatibility method).
+
+        Returns:
+            str: The name text.
+        """
         return self.text
 
     def lastfirst(self):
-        """This method is included for compatibility with other types of names."""
+        """Return the name in last-first order (compatibility method).
+
+        Returns:
+            str: The name text.
+        """
         return self.text
 
     def middle_initial(self, with_period=True):  # pylint: disable=unused-argument
-        """This method is included for compatibility with other types of names."""
+        """Return the middle initial (compatibility method; always empty for this class).
+
+        Returns:
+            str: Empty string.
+        """
         return ''
 
     def defined(self):
-        """Returns True if the name has been defined.  Otherwise, returns False."""
+        """Return True if the name has been defined.
+
+        Returns:
+            bool: True if the ``text`` attribute exists; False otherwise.
+        """
         return hasattr(self, 'text')
 
     def __str__(self):
@@ -8344,7 +10403,19 @@ class Name(DAObject):
 
 
 class IndividualName(Name):
-    """The name of an Individual."""
+    """The name of an Individual, stored as separate parts.
+
+    Attributes:
+        uses_parts (bool): If True (the default), the name is assembled from
+            ``first``, ``middle``, ``last``, ``suffix``, etc. If False, a
+            single ``text`` attribute is used instead.
+        first (str): First name.
+        middle (str): Middle name (optional).
+        last (str): Last name.
+        suffix (str): Name suffix such as ``'Jr.'`` (optional).
+        paternal_surname (str): Paternal surname (alternative to ``last``).
+        maternal_surname (str): Maternal surname (optional).
+    """
 
     def init(self, *pargs, **kwargs):
         if 'uses_parts' not in kwargs:
@@ -8352,20 +10423,40 @@ class IndividualName(Name):
         super().init(*pargs, **kwargs)
 
     def defined(self):
-        """Returns True if the name has been defined.  Otherwise, returns False."""
+        """Return True if the name has been defined.
+
+        Returns:
+            bool: True if ``first`` (or ``text`` when ``uses_parts`` is False)
+                has been set.
+        """
         if not self.uses_parts:
             return super().defined()
         return hasattr(self, 'first')
 
     def familiar(self):
-        """Returns the familiar name."""
+        """Return the familiar (first) name.
+
+        Returns:
+            str: First name, or the full name when ``uses_parts`` is False.
+        """
         if not self.uses_parts:
             return self.full()
         return self.first
 
     def full(self, middle='initial', use_suffix=True):  # pylint: disable=arguments-differ
-        """Returns the full name.  Has optional keyword arguments middle
-        and use_suffix."""
+        """Return the full name assembled from its parts.
+
+        Args:
+            middle (str, bool, or None): Controls middle-name inclusion.
+                ``'initial'`` (default) includes the middle initial;
+                ``True`` includes the full middle name; ``False`` or ``None``
+                omits it.
+            use_suffix (bool): If True (default), append the suffix when
+                present.
+
+        Returns:
+            str: Full name string.
+        """
         if not self.uses_parts:
             return super().full()
         names = [self.first.strip()]
@@ -8390,14 +10481,22 @@ class IndividualName(Name):
         return " ".join(names)
 
     def firstlast(self):
-        """Returns the first name followed by the last name."""
+        """Return the name in "First Last" format.
+
+        Returns:
+            str: First and last name separated by a space.
+        """
         if not self.uses_parts:
             return super().firstlast()
         return self.first + " " + self.last
 
     def lastfirst(self):
-        """Returns the last name followed by a comma, followed by the
-        last name, followed by the suffix (if a suffix exists)."""
+        """Return the name in "Last, First Middle" format.
+
+        Returns:
+            str: Last name, comma, first name, and optional middle initial and
+                suffix.
+        """
         if not self.uses_parts:
             return super().lastfirst()
         output = self.last
@@ -8411,7 +10510,16 @@ class IndividualName(Name):
         return output
 
     def middle_initial(self, with_period=True):
-        """Returns the middle initial, or the empty string if the name does not have a middle component."""
+        """Return the middle initial.
+
+        Args:
+            with_period (bool): If True (default), append a period after the
+                initial.
+
+        Returns:
+            str: Middle initial (e.g. ``'A.'``), or an empty string if there
+                is no middle name.
+        """
         if len(self.middle.strip()) == 0:
             return ''
         if with_period:
@@ -8420,7 +10528,22 @@ class IndividualName(Name):
 
 
 class Address(DAObject):
-    """A geographic address."""
+    """A geographic address with geocoding support.
+
+    Attributes:
+        address (str): Street address line (e.g. ``'123 Main St'``).
+        unit (str): Unit, apartment, or suite number (optional).
+        city (str): City name.
+        state (str): State or province code.
+        zip (str): ZIP or postal code.
+        country (str): ISO 3166-1 alpha-2 country code (optional).
+        location (LatitudeLongitude): GPS coordinates for the address.
+        city_only (bool): If True, only city-level address fields are used.
+        norm (Address): Normalized short-format address returned by the
+            geocoder (set after geocoding).
+        norm_long (Address): Normalized long-format address returned by the
+            geocoder (set after geocoding).
+    """
     LatitudeLongitudeClass = LatitudeLongitude
 
     def init(self, *pargs, **kwargs):
@@ -8440,7 +10563,20 @@ class Address(DAObject):
         return str(self.block())
 
     def on_one_line(self, include_unit=True, omit_default_country=True, language=None, show_country=None):
-        """Returns a one-line address.  Primarily used internally for geocoding."""
+        """Return the address as a single line of text.
+
+        Args:
+            include_unit (bool): If True (default), include the unit number.
+            omit_default_country (bool): If True (default), omit the country
+                when it matches the interview's default country.
+            language (str or None): Language code for localized unit labels.
+            show_country (bool or None): If True, always show the country; if
+                False, never show it; if None, apply the ``omit_default_country``
+                logic.
+
+        Returns:
+            str: Address on a single line.
+        """
         output = ""
         if self.city_only is False:
             if (not hasattr(self, 'address')) and hasattr(self, 'street_number') and hasattr(self, 'street'):
@@ -8483,13 +10619,22 @@ class Address(DAObject):
         return None
 
     def was_geocoded(self):
-        """Returns True or False depending on whether the geocoding process has been performed."""
+        """Return True if geocoding has been attempted.
+
+        Returns:
+            bool: True if geocoding was performed; False otherwise.
+        """
         if hasattr(self, '_geocoded'):
             return self._geocoded
         return self.geolocated
 
     def was_geocoded_successfully(self):
-        """Returns True or False depending on whether the geocoding process has been performed and has been performed successfully."""
+        """Return True if geocoding was performed and succeeded.
+
+        Returns:
+            bool: True if geocoding was performed successfully; False
+                otherwise.
+        """
         if hasattr(self, '_geocoded'):
             if not self._geocoded:
                 return False
@@ -8504,7 +10649,12 @@ class Address(DAObject):
         return self.geolocate_success
 
     def get_geocode_response(self):
-        """Returns the raw data that the geocoding service returned."""
+        """Return the raw response data from the geocoding service.
+
+        Returns:
+            list or dict: Raw geocoder response data, or an empty list if
+                geocoding has not been performed.
+        """
         if hasattr(self, '_geocode_response'):
             return self._geocode_response
         if hasattr(self, 'geolocate_response'):
@@ -8521,7 +10671,17 @@ class Address(DAObject):
         return self.geocode(address=address, reset=reset)
 
     def geocode(self, address=None, reset=False):
-        """Determines the latitude and longitude of the location from its components.  If an address is supplied, the address fields that are not already populated will be populated with the result of the geocoding of the selected address."""
+        """Geocode the address to obtain latitude, longitude, and normalized fields.
+
+        Args:
+            address (str or None): If provided, geocode this string instead of
+                assembling the address from the object's own fields.
+            reset (bool): If True, clear any previous geocoding results before
+                geocoding.
+
+        Returns:
+            bool: True if geocoding succeeded; False otherwise.
+        """
         if reset:
             self.reset_geocoding()
         if address is None:
@@ -8536,11 +10696,11 @@ class Address(DAObject):
         else:
             the_address = address
         # logmessage("geocode: trying to geocode " + str(the_address))
-        geocoder_service = server.daconfig.get('geocoder service', 'google maps')
+        geocoder_service = get_configuration().get('geocoder service', 'google maps')
         if geocoder_service == 'google maps':
-            geocoder = docassemble.base.geocode.GoogleV3GeoCoder(server=server)
+            geocoder = GoogleV3GeoCoder()
         elif geocoder_service == 'azure maps':
-            geocoder = docassemble.base.geocode.AzureMapsGeoCoder(server=server)
+            geocoder = AzureMapsGeoCoder()
         else:
             self._geocoded = True
             self.geolocated = True
@@ -8647,15 +10807,28 @@ class Address(DAObject):
         return self.reset_geocoding()
 
     def reset_geocoding(self):
-        """Resets the geocoding information"""
+        """Clear all geocoding results so the address can be geocoded again."""
         self.delattr('norm', 'geolocate_success', 'geolocate_response', '_geocode_success', '_geocode_response', 'norm_long', 'one_line')
         self._geocoded = False
         self.geolocated = False
         self.location.delattr('gathered', 'known', 'latitude', 'longitude', 'description')
 
     def block(self, language=None, international=False, show_country=None):
-        """Returns the address formatted as a block, as in a mailing."""
-        if docassemble.base.functions.this_thread.evaluation_context == 'docx':
+        """Return the address formatted as a multi-line mailing block.
+
+        Args:
+            language (str or None): Language code for localized labels.
+            international (bool): If True, use the i18n-address library for
+                country-appropriate formatting.
+            show_country (bool or None): If True, always include the country
+                line; if False, never include it; if None, include it only
+                when the country differs from the interview's default.
+
+        Returns:
+            str: Multi-line address block (lines joined with ``[NEWLINE]``
+                markers in non-DOCX contexts).
+        """
+        if this_thread.evaluation_context == 'docx':
             line_breaker = '</w:t><w:br/><w:t xml:space="preserve">'
         else:
             line_breaker = " [NEWLINE] "
@@ -8720,7 +10893,18 @@ class Address(DAObject):
         return country
 
     def formatted_unit(self, language=None, require=False):
-        """Returns the unit, formatted appropriately"""
+        """Return the unit number formatted as a display string.
+
+        Args:
+            language (str or None): Language code for the ``'Unit'``,
+                ``'Floor'``, or ``'Room'`` label.
+            require (bool): If True, trigger a question to collect the
+                ``unit`` attribute when it is missing.
+
+        Returns:
+            str: Formatted unit string (e.g. ``'Unit 3B'``), or an empty
+                string if no unit is defined.
+        """
         if not hasattr(self, 'unit') and not hasattr(self, 'floor') and not hasattr(self, 'room'):
             if require:
                 self.unit  # pylint: disable=pointless-statement
@@ -8737,8 +10921,15 @@ class Address(DAObject):
         return ''
 
     def line_one(self, language=None):
-        """Returns the first line of the address, including the unit
-        number if there is one."""
+        """Return the first line of the address.
+
+        Args:
+            language (str or None): Language code for the unit label.
+
+        Returns:
+            str: Street address and optional unit, or an empty string for
+                city-only addresses.
+        """
         if self.city_only:
             return ''
         if (not hasattr(self, 'address')) and hasattr(self, 'street_number') and hasattr(self, 'street'):
@@ -8751,8 +10942,11 @@ class Address(DAObject):
         return output
 
     def line_two(self, language=None):  # pylint: disable=unused-argument
-        """Returns the second line of the address, including the city,
-        state and zip code."""
+        """Return the second line of the address.
+
+        Returns:
+            str: City, state, and ZIP/postal code.
+        """
         output = ""
         # if hasattr(self, 'sublocality') and self.sublocality:
         #    output += str(self.sublocality) + ", "
@@ -8769,10 +10963,21 @@ class Address(DAObject):
 
 
 def iso_country(country, part='alpha_2'):
-    """Returns a best-guess ISO 3166-1 country information given a country
-    name.  The optional keyword parameter "part" can be alpha_2,
-    alpha_3, name, or official_name.  The default "part" is alpha_2.
+    """Return ISO 3166-1 country data for a given country name or code.
 
+    Args:
+        country (str): Country name or code (fuzzy-matched with
+            ``pycountry``).
+        part (str): The field to return — ``'alpha_2'`` (default),
+            ``'alpha_3'``, ``'name'``, ``'official_name'``, or
+            ``'numeric'``.
+
+    Returns:
+        str: Requested field value for the matched country.
+
+    Raises:
+        DAError: If the country cannot be found or the ``part`` is
+            unrecognized.
     """
     try:
         guess = pycountry.countries.search_fuzzy(country)
@@ -8793,7 +10998,7 @@ def iso_country(country, part='alpha_2'):
 
 
 class City(Address):
-    """A geographic address specific only to a city."""
+    """An Address whose ``city_only`` flag is set to True from initialization."""
 
     def init(self, *pargs, **kwargs):
         self.city_only = True
@@ -8801,7 +11006,11 @@ class City(Address):
 
 
 class Thing(DAObject):
-    """Represents something with a name."""
+    """An object that has a name.
+
+    Attributes:
+        name (Name): The name of the thing.
+    """
     NameClass = Name
 
     def init(self, *pargs, **kwargs):
@@ -8825,9 +11034,11 @@ class Thing(DAObject):
 
 
 class Event(DAObject):
-    """A DAObject with pre-set attributes address, which is a City, and
-    location, which is a LatitudeLongitude.
+    """An event with a city-level address and GPS location.
 
+    Attributes:
+        address (City): The city where the event takes place.
+        location (LatitudeLongitude): GPS coordinates of the event.
     """
     CityClass = City
     LatitudeLongitudeClass = LatitudeLongitude
@@ -8844,7 +11055,15 @@ class Event(DAObject):
 
 
 class Person(DAObject):
-    """Represents a legal or natural person."""
+    """A legal or natural person with a name, address, and location.
+
+    Attributes:
+        name (Name): The person's name.
+        address (Address): The person's address.
+        location (LatitudeLongitude): The person's GPS location.
+        email (str): Email address.
+        phone_number (str): Phone number.
+    """
     NameClass = Name
     AddressClass = Address
     LatitudeLongitudeClass = LatitudeLongitude
@@ -8879,13 +11098,17 @@ class Person(DAObject):
             result = {'latitude': self.location.latitude, 'longitude': self.location.longitude, 'info': the_info}
             if hasattr(self, 'icon'):
                 result['icon'] = self.icon
-            elif self is docassemble.base.functions.this_thread.global_vars.user:
+            elif self is this_thread.global_vars.user:
                 result['icon'] = DEFAULT_BLUE_ICON
             return [result]
         return None
 
     def identified(self):
-        """Returns True if the person's name has been set.  Otherwise, returns False."""
+        """Return True if the person's name has been defined.
+
+        Returns:
+            bool: True if the name text has been set; False otherwise.
+        """
         if hasattr(self.name, 'text'):
             return True
         return False
@@ -8900,49 +11123,72 @@ class Person(DAObject):
         return str(self.name.full())
 
     def pronoun_objective(self, **kwargs):
-        """Returns "it" or "It" depending on the value of the optional
-        keyword argument "capitalize." """
+        """Return the objective pronoun for the person.
+
+        Args:
+            **kwargs: Optional ``capitalize=True`` to capitalize the result.
+                ``person`` overrides the point-of-view (``'1'``, ``'1p'``,
+                ``'2'``, ``'2p'``, or ``'3'``).
+
+        Returns:
+            str: Objective pronoun (e.g. ``'it'``, ``'you'``, ``'me'``).
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
-            output = docassemble.base.functions.you_objective(**kwargs)
+            output = you_objective(**kwargs)
         elif person == '2p':
-            output = docassemble.base.functions.you_objective_plural(**kwargs)
+            output = you_objective_plural(**kwargs)
         elif person == '1':
-            output = docassemble.base.functions.me_objective(**kwargs)
+            output = me_objective(**kwargs)
         elif person == '1p':
-            output = docassemble.base.functions.us_objective(**kwargs)
+            output = us_objective(**kwargs)
         else:
-            output = docassemble.base.functions.it_objective(**kwargs)
+            output = it_objective(**kwargs)
         if 'capitalize' in kwargs and kwargs['capitalize']:
             return capitalize(output)
         return output
 
     def object_possessive(self, target, **kwargs):
-        """Given a word, returns a phrase indicating possession, but
-        uses the variable name rather than the object's actual name."""
+        """Return a possessive phrase using the variable name.
+
+        Args:
+            target (str): The thing being possessed.
+            **kwargs: Optional ``capitalize=True`` to capitalize the result.
+                ``person`` overrides the point-of-view.
+
+        Returns:
+            str: Possessive phrase (e.g. ``'your fish'`` or ``'my fish'``).
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
             return your(target, **kwargs)
         if person == '2p':
-            return docassemble.base.functions.your_plural(target, **kwargs)
+            return your_plural(target, **kwargs)
         if person == '1':
-            return docassemble.base.functions.my_possessive(target, **kwargs)
+            return my_possessive(target, **kwargs)
         if person == '1p':
-            return docassemble.base.functions.our_possessive(target, **kwargs)
+            return our_possessive(target, **kwargs)
         return super().object_possessive(target, **kwargs)
 
     def is_are_you(self, **kwargs):
-        """Returns "are you" if the object is the user, otherwise returns
-        "is" followed by the object name."""
+        """Return "are you" for the user, or "is [name]" for a third party.
+
+        Args:
+            **kwargs: Optional ``capitalize=True`` to capitalize the result.
+                ``person`` overrides the point-of-view.
+
+        Returns:
+            str: Appropriate verb phrase (e.g. ``'are you'`` or ``'is Jane'``).
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
         if person == '2':
-            output = docassemble.base.functions.are_you(**kwargs)
+            output = are_you(**kwargs)
         elif person == '2p':
-            output = docassemble.base.functions.are_you_plural(**kwargs)
+            output = are_you_plural(**kwargs)
         elif person == '1':
-            output = docassemble.base.functions.am_i(**kwargs)
+            output = am_i(**kwargs)
         elif person == '1p':
-            output = docassemble.base.functions.are_we(**kwargs)
+            output = are_we(**kwargs)
         else:
             output = is_word(str(self), **kwargs)
         if 'capitalize' in kwargs and kwargs['capitalize']:
@@ -8950,13 +11196,34 @@ class Person(DAObject):
         return output
 
     def address_block(self, language=None, international=False, show_country=False):
-        """Returns the person name address as a block, for use in mailings."""
-        if docassemble.base.functions.this_thread.evaluation_context == 'docx':
+        """Return the person's name and address formatted as a mailing block.
+
+        Args:
+            language (str or None): Language code for localized labels.
+            international (bool): If True, use i18n-address formatting.
+            show_country (bool): If True, include the country line.
+
+        Returns:
+            str: Name followed by the address block.
+        """
+        if this_thread.evaluation_context == 'docx':
             return self.name.full() + '</w:t><w:br/><w:t xml:space="preserve">' + self.address.block(language=language, international=international, show_country=show_country)
         return "[FLUSHLEFT] " + self.name.full() + " [NEWLINE] " + self.address.block(language=language, international=international, show_country=show_country)
 
     def sms_number(self, country=None):
-        """Returns the person's mobile_number, if defined, otherwise the phone_number."""
+        """Return the person's phone number in E.164 format for SMS.
+
+        Uses ``mobile_number`` if defined, otherwise ``phone_number``.
+
+        Args:
+            country (str or None): ISO 3166-1 alpha-2 country code used when
+                parsing the number. Defaults to the address country or the
+                interview default.
+
+        Returns:
+            str or None: E.164-formatted phone number, or None if parsing
+                fails.
+        """
         if hasattr(self, 'mobile_number'):
             the_number = self.mobile_number
             if hasattr(self, 'uses_whatsapp'):
@@ -8976,7 +11243,16 @@ class Person(DAObject):
         return self.subjective_pronoun_or_name(**kwargs)
 
     def facsimile_number(self, country=None):
-        """Returns the person's fax_number, formatted appropriately."""
+        """Return the person's fax number in E.164 format.
+
+        Args:
+            country (str or None): ISO 3166-1 alpha-2 country code used when
+                parsing the number. Defaults to the address country or the
+                interview default.
+
+        Returns:
+            str or None: E.164-formatted fax number, or None if parsing fails.
+        """
         the_number = self.fax_number
         if country is not None:
             the_country = country
@@ -8989,7 +11265,16 @@ class Person(DAObject):
         return phone_number_in_e164(the_number, country=the_country)
 
     def email_address(self, include_name=None):
-        """Returns an e-mail address for the person."""
+        """Return the person's email address, optionally with display name.
+
+        Args:
+            include_name (bool or None): If True, include the name in
+                ``"Name" <address>`` format. If None (default), include
+                the name when it is defined.
+
+        Returns:
+            str: Formatted email address.
+        """
         if include_name is True or (include_name is not False and self.name.defined()):
             return '"' + nodoublequote(self.name) + '" <' + str(self.email) + '>'
         return str(self.email)
@@ -9009,7 +11294,13 @@ class Person(DAObject):
 
 
 class Individual(Person):
-    """Represents a natural person."""
+    """A natural person with a first/last name and biographical attributes.
+
+    Attributes:
+        name (IndividualName): The individual's name, stored as parts.
+        birthdate (datetime.date or str): Date of birth.
+        gender (str): Gender string (e.g. ``'male'``, ``'female'``).
+    """
     NameClass = IndividualName
 
     def init(self, *pargs, **kwargs):
@@ -9030,7 +11321,11 @@ class Individual(Person):
         super().init(*pargs, **kwargs)
 
     def familiar(self):
-        """Returns the individual's familiar name."""
+        """Return the individual's familiar (first) name.
+
+        Returns:
+            str: First name, or full name when ``uses_parts`` is False.
+        """
         return self.name.familiar()
     # def get_parents(self, tree, create=False):
     #     return self.get_relation('child', tree, create=create)
@@ -9045,13 +11340,27 @@ class Individual(Person):
         pass
 
     def identified(self):
-        """Returns True if the individual's name has been set.  Otherwise, returns False."""
+        """Return True if the individual's name has been defined.
+
+        Returns:
+            bool: True if ``name.first`` has been set; False otherwise.
+        """
         if hasattr(self.name, 'first'):
             return True
         return False
 
     def age_in_years(self, decimals=False, as_of=None):
-        """Returns the individual's age in years, based on self.birthdate."""
+        """Return the individual's age in years.
+
+        Args:
+            decimals (bool): If True, return a float with fractional years;
+                otherwise return an integer.
+            as_of (datetime.date, str, or None): Calculate age as of this
+                date instead of today.
+
+        Returns:
+            int or float: Age in years.
+        """
         if hasattr(self, 'age'):
             if decimals:
                 return float(self.age)
@@ -9067,7 +11376,17 @@ class Individual(Person):
         return int(rd.years)
 
     def age_in_months(self, decimals=False, as_of=None):
-        """Returns the individual's age in months, based on self.birthdate."""
+        """Return the individual's age in months.
+
+        Args:
+            decimals (bool): If True, return a float with fractional months;
+                otherwise return an integer.
+            as_of (datetime.date, str, or None): Calculate age as of this
+                date instead of today.
+
+        Returns:
+            int or float: Age in months.
+        """
         if as_of is None:
             comparator = current_datetime()
         else:
@@ -9079,116 +11398,176 @@ class Individual(Person):
         return int(rd.years*12.0 + rd.months)
 
     def first_name_hint(self):
-        """If the individual is the user and the user is logged in and
-        the user has set up a name in the user profile, this returns
-        the user's first name.  Otherwise, returns a blank string."""
-        if self is docassemble.base.functions.this_thread.global_vars.user and docassemble.base.functions.this_thread.current_info['user']['is_authenticated'] and 'firstname' in docassemble.base.functions.this_thread.current_info['user'] and docassemble.base.functions.this_thread.current_info['user']['firstname']:
-            return docassemble.base.functions.this_thread.current_info['user']['firstname']
+        """Return the logged-in user's first name as a hint for the interview.
+
+        Returns:
+            str: First name from the user profile when this individual is the
+                current user and they are authenticated; otherwise an empty
+                string.
+        """
+        if self is this_thread.global_vars.user and this_thread.current_info['user']['is_authenticated'] and 'firstname' in this_thread.current_info['user'] and this_thread.current_info['user']['firstname']:
+            return this_thread.current_info['user']['firstname']
         return ''
 
     def last_name_hint(self):
-        """If the individual is the user and the user is logged in and
-        the user has set up a name in the user profile, this returns
-        the user's last name.  Otherwise, returns a blank string."""
-        if self is docassemble.base.functions.this_thread.global_vars.user and docassemble.base.functions.this_thread.current_info['user']['is_authenticated'] and 'lastname' in docassemble.base.functions.this_thread.current_info['user'] and docassemble.base.functions.this_thread.current_info['user']['lastname']:
-            return docassemble.base.functions.this_thread.current_info['user']['lastname']
+        """Return the logged-in user's last name as a hint for the interview.
+
+        Returns:
+            str: Last name from the user profile when this individual is the
+                current user and they are authenticated; otherwise an empty
+                string.
+        """
+        if self is this_thread.global_vars.user and this_thread.current_info['user']['is_authenticated'] and 'lastname' in this_thread.current_info['user'] and this_thread.current_info['user']['lastname']:
+            return this_thread.current_info['user']['lastname']
         return ''
 
     def salutation(self, **kwargs):
-        """Returns "Mr.", "Ms.", etc."""
+        """Return the appropriate salutation for the individual.
+
+        Args:
+            **kwargs: Forwarded to ``salutation()``; supports ``capitalize``.
+
+        Returns:
+            str: Salutation string (e.g. ``'Mr.'``, ``'Ms.'``).
+        """
         return salutation(self, **kwargs)
 
     def pronoun_possessive(self, target, **kwargs):
-        """Given a word like "fish," returns "her fish" or "his fish," as appropriate."""
+        """Return a gendered possessive phrase for the individual.
+
+        Args:
+            target (str): The thing being possessed (e.g. ``'fish'``).
+            **kwargs: Optional ``capitalize=True`` to capitalize the result.
+                ``thirdperson=True`` forces third-person regardless of
+                point-of-view. ``person`` overrides the point-of-view.
+
+        Returns:
+            str: Possessive phrase (e.g. ``'her fish'``, ``'his fish'``,
+                ``'your fish'``).
+        """
         thirdperson = kwargs.pop('thirdperson', False)
         if thirdperson:
             person = '3'
         else:
             person = str(kwargs.pop('person', self.get_point_of_view()))
+        gender = str(self.gender).casefold()
         if person == '2':
             output = your(target, **kwargs)
         elif person == '2p':
-            output = docassemble.base.functions.your_plural(target, **kwargs)
+            output = your_plural(target, **kwargs)
         elif person == '1':
-            output = docassemble.base.functions.my_possessive(target, **kwargs)
+            output = my_possessive(target, **kwargs)
         elif person == '1p':
-            output = docassemble.base.functions.our_possessive(target, **kwargs)
-        elif self.gender == 'female':
+            output = our_possessive(target, **kwargs)
+        elif gender == 'female':
             output = her(target, **kwargs)
-        elif self.gender == 'other':
-            output = their(target, **kwargs)
-        else:
+        elif gender == 'male':
             output = his(target, **kwargs)
+        else:
+            output = their(target, **kwargs)
         if 'capitalize' in kwargs and kwargs['capitalize']:
             return capitalize(output)
         return output
 
     def pronoun(self, **kwargs):
-        """Returns a pronoun like "you," "her," or "him," as appropriate."""
+        """Return the gendered objective pronoun for the individual.
+
+        Args:
+            **kwargs: Optional ``capitalize=True`` to capitalize the result.
+                ``person`` overrides the point-of-view.
+
+        Returns:
+            str: Objective pronoun (e.g. ``'you'``, ``'her'``, ``'him'``).
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
+        gender = str(self.gender).casefold()
         if person == '2':
-            output = docassemble.base.functions.you_objective(**kwargs)
+            output = you_objective(**kwargs)
         elif person == '2p':
-            output = docassemble.base.functions.you_objective_plural(**kwargs)
+            output = you_objective_plural(**kwargs)
         elif person == '1':
-            output = docassemble.base.functions.me_objective(**kwargs)
+            output = me_objective(**kwargs)
         elif person == '1p':
-            output = docassemble.base.functions.our_objective(**kwargs)
-        elif self.gender == 'female':
-            output = docassemble.base.functions.her_objective(**kwargs)
-        elif self.gender == 'other':
-            output = docassemble.base.functions.genderless_objective(**kwargs)
+            output = our_objective(**kwargs)
+        elif gender == 'female':
+            output = her_objective(**kwargs)
+        elif gender == 'male':
+            output = him_objective(**kwargs)
         else:
-            output = docassemble.base.functions.him_objective(**kwargs)
+            output = genderless_objective(**kwargs)
         if 'capitalize' in kwargs and kwargs['capitalize']:
             return capitalize(output)
         return output
 
     def pronoun_objective(self, **kwargs):
-        """Same as pronoun()."""
+        """Return the gendered objective pronoun (alias for :meth:`pronoun`).
+
+        Returns:
+            str: Objective pronoun.
+        """
         return self.pronoun(**kwargs)
 
     def pronoun_subjective(self, **kwargs):
-        """Returns a pronoun like "you," "she," or "he," as appropriate."""
+        """Return the gendered subjective pronoun for the individual.
+
+        Args:
+            **kwargs: Optional ``capitalize=True`` to capitalize the result.
+                ``thirdperson=True`` forces third-person. ``person`` overrides
+                the point-of-view.
+
+        Returns:
+            str: Subjective pronoun (e.g. ``'you'``, ``'she'``, ``'he'``).
+        """
         thirdperson = kwargs.pop('thirdperson', False)
         if thirdperson:
             person = '3'
         else:
             person = str(kwargs.pop('person', self.get_point_of_view()))
+        gender = str(self.gender).casefold()
         if person == '2':
-            output = docassemble.base.functions.you_subjective(**kwargs)
+            output = you_subjective(**kwargs)
         elif person == '2p':
-            output = docassemble.base.functions.you_subjective_plural(**kwargs)
+            output = you_subjective_plural(**kwargs)
         elif person == '1':
-            output = docassemble.base.functions.i_subjective(**kwargs)
+            output = i_subjective(**kwargs)
         elif person == '1p':
-            output = docassemble.base.functions.we_subjective(**kwargs)
-        elif self.gender == 'female':
-            output = docassemble.base.functions.she_subjective(**kwargs)
-        elif self.gender == 'other':
-            output = docassemble.base.functions.genderless_subjective(**kwargs)
+            output = we_subjective(**kwargs)
+        elif gender == 'female':
+            output = she_subjective(**kwargs)
+        elif gender == 'male':
+            output = he_subjective(**kwargs)
         else:
-            output = docassemble.base.functions.he_subjective(**kwargs)
+            output = genderless_subjective(**kwargs)
         if 'capitalize' in kwargs and kwargs['capitalize']:
             return capitalize(output)
         return output
 
     def itself(self, **kwargs):
-        """Returns "yourself," "itself," "himself," etc."""
+        """Return the appropriate reflexive pronoun for the individual.
+
+        Args:
+            **kwargs: Optional ``capitalize=True`` to capitalize the result.
+                ``person`` overrides the point-of-view.
+
+        Returns:
+            str: Reflexive pronoun (e.g. ``'yourself'``, ``'herself'``,
+                ``'himself'``).
+        """
         person = str(kwargs.pop('person', self.get_point_of_view()))
+        gender = str(self.gender).casefold()
         if person == '2':
-            return docassemble.base.functions.yourself(**kwargs)
+            return yourself(**kwargs)
         if person == '2p':
-            return docassemble.base.functions.yourselves(**kwargs)
+            return yourselves(**kwargs)
         if person == '1':
-            return docassemble.base.functions.myself(**kwargs)
+            return myself(**kwargs)
         if person == '1p':
-            return docassemble.base.functions.ourselves(**kwargs)
-        if self.gender == 'female':
-            return docassemble.base.functions.herself(**kwargs)
-        if self.gender == 'other':
-            return docassemble.base.functions.genderless_self(**kwargs)
-        return docassemble.base.functions.himself(**kwargs)
+            return ourselves(**kwargs)
+        if gender == 'female':
+            return herself(**kwargs)
+        if gender == 'male':
+            return himself(**kwargs)
+        return genderless_self(**kwargs)
 
     def __setattr__(self, attrname, the_value):
         if attrname == 'name' and isinstance(the_value, str):
@@ -9205,7 +11584,7 @@ class Individual(Person):
 
 
 class ChildList(DAList):
-    """Represents a list of children."""
+    """A list of Individual objects representing children."""
     ChildClass = Individual
 
     def init(self, *pargs, **kwargs):
@@ -9214,10 +11593,19 @@ class ChildList(DAList):
 
 
 class Value(DAObject):
-    """Represents a value in a FinancialList."""
+    """A monetary value entry in a FinancialList.
+
+    Attributes:
+        exists (bool): True if the value is applicable (the item exists).
+        value (Decimal or float): The monetary amount.
+    """
 
     def amount(self):
-        """Returns the value's amount, or 0 if the value does not exist."""
+        """Return the value's amount, or 0 if it does not exist.
+
+        Returns:
+            Decimal: The amount, or ``Decimal(0)`` when ``exists`` is False.
+        """
         if not self.exists:
             return 0
         return Decimal(self.value)
@@ -9254,11 +11642,27 @@ class Value(DAObject):
 
 
 class PeriodicValue(Value):
-    """Represents a value in a PeriodicFinancialList."""
+    """A periodic monetary value entry in a PeriodicFinancialList.
+
+    Attributes:
+        period (int or float): Number of times per year this value occurs
+            (e.g. 12 for monthly, 1 for annual).
+        exists (bool): True if the value is applicable.
+        value (Decimal or float): The amount per period.
+    """
 
     def amount(self, period_to_use=1):
-        """Returns the periodic value's amount for a full period,
-        or 0 if the value does not exist."""
+        """Return the amount normalized to a given period.
+
+        Args:
+            period_to_use (int or float): The target period divisor. Use 12
+                to get a monthly amount from an annual value, for example.
+                Defaults to 1 (returns the raw per-period amount).
+
+        Returns:
+            Decimal: Normalized amount, or ``Decimal(0)`` when ``exists`` is
+                False.
+        """
         if not self.exists:
             return 0
         ensure_definition(period_to_use)
@@ -9266,7 +11670,11 @@ class PeriodicValue(Value):
 
 
 class FinancialList(DADict):
-    """Represents a set of currency amounts."""
+    """A dictionary of Value objects representing a set of currency amounts.
+
+    Attributes:
+        elements (dict): Maps item names (str) to Value objects.
+    """
     ValueClass = Value
 
     def init(self, *pargs, **kwargs):
@@ -9274,7 +11682,12 @@ class FinancialList(DADict):
         super().init(*pargs, **kwargs)
 
     def total(self):
-        """Returns the total value in the list, gathering the list items if necessary."""
+        """Return the total of all existing values in the list.
+
+        Returns:
+            Decimal: Sum of the ``value`` amounts for all items where
+                ``exists`` is True.
+        """
         self._trigger_gather()
         result = 0
         for item in sorted(self.elements.keys()):
@@ -9283,7 +11696,11 @@ class FinancialList(DADict):
         return result
 
     def existing_items(self):
-        """Returns a list of types of amounts that exist within the financial list."""
+        """Return a list of keys for items that exist in the financial list.
+
+        Returns:
+            list[str]: Sorted list of item names where ``exists`` is True.
+        """
         self._trigger_gather()
         return [key for key in sorted(self.elements.keys()) if self[key].exists]
 
@@ -9299,7 +11716,11 @@ class FinancialList(DADict):
 
 
 class PeriodicFinancialList(FinancialList):
-    """Represents a set of currency items, each of which has an associated period."""
+    """A FinancialList where each entry has an associated payment period.
+
+    Attributes:
+        elements (dict): Maps item names (str) to PeriodicValue objects.
+    """
     PeriodicValueClass = PeriodicValue
 
     def init(self, *pargs, **kwargs):
@@ -9307,7 +11728,16 @@ class PeriodicFinancialList(FinancialList):
         super().init(*pargs, **kwargs)
 
     def total(self, period_to_use=1):
-        """Returns the total periodic value in the list, gathering the list items if necessary."""
+        """Return the total of all periodic values normalized to a given period.
+
+        Args:
+            period_to_use (int or float): The period divisor for normalization.
+                Defaults to 1 (returns the sum of ``value * period`` for each
+                item).
+
+        Returns:
+            Decimal: Normalized total, or 0 if ``period_to_use`` is 0.
+        """
         self._trigger_gather()
         result = 0
         if period_to_use == 0:
@@ -9325,19 +11755,19 @@ class PeriodicFinancialList(FinancialList):
 
 
 class Income(PeriodicFinancialList):
-    """A PeriodicFinancialList representing a person's income."""
+    """A PeriodicFinancialList for recording a person's income sources."""
 
 
 class Asset(FinancialList):
-    """A FinancialList representing a person's assets."""
+    """A FinancialList for recording a person's assets."""
 
 
 class Expense(PeriodicFinancialList):
-    """A PeriodicFinancialList representing a person's expenses."""
+    """A PeriodicFinancialList for recording a person's expenses."""
 
 
 class OfficeList(DAList):
-    """Represents a list of offices of a company or organization."""
+    """A list of Address objects representing offices of an organization."""
     AddressClass = Address
 
     def init(self, *pargs, **kwargs):
@@ -9346,7 +11776,14 @@ class OfficeList(DAList):
 
 
 class Organization(Person):
-    """Represents a company or organization."""
+    """A company or organization with offices and service areas.
+
+    Attributes:
+        office (OfficeList): List of the organization's office addresses.
+        handles (list): Types of legal or service problems the organization
+            handles.
+        serves (list): Counties or geographic areas the organization serves.
+    """
     OfficeListClass = OfficeList
 
     def init(self, *pargs, **kwargs):
@@ -9361,8 +11798,15 @@ class Organization(Person):
         super().init(*pargs, **kwargs)
 
     def will_handle(self, problem=None, county=None):
-        """Returns True or False depending on whether the organization
-        serves the given county and/or handles the given problem."""
+        """Return True if the organization handles the given problem and/or serves the given county.
+
+        Args:
+            problem (str or None): Problem type to check against ``handles``.
+            county (str or None): County to check against ``serves``.
+
+        Returns:
+            bool: True if all provided criteria are met; False otherwise.
+        """
         ensure_definition(problem, county)
         if problem:
             if not (hasattr(self, 'handles') and problem in self.handles):
@@ -9401,8 +11845,17 @@ class Organization(Person):
 
 
 def get_sms_session(phone_number, config='default'):
-    """Returns the SMS session information for a phone number, or None if no session exists."""
-    result = server.get_sms_session(phone_number, config=config)
+    """Return the SMS session information for a phone number.
+
+    Args:
+        phone_number (str): Phone number to look up.
+        config (str): Twilio configuration name. Defaults to ``'default'``.
+
+    Returns:
+        dict or None: Session data dict (without internal keys), or None if no
+            session exists for the number.
+    """
+    result = server_get_sms_session(phone_number, config=config)
     for key in ['number', 'tempuser', 'user_id']:
         if key in result:
             del result[key]
@@ -9410,16 +11863,37 @@ def get_sms_session(phone_number, config='default'):
 
 
 def initiate_sms_session(phone_number, yaml_filename=None, email=None, new=False, send=True, config='default'):
-    """Initiates a new SMS session for a phone number, overwriting any that is currently active."""
-    server.initiate_sms_session(phone_number, yaml_filename=yaml_filename, email=email, new=new, config=config)
+    """Initiate an SMS session for a phone number.
+
+    Args:
+        phone_number (str): Recipient's phone number.
+        yaml_filename (str or None): Interview YAML file to start. Defaults to
+            the current interview.
+        email (str or None): Email address to associate with the SMS user.
+        new (bool): If True, always create a new session even if one exists.
+        send (bool): If True (default), send an SMS invite immediately.
+        config (str): Twilio configuration name. Defaults to ``'default'``.
+
+    Returns:
+        bool: True.
+    """
+    server_initiate_sms_session(phone_number, yaml_filename=yaml_filename, email=email, new=new, config=config)
     if send:
         send_sms_invite(to=phone_number, config=config)
     return True
 
 
 def terminate_sms_session(phone_number, config='default'):
-    """Terminates an SMS session for a phone number, whether the session exists or not."""
-    return server.terminate_sms_session(phone_number, config=config)
+    """Terminate the SMS session for a phone number.
+
+    Args:
+        phone_number (str): Phone number whose session should be ended.
+        config (str): Twilio configuration name. Defaults to ``'default'``.
+
+    Returns:
+        bool: True if a session was terminated; False otherwise.
+    """
+    return server_terminate_sms_session(phone_number, config=config)
 
 
 def send_sms_invite(to=None, body='question', config='default'):
@@ -9429,23 +11903,42 @@ def send_sms_invite(to=None, body='question', config='default'):
     """
     if to is None:
         raise DAError("send_sms_invite: no phone number provided")
-    phone_number = docassemble.base.functions.phone_number_in_e164(to)
+    phone_number = phone_number_in_e164(to)
     if phone_number is None:
         raise DAError("send_sms_invite: phone number is invalid")
-    the_message = server.sms_body(phone_number, body=body, config=config)
+    the_message = sms_body(phone_number, body=body, config=config)
     # logmessage("Sending message " + str(message) + " to " + str(phone_number))
     send_sms(to=phone_number, body=the_message, config=config)
 
 
 def send_sms(to=None, body=None, template=None, task=None, task_persistent=False, attachments=None, config='default', dry_run=False):
-    """Sends a text message and returns whether sending the text was successful."""
-    if server.twilio_config is None:
+    """Send an SMS text message via Twilio.
+
+    Args:
+        to (str, list, or DAList): Recipient phone number(s).
+        body (str or None): Plain-text message body. Required if ``template``
+            is not provided.
+        template (DATemplate or None): Template whose subject and content
+            provide the message body.
+        task (str or None): Interview task name to mark as performed on
+            successful send.
+        task_persistent (bool): If True, the task persists across sessions.
+        attachments (list or None): File(s) to attach as MMS media.
+        config (str): Twilio configuration name. Defaults to ``'default'``.
+        dry_run (bool): If True, do not actually send; only return whether
+            sending would succeed.
+
+    Returns:
+        bool: True if the message was sent successfully; False otherwise.
+    """
+    twilio_config = get_twilio_config()
+    if twilio_config is None:
         logmessage("send_sms: ignoring because Twilio not enabled")
         return False
-    if config not in server.twilio_config['name']:
+    if config not in twilio_config['name']:
         logmessage("send_sms: ignoring because requested configuration does not exist")
         return False
-    tconfig = server.twilio_config['name'][config]
+    tconfig = twilio_config['name'][config]
     if 'sms' not in tconfig or tconfig['sms'] in [False, None]:
         logmessage("send_sms: ignoring because SMS not enabled")
         return False
@@ -9500,7 +11993,7 @@ def send_sms(to=None, body=None, template=None, task=None, task_persistent=False
         if success:
             for the_attachment in attachment_list:
                 if isinstance(the_attachment, DAFile) and the_attachment.ok:
-                    # url = url_start + server.url_for('serve_stored_file', uid=docassemble.base.functions.this_thread.current_info['session'], number=the_attachment.number, filename=the_attachment.filename, extension=the_attachment.extension)
+                    # url = url_start + url_for('serve_stored_file', uid=this_thread.current_info['session'], number=the_attachment.number, filename=the_attachment.filename, extension=the_attachment.extension)
                     media.append(the_attachment.url_for(_external=True))
                 if isinstance(the_attachment, DAStaticFile):
                     media.append(the_attachment.url_for(_external=True))
@@ -9541,7 +12034,7 @@ class FaxStatus:
     def status(self):
         if self.sid is None:
             return 'not-configured'
-        the_json = server.server_redis.get('da:faxcallback:sid:' + self.sid)
+        the_json = get_server_redis().get('da:faxcallback:sid:' + self.sid)
         if the_json is None:
             return 'no-information'
         info = json.loads(the_json)
@@ -9556,7 +12049,7 @@ class FaxStatus:
     def pages(self):
         if self.sid is None:
             return 0
-        the_json = server.server_redis.get('da:faxcallback:sid:' + self.sid)
+        the_json = get_server_redis().get('da:faxcallback:sid:' + self.sid)
         if the_json is None:
             return 0
         info = json.loads(the_json)
@@ -9571,7 +12064,7 @@ class FaxStatus:
     def info(self):
         if self.sid is None:
             return {'FaxStatus': 'not-configured'}
-        the_json = server.server_redis.get('da:faxcallback:sid:' + self.sid)
+        the_json = get_server_redis().get('da:faxcallback:sid:' + self.sid)
         if the_json is None:
             return {'FaxStatus': 'no-information'}
         info_dict = json.loads(the_json)
@@ -9587,6 +12080,21 @@ class FaxStatus:
 
 
 def send_fax(fax_number, file_object, config='default', country=None):
+    """Send a fax via Twilio.
+
+    Args:
+        fax_number (str or Person): Recipient fax number or a Person object
+            with a ``fax_number`` attribute.
+        file_object (DAFile, DAFileList, or DAFileCollection): Document to
+            fax. Multiple files in a DAFileList are concatenated into a single
+            PDF before sending.
+        config (str): Twilio configuration name. Defaults to ``'default'``.
+        country (str or None): ISO 3166-1 alpha-2 country code for parsing
+            the fax number.
+
+    Returns:
+        FaxStatus: Object representing the fax send operation.
+    """
     if isinstance(file_object, DAFileCollection):
         file_object = file_object._first_file()
     if isinstance(file_object, DAFileList):
@@ -9596,13 +12104,47 @@ def send_fax(fax_number, file_object, config='default', country=None):
             file_object = file_object.elements[0]
         else:
             file_object = pdf_concatenate(file_object)
-    return FaxStatus(server.send_fax(fax_string(fax_number, country=country), file_object, config, country=country))
+    return FaxStatus(server_send_fax(fax_string(fax_number, country=country), file_object, config, country=country))
 
 
 def send_email(to=None, sender=None, reply_to=None, cc=None, bcc=None, body=None, html=None, subject="", template=None, task=None, task_persistent=False, attachments=None, mailgun_variables=None, dry_run=False, config=None):
-    """Sends an e-mail and returns whether sending the e-mail was successful."""
+    """Send an email message.
+
+    Args:
+        to (str, Person, DAEmailRecipient, list, or DAList): Primary
+            recipient(s). Required.
+        sender (str, Person, or DAEmailRecipient or None): Sender address.
+            Defaults to the interview's configured sender.
+        reply_to (str, Person, or DAEmailRecipient or None): Reply-to address.
+        cc (str, Person, list, or None): Carbon-copy recipient(s).
+        bcc (str, Person, list, or None): Blind carbon-copy recipient(s).
+        body (str or None): Plain-text body. If omitted and ``template`` is
+            provided, it is derived from the template.
+        html (str or None): HTML body. If omitted, it is built from ``body``
+            or ``template``.
+        subject (str): Subject line. Defaults to the template subject if a
+            ``template`` is provided.
+        template (DATemplate or None): Template providing subject, body, and
+            HTML.
+        task (str or None): Interview task name to mark as performed on
+            successful send.
+        task_persistent (bool): If True, the task persists across sessions.
+        attachments (list or None): File(s) to attach. Each item may be a
+            DAFile, DAFileList, DAFileCollection, DAStaticFile, or a static
+            file reference string.
+        mailgun_variables (dict or None): Custom Mailgun variables to include
+            in the X-Mailgun-Variables header.
+        dry_run (bool): If True, do not send; only check whether sending would
+            succeed.
+        config (str or None): Email configuration name. Defaults to the
+            interview's ``email config`` metadata or ``'default'``.
+
+    Returns:
+        bool: True if the email was sent (or would be sent in dry_run mode);
+            False otherwise.
+    """
     if config is None:
-        config = docassemble.base.functions.this_thread.interview.consolidated_metadata.get('email config', None)
+        config = this_thread.interview.consolidated_metadata.get('email config', None)
     if not config:
         config = 'default'
     if attachments is None:
@@ -9632,6 +12174,7 @@ def send_email(to=None, sender=None, reply_to=None, cc=None, bcc=None, body=None
     cc_string = email_stringer(cc, include_name=None)
     bcc_string = email_stringer(bcc, include_name=None)
     # logmessage("Sending mail to: " + repr({'subject': subject, 'recipients': to_string, 'sender': sender_string, 'cc': cc_string, 'bcc': bcc_string, 'body': body, 'html': html}))
+    Message = get_mail_class()  # pylint: disable=invalid-name
     msg = Message(subject, sender=sender_string, reply_to=reply_to_string, recipients=to_string, cc=cc_string, bcc=bcc_string, body=body, html=html)
     if mailgun_variables is not None:
         if isinstance(mailgun_variables, dict):
@@ -9663,7 +12206,7 @@ def send_email(to=None, sender=None, reply_to=None, cc=None, bcc=None, body=None
         elif isinstance(attachment, DAFileList):
             attachment_list.extend(attachment.elements)
         elif isinstance(attachment, str):
-            file_info = server.file_finder(attachment)
+            file_info = file_finder(attachment)
             if 'fullpath' in file_info and file_info['fullpath'] is not None:
                 failed = True
                 with open(file_info['fullpath'], 'rb') as fp:
@@ -9682,14 +12225,14 @@ def send_email(to=None, sender=None, reply_to=None, cc=None, bcc=None, body=None
                     the_path = the_attachment.path()
                     with open(the_path, 'rb') as fp:
                         the_basename = os.path.basename(the_path)
-                        extension, mimetype = server.get_ext_and_mimetype(the_basename)  # pylint: disable=assignment-from-none,unpacking-non-sequence,unused-variable
+                        extension, mimetype = get_ext_and_mimetype(the_basename)  # pylint: disable=assignment-from-none,unpacking-non-sequence,unused-variable
                         msg.attach(attachment_name(the_basename, filenames_used), mimetype, fp.read())
                     continue
                 if the_attachment.ok:
                     if the_attachment.has_specific_filename:
-                        file_info = server.file_finder(str(the_attachment.number), filename=the_attachment.filename)
+                        file_info = file_finder(str(the_attachment.number), filename=the_attachment.filename)
                     else:
-                        file_info = server.file_finder(str(the_attachment.number))
+                        file_info = file_finder(str(the_attachment.number))
                     if 'fullpath' in file_info and file_info['fullpath'] is not None:
                         failed = True
                         with open(file_info['fullpath'], 'rb') as fp:
@@ -9704,7 +12247,7 @@ def send_email(to=None, sender=None, reply_to=None, cc=None, bcc=None, body=None
     if success:
         try:
             logmessage("send_email: starting to send")
-            server.send_mail(msg, config=config)
+            send_mail(msg, config=config)
             logmessage("send_email: finished sending")
         except BaseException as errmess:
             logmessage("send_email: sending mail failed with error of " + " type " + str(errmess.__class__.__name__) + ": " + str(errmess))
@@ -9729,7 +12272,19 @@ def attachment_name(filename, filenames):
 
 
 def map_of(*pargs, **kwargs):
-    """Inserts into markup a Google Map representing the objects passed as arguments."""
+    """Return markup that embeds a Google Map of the given objects.
+
+    Args:
+        *pargs: DAObject instances (or lists thereof) that implement
+            ``_map_info()`` — typically Address or Person objects.
+        **kwargs: Optional ``center`` keyword argument specifying the object
+            to center the map on.
+
+    Returns:
+        str: A ``[MAP ...]`` markup string that the interview renderer converts
+            to an embedded Google Map, or a localized ``'(Unable to display
+            map)'`` string if no map data is available.
+    """
     the_map = {'markers': []}
     all_args = []
     for arg in pargs:
@@ -9743,7 +12298,7 @@ def map_of(*pargs, **kwargs):
             if markers:
                 for marker in markers:
                     if 'icon' in marker and not isinstance(marker['icon'], dict):
-                        marker['icon'] = {'url': server.url_finder(marker['icon'])}
+                        marker['icon'] = {'url': url_finder(marker['icon'])}
                     if 'info' in marker and marker['info']:
                         marker['info'] = markdown_to_html(marker['info'], trim=True, external=True)
                     the_map['markers'].append(marker)
@@ -9771,15 +12326,27 @@ def int_or_none(number):
 
 
 def ocr_file_in_background(*pargs, **kwargs):
-    """Starts optical character recognition on one or more image files or PDF
-    files and returns an object representing the background task created."""
+    """Start OCR on image or PDF files as a background Celery task.
+
+    Args:
+        *pargs: First positional argument is the file or list of files to OCR
+            (DAFile or DAFileList). An optional second positional argument is a
+            UI notification identifier.
+        **kwargs: Optional keyword arguments including ``language``,
+            ``psm``, ``f``, ``l``, ``x``, ``y``, ``W``, ``H``,
+            ``use_google`` (bool), ``raw_result`` (bool), and ``message``.
+
+    Returns:
+        celery.result.AsyncResult: A Celery task result object. Call
+            ``.get()`` to wait for the result.
+    """
     image_file = pargs[0]
     if len(pargs) > 1:
         ui_notification = pargs[1]
     else:
         ui_notification = None
     if kwargs.get('use_google', False):
-        the_task = server.ocr_google_in_background(image_file, kwargs.get('raw_result', False), docassemble.base.functions.this_thread.current_info['session'])  # pylint: disable=assignment-from-none
+        the_task = ocr_google_in_background(image_file, kwargs.get('raw_result', False), this_thread.current_info['session'])  # pylint: disable=assignment-from-none
     else:
         language = kwargs.get('language', None)
         arg_f = int_or_none(kwargs.get('f', None))
@@ -9787,21 +12354,22 @@ def ocr_file_in_background(*pargs, **kwargs):
         arg_psm = kwargs.get('psm', 6)
         arg_x = int_or_none(kwargs.get('x', None))
         arg_y = int_or_none(kwargs.get('y', None))
-        arg_W = int_or_none(kwargs.get('W', None))
-        arg_H = int_or_none(kwargs.get('H', None))
+        arg_W = int_or_none(kwargs.get('W', None))  # pylint: disable=invalid-name
+        arg_H = int_or_none(kwargs.get('H', None))  # pylint: disable=invalid-name
         the_message = kwargs.get('message', None)
-        args = {'yaml_filename': docassemble.base.functions.this_thread.current_info['yaml_filename'], 'user': docassemble.base.functions.this_thread.current_info['user'], 'user_code': docassemble.base.functions.this_thread.current_info['session'], 'secret': docassemble.base.functions.this_thread.current_info['secret'], 'url': docassemble.base.functions.this_thread.current_info['url'], 'url_root': docassemble.base.functions.this_thread.current_info['url_root'], 'language': language, 'f': arg_f, 'l': arg_l, 'psm': arg_psm, 'x': arg_x, 'y': arg_y, 'W': arg_W, 'H': arg_H, 'extra': ui_notification, 'message': the_message, 'pdf': False, 'preserve_color': False}
-        collector = server.ocr_finalize.s(**args)
+        args = {'yaml_filename': this_thread.current_info['yaml_filename'], 'user': this_thread.current_info['user'], 'user_code': this_thread.current_info['session'], 'secret': this_thread.current_info['secret'], 'url': this_thread.current_info['url'], 'url_root': this_thread.current_info['url_root'], 'language': language, 'f': arg_f, 'l': arg_l, 'psm': arg_psm, 'x': arg_x, 'y': arg_y, 'W': arg_W, 'H': arg_H, 'extra': ui_notification, 'message': the_message, 'pdf': False, 'preserve_color': False}
+        celery_app = get_celery_app()
+        collector = celery_app.signature('tasks.ocr_finalize', kwargs=args)
         todo = []
         indexno = 0
         for item in ocr_page_tasks(image_file, **args):
-            todo.append(server.ocr_page.s(indexno, **item))
+            todo.append(celery_app.signature('tasks.ocr_page', args=[indexno], kwargs=item))
             indexno += 1
-        the_task = server.chord(todo)(collector)  # pylint: disable=assignment-from-none
+        the_task = chord(todo)(collector)  # pylint: disable=assignment-from-none
     if ui_notification is not None:
-        worker_key = 'da:worker:uid:' + str(docassemble.base.functions.this_thread.current_info['session']) + ':i:' + str(docassemble.base.functions.this_thread.current_info['yaml_filename']) + ':userid:' + str(docassemble.base.functions.this_thread.current_info['user']['the_user_id'])
+        worker_key = 'da:worker:uid:' + str(this_thread.current_info['session']) + ':i:' + str(this_thread.current_info['yaml_filename']) + ':userid:' + str(this_thread.current_info['user']['the_user_id'])
         # logmessage("worker_caller: id is " + str(result.obj.id) + " and key is " + worker_key)
-        server.server_redis.rpush(worker_key, the_task.id)
+        get_server_redis().rpush(worker_key, the_task.id)
     # logmessage("ocr_file_in_background finished")
     return the_task
 
@@ -9809,11 +12377,11 @@ def ocr_file_in_background(*pargs, **kwargs):
 #     """Starts optical character recognition on one or more image files or PDF
 #     files and returns an object representing the background task created."""
 #     logmessage("ocr_file_in_background: started")
-#     return server.async_ocr(image_file, ui_notification=ui_notification, language=language, psm=psm, x=x, y=y, W=W, H=H, user_code=docassemble.base.functions.this_thread.current_info.get('session', None))
+#     return server.async_ocr(image_file, ui_notification=ui_notification, language=language, psm=psm, x=x, y=y, W=W, H=H, user_code=this_thread.current_info.get('session', None))
 
 
 def get_work_bucket():
-    bucket_name = server.daconfig['google'].get('work bucket', None)
+    bucket_name = get_configuration()['google'].get('work bucket', None)
     if bucket_name is None:
         raise DAError("Cannot use Google Storage unless there is a work bucket configured in the google configuration")
     api = DAGoogleAPI()
@@ -9831,7 +12399,7 @@ def get_work_bucket():
 def google_ocr_file(image_file, raw_result=False):
     if isinstance(image_file, DAFile):
         image_file = [image_file]
-    api = docassemble.base.util.DAGoogleAPI()
+    api = DAGoogleAPI()
     client = api.google_cloud_vision_client()
     if raw_result:
         output = []
@@ -9908,9 +12476,31 @@ def google_ocr_file(image_file, raw_result=False):
     return output
 
 
-def ocr_file(image_file, language=None, psm=6, f=None, l=None, x=None, y=None, W=None, H=None, use_google=False, raw_result=False):  # noqa: E741
-    """Runs optical character recognition on one or more image files or PDF
-    files and returns the recognized text."""
+def ocr_file(image_file, language=None, psm=6, f=None, l=None, x=None, y=None, W=None, H=None, use_google=False, raw_result=False):  # noqa: E741 # pylint: disable=invalid-name
+    """Run optical character recognition on image or PDF files and return the text.
+
+    Args:
+        image_file (DAFile or DAFileList): File(s) to OCR.
+        language (str or None): Tesseract language code (e.g. ``'eng'``).
+            Defaults to the interview language.
+        psm (int): Tesseract page segmentation mode. Defaults to 6.
+        f (int or None): First page to OCR (PDF only).
+        l (int or None): Last page to OCR (PDF only).
+        x (int or None): Left edge of the crop rectangle in pixels.
+        y (int or None): Top edge of the crop rectangle in pixels.
+        W (int or None): Width of the crop rectangle in pixels.
+        H (int or None): Height of the crop rectangle in pixels.
+        use_google (bool): If True, use Google Cloud Vision instead of
+            Tesseract.
+        raw_result (bool): If True and ``use_google`` is True, return the
+            raw Vision API JSON response.
+
+    Returns:
+        str: Recognized text, or a localized error message.
+
+    Raises:
+        DAError: If Tesseract or Google Cloud Vision fails.
+    """
     if not isinstance(image_file, (DAFile, DAFileList)):
         return word("(Not a DAFile or DAFileList object)")
     if use_google:
@@ -9982,6 +12572,7 @@ def ocr_file(image_file, language=None, psm=6, f=None, l=None, x=None, y=None, W
             except subprocess.CalledProcessError as err:
                 raise DAError("ocr_file: failed to OCR file: " + str(err) + " " + str(err.output.decode()))
         elif TESSERACT_MODE == REMOTE:
+            from docassemble.tesseract.tasks import run_tesseract  # pylint: disable=import-error,no-name-in-module,ungrouped-imports
             result = run_tesseract.delay(['stdin', 'stdout', '-l', str(lang), '--psm', str(psm)], mode=0, file_path=file_to_read.name).get(disable_sync_subtasks=False)  # pylint: disable=possibly-used-before-assignment
             if not result.ok:
                 raise DAError("ocr_file: failed to OCR file")
@@ -9994,8 +12585,21 @@ def ocr_file(image_file, language=None, psm=6, f=None, l=None, x=None, y=None, W
     return "\f".join(page_text)
 
 
-def read_qr(image_file, f=None, l=None, x=None, y=None, W=None, H=None):  # noqa: E741
-    """Reads QR codes from a file or files and returns a list of codes found."""
+def read_qr(image_file, f=None, l=None, x=None, y=None, W=None, H=None):  # noqa: E741 # pylint: disable=invalid-name
+    """Decode QR codes found in image or PDF files.
+
+    Args:
+        image_file (DAFile or DAFileList): File(s) to scan for QR codes.
+        f (int or None): First page to scan (PDF only).
+        l (int or None): Last page to scan (PDF only).
+        x (int or None): Left edge of the crop rectangle in pixels.
+        y (int or None): Top edge of the crop rectangle in pixels.
+        W (int or None): Width of the crop rectangle in pixels.
+        H (int or None): Height of the crop rectangle in pixels.
+
+    Returns:
+        list[str]: Decoded QR code data strings, in scan order.
+    """
     if not isinstance(image_file, (DAFile, DAFileList)):
         return word("(Not a DAFile or DAFileList object)")
     x = int_or_none(x)
@@ -10054,14 +12658,23 @@ def read_qr(image_file, f=None, l=None, x=None, y=None, W=None, H=None):  # noqa
 
 
 def path_and_mimetype(file_ref):
-    """Returns a path and the MIME type of a file"""
+    """Return the filesystem path and MIME type of a file.
+
+    Args:
+        file_ref (DAFile, DAFileList, DAFileCollection, DAStaticFile, or int):
+            Reference to the file.
+
+    Returns:
+        tuple[str, str]: ``(path, mimetype)`` — absolute filesystem path and
+            MIME type string.
+    """
     if isinstance(file_ref, DAFileList) and len(file_ref.elements) > 0:
         file_ref = file_ref.elements[0]
     elif isinstance(file_ref, DAFileCollection):
         file_ref = file_ref._first_file()
     elif isinstance(file_ref, DAStaticFile):
         path = file_ref.path()
-        extension, mimetype = server.get_ext_and_mimetype(file_ref.filename)  # pylint: disable=unpacking-non-sequence,unused-variable,assignment-from-none
+        extension, mimetype = get_ext_and_mimetype(file_ref.filename)  # pylint: disable=unpacking-non-sequence,unused-variable,assignment-from-none
         return path, mimetype
     if isinstance(file_ref, DAFile):
         if hasattr(file_ref, 'mimetype'):
@@ -10069,7 +12682,7 @@ def path_and_mimetype(file_ref):
         else:
             mime_type = None
         return file_ref.path(), mime_type
-    file_info = server.file_finder(file_ref, return_nonexistent=True)
+    file_info = file_finder(file_ref, return_nonexistent=True)
     return file_info.get('fullpath', None), file_info.get('mimetype', None)
 
 
@@ -10157,9 +12770,22 @@ class DAModel(DAObject):
 
 
 def docx_concatenate(*pargs, **kwargs):
-    """Concatenates DOCX files together and returns a DAFile representing
-    the new DOCX file.
+    """Concatenate DOCX files into a single DOCX file.
 
+    Args:
+        *pargs: DAFile, DAFileList, DAStaticFile, or path strings to
+            concatenate.
+        **kwargs: Optional keyword arguments:
+            - ``output_to`` (DAFile or None): Target file to write into.
+            - ``filename`` (str): Filename for the resulting file. Defaults
+              to ``'file.docx'``.
+
+    Returns:
+        DAFile: The concatenated DOCX file.
+
+    Raises:
+        DAError: If no valid files are provided, or ``output_to`` is not a
+            DAFile.
     """
     paths = []
     get_docx_paths(list(pargs), paths)
@@ -10218,16 +12844,32 @@ def get_passwords(password):
 
 
 def pdf_concatenate(*pargs, **kwargs):
-    """Concatenates PDF files together and returns a DAFile representing
-    the new PDF.
+    """Concatenate PDF files into a single PDF file.
 
+    Args:
+        *pargs: DAFile, DAFileList, DAFileCollection, DAStaticFile, or path
+            strings representing the PDF files to concatenate.
+        **kwargs: Optional keyword arguments:
+            - ``output_to`` (DAFile or None): Target file to write into.
+            - ``filename`` (str): Filename for the resulting file. Defaults
+              to ``'file.pdf'``.
+            - ``pdfa`` (bool): If True, convert to PDF/A.
+            - ``password`` (str, list, or dict): Password(s) to apply to the
+              output PDF.
+
+    Returns:
+        DAFile: The concatenated PDF file.
+
+    Raises:
+        DAError: If no valid files are provided, or ``output_to`` is not a
+            DAFile.
     """
     paths = []
     get_pdf_paths(list(pargs), paths)
     if len(paths) == 0:
         raise DAError("pdf_concatenate: no valid files to concatenate")
     (owner_password, password) = get_passwords(kwargs.get('password', None))
-    pdf_path = docassemble.base.pandoc.concatenate_files(paths, pdfa=kwargs.get('pdfa', False), password=password, owner_password=owner_password)
+    pdf_path = concatenate_files(paths, pdfa=kwargs.get('pdfa', False), password=password, owner_password=owner_password)
     pdf_file = kwargs.get('output_to', None)
     if pdf_file is None:
         pdf_file = DAFile()
@@ -10275,13 +12917,26 @@ def recurse_zip_params(param, root, files):
     elif isinstance(param, (DAStaticFile, DAFile)):
         files.append((root + param.filename, param.path()))
     else:
-        file_info = server.file_finder(param)
+        file_info = file_finder(param)
         files.append((root + file_info['filename'], file_info['fullpath']))
     return files
 
 
 def zip_file(*pargs, **kwargs):
-    """Returns a ZIP file as a DAFile containing the files provided as arguments."""
+    """Create a ZIP archive from the provided files and return it as a DAFile.
+
+    Args:
+        *pargs: Files to include. Each argument may be a DAFile, DAFileList,
+            DAFileCollection, DAStaticFile, or a dict mapping folder names to
+            files.
+        **kwargs: Optional keyword arguments:
+            - ``output_to`` (DAFile or None): Target DAFile to write into.
+            - ``filename`` (str): Filename for the ZIP archive. Defaults to
+              ``'file.zip'``.
+
+    Returns:
+        DAFile: The ZIP archive file.
+    """
     files = []
     timezone = get_default_timezone()
     recurse_zip_params(pargs, '', files)
@@ -10332,9 +12987,15 @@ def zip_file(*pargs, **kwargs):
 
 
 def validation_error(the_message, field=None):
-    """Raises a validation error with a given message, optionally
-    associated with a field.
+    """Raise a validation error to reject a field value in the interview.
 
+    Args:
+        the_message (str): Human-readable message to display to the user.
+        field (str or None): Field variable name to associate the error with.
+            If None, the error applies to the entire question.
+
+    Raises:
+        DAValidationError: Always raised with the given message and field.
     """
     raise DAValidationError(the_message, field=field)
 
@@ -10353,7 +13014,24 @@ contains_volatile = re.compile(r'^(x\.|x\[|.*\[[ijklmn]\])')
 
 
 def url_ask(data):
-    """Like url_action, but accepts a data structure containing a sequence of variables to be sought."""
+    """Return a URL that, when visited, seeks a sequence of variables.
+
+    Similar to ``url_action``, but accepts a structured list describing which
+    variables to seek, undefine, invalidate, recompute, or set.
+
+    Args:
+        data (str, dict, or list): A variable name, a control dict (with
+            ``'undefine'``, ``'invalidate'``, ``'recompute'``, ``'set'``, or
+            ``'follow up'`` keys), an action dict (with ``'action'`` and
+            ``'arguments'`` keys), or a list combining any of the above.
+
+    Returns:
+        str: URL that drives the interview to seek the requested variables.
+
+    Raises:
+        DAError: If variable names are invalid or the data structure is
+            malformed.
+    """
     if not isinstance(data, list):
         data = [data]
     variables = []
@@ -10430,7 +13108,25 @@ def url_ask(data):
 
 
 def action_button_html(url, icon=None, color='success', size='sm', block=False, label='Edit', classname=None, new_window=None, id_tag=None):
-    """Returns HTML for a button that visits a particular URL."""
+    """Return HTML for a Bootstrap button that links to a URL.
+
+    Args:
+        url (str): The URL the button navigates to.
+        icon (str or None): Font Awesome icon name (e.g. ``'pencil'``).
+        color (str): Bootstrap color variant (e.g. ``'success'``,
+            ``'danger'``, ``'primary'``). Defaults to ``'success'``.
+        size (str): Bootstrap button size — ``'sm'``, ``'md'``, or ``'lg'``.
+            Defaults to ``'sm'``.
+        block (bool): If True, make the button full-width. Defaults to False.
+        label (str): Button label text. Defaults to ``'Edit'``.
+        classname (str or None): Additional CSS class(es) to add to the button.
+        new_window (bool, str, or None): If True, open in a new tab/window;
+            if a string, use it as the ``target`` attribute value.
+        id_tag (str or None): HTML ``id`` attribute for the button.
+
+    Returns:
+        str: HTML ``<a>`` element styled as a Bootstrap button.
+    """
     if not isinstance(label, str):
         label = 'Edit'
     if color not in ('primary', 'secondary', 'tertiary', 'success', 'danger', 'warning', 'info', 'light', 'dark', 'link'):
@@ -10472,11 +13168,34 @@ def action_button_html(url, icon=None, color='success', size='sm', block=False, 
         id_tag = ''
     else:
         id_tag = ' id=' + json.dumps(id_tag)
-    return '<a ' + target + 'href="' + url + '"' + id_tag + ' class="btn' + size + block + ' ' + server.button_class_prefix + color + ' btn-darevisit' + classname + '">' + icon + word(label) + '</a> '
+    return '<a ' + target + 'href="' + url + '"' + id_tag + ' class="btn' + size + block + ' ' + get_button_class_prefix() + color + ' btn-darevisit' + classname + '">' + icon + word(label) + '</a> '
 
 
 def overlay_pdf(main_pdf, logo_pdf, first_page=None, last_page=None, logo_page=None, only=None, multi=False, output_to=None, filename=None):
-    """Overlays one or more pages from a PDF file on top of the pages of another PDF file."""
+    """Overlay pages from one PDF on top of the pages of another PDF.
+
+    Args:
+        main_pdf (DAFile, DAFileCollection, DAFileList, or str): The base PDF.
+        logo_pdf (DAFile, DAFileCollection, DAFileList, or str): The PDF whose
+            pages are stamped on top of ``main_pdf``.
+        first_page (int or None): First page of ``main_pdf`` to stamp.
+        last_page (int or None): Last page of ``main_pdf`` to stamp.
+        logo_page (int or None): Page from ``logo_pdf`` to use as the stamp.
+        only (int or None): Single page of ``main_pdf`` to stamp.
+        multi (bool): If True, cycle through all pages of ``logo_pdf`` when
+            stamping.
+        output_to (DAFile or None): Target DAFile for the result. A new
+            DAFile is created if None.
+        filename (str or None): Filename for the output file. Defaults to
+            ``'file.pdf'``.
+
+    Returns:
+        DAFile: The stamped PDF file.
+
+    Raises:
+        DAError: If the PDF references are invalid or ``output_to`` is not a
+            DAFile.
+    """
     if isinstance(main_pdf, DAFileCollection):
         main_file = main_pdf.pdf.path()
     elif isinstance(main_pdf, (DAFile, DAStaticFile, DAFileList)):
@@ -10505,55 +13224,85 @@ def overlay_pdf(main_pdf, logo_pdf, first_page=None, last_page=None, logo_page=N
         filename = 'file.pdf'
     outfile.initialize(extension='pdf', filename=filename, reinitialize=outfile.ok)
     if multi:
-        docassemble.base.pdftk.overlay_pdf_multi(main_file, logo_file, outfile.path())
+        overlay_pdf_multi(main_file, logo_file, outfile.path())
     else:
-        docassemble.base.pdftk.overlay_pdf(main_file, logo_file, outfile.path(), first_page=first_page, last_page=last_page, logo_page=logo_page, only=only)
+        pdftk_overlay_pdf(main_file, logo_file, outfile.path(), first_page=first_page, last_page=last_page, logo_page=logo_page, only=only)
     outfile.commit()
     outfile.retrieve()
     return outfile
 
 
 def explain(the_explanation, category='default'):
-    """Add a line to the explanations history."""
-    if 'explanations' not in docassemble.base.functions.this_thread.internal:
-        docassemble.base.functions.this_thread.internal['explanations'] = {}
-    if category not in docassemble.base.functions.this_thread.internal['explanations']:
-        docassemble.base.functions.this_thread.internal['explanations'][category] = []
-    if the_explanation not in docassemble.base.functions.this_thread.internal['explanations'][category]:
-        docassemble.base.functions.this_thread.internal['explanations'][category].append(the_explanation)
+    """Add an explanation string to the session's explanation history.
+
+    Args:
+        the_explanation (str): The explanation text to record.
+        category (str): Category name for grouping explanations. Defaults to
+            ``'default'``.
+    """
+    if 'explanations' not in this_thread.internal:
+        this_thread.internal['explanations'] = {}
+    if category not in this_thread.internal['explanations']:
+        this_thread.internal['explanations'][category] = []
+    if the_explanation not in this_thread.internal['explanations'][category]:
+        this_thread.internal['explanations'][category].append(the_explanation)
 
 
 def clear_explanations(category='default'):
-    """Erases the history of explanations."""
-    if 'explanations' not in docassemble.base.functions.this_thread.internal:
+    """Clear the session's explanation history.
+
+    Args:
+        category (str): Category to clear, or ``'all'`` to clear every
+            category. Defaults to ``'default'``.
+    """
+    if 'explanations' not in this_thread.internal:
         return
     if category == 'all':
-        docassemble.base.functions.this_thread.internal['explanations'] = {}
-    if category not in docassemble.base.functions.this_thread.internal['explanations']:
+        this_thread.internal['explanations'] = {}
+    if category not in this_thread.internal['explanations']:
         return
-    docassemble.base.functions.this_thread.internal['explanations'][category] = []
+    this_thread.internal['explanations'][category] = []
 
 
 def logic_explanation(category='default'):
-    """Returns the list of explanations."""
-    if 'explanations' not in docassemble.base.functions.this_thread.internal:
+    """Return the list of recorded explanations for a category.
+
+    Args:
+        category (str): Category name. Defaults to ``'default'``.
+
+    Returns:
+        list[str]: Explanation strings recorded for the category, in order.
+    """
+    if 'explanations' not in this_thread.internal:
         return []
-    return docassemble.base.functions.this_thread.internal['explanations'].get(category, [])
+    return this_thread.internal['explanations'].get(category, [])
 
 
 def set_status(**kwargs):
-    """Sets various settings in the interview session."""
-    if 'misc' not in docassemble.base.functions.this_thread.internal:
-        docassemble.base.functions.this_thread.internal['misc'] = {}
+    """Set miscellaneous key-value status settings for the interview session.
+
+    Args:
+        **kwargs: Arbitrary key-value pairs to store in the session's internal
+            ``'misc'`` dictionary.
+    """
+    if 'misc' not in this_thread.internal:
+        this_thread.internal['misc'] = {}
     for key, val in kwargs.items():
-        docassemble.base.functions.this_thread.internal['misc'][key] = val
+        this_thread.internal['misc'][key] = val
 
 
 def get_status(setting):
-    """Retrieves a setting of the interview session."""
-    if 'misc' not in docassemble.base.functions.this_thread.internal:
+    """Retrieve a miscellaneous status setting for the interview session.
+
+    Args:
+        setting (str): The key to look up.
+
+    Returns:
+        object or None: The stored value, or None if the key does not exist.
+    """
+    if 'misc' not in this_thread.internal:
         return None
-    return docassemble.base.functions.this_thread.internal['misc'].get(setting, None)
+    return this_thread.internal['misc'].get(setting, None)
 
 
 def prevent_dependency_satisfaction(f):
@@ -10567,6 +13316,33 @@ def prevent_dependency_satisfaction(f):
 
 
 def assemble_docx(input_file, fields=None, output_path=None, output_format='docx', return_content=False, pdf_options=None, filename=None):
+    """Render a DOCX template file and return or save the result.
+
+    Args:
+        input_file (DAFile, DAStaticFile, or str): The DOCX template file.
+        fields (dict or None): Extra variables to pass to the Jinja2 template.
+            Defaults to the current interview's variable dictionary.
+        output_path (str or None): Filesystem path to write the output.
+            If None, a temporary file is used.
+        output_format (str): ``'docx'``, ``'pdf'``, or ``'md'``. Defaults to
+            ``'docx'``.
+        return_content (bool): If True, return the file contents as bytes
+            (or str for ``'md'``) instead of a path. Defaults to False.
+        pdf_options (dict or None): PDF conversion options when
+            ``output_format`` is ``'pdf'`` (keys: ``pdfa``, ``password``,
+            ``owner_password``, ``update_refs``, ``tagged``).
+        filename (str or None): Filename hint passed to the PDF converter.
+
+    Returns:
+        str or bytes or None: File path (str) when a temporary file is used
+            and ``return_content`` is False; file contents (bytes or str)
+            when ``return_content`` is True; None when ``output_path`` is
+            specified.
+
+    Raises:
+        DAError: If the input file is missing, the format is invalid, or
+            conversion fails.
+    """
     input_file = path_and_mimetype(input_file)[0]
     if not (isinstance(input_file, str) and os.path.isfile(input_file)):
         raise DAError("assemble_docx: input file did not exist")
@@ -10578,31 +13354,31 @@ def assemble_docx(input_file, fields=None, output_path=None, output_format='docx
         output_path = output_file.name
     else:
         using_temporary_file = False
-    the_fields = copy.copy(docassemble.base.functions.get_user_dict())
+    the_fields = copy.copy(get_user_dict())
     if isinstance(fields, dict):
         the_fields.update(fields)
     try:
         docx_template = DocxTemplate(input_file)
         docx_template.render_init()
-        docassemble.base.functions.set_context('docx', template=docx_template)
-        the_env = docassemble.base.parse.custom_jinja_env()
+        set_context('docx', template=docx_template)
+        the_env = custom_jinja_env()
         the_xml = docx_template.get_xml()
         the_xml = re.sub(r'<w:p([ >])', r'\n<w:p\1', the_xml)
-        the_xml = re.sub(r'({[\%\{].*?[\%\}]})', docassemble.base.parse.fix_quotes, the_xml)
+        the_xml = re.sub(r'({[\%\{].*?[\%\}]})', fix_quotes, the_xml)
         the_xml = docx_template.patch_xml(the_xml)
         the_env.parse(the_xml)
         while True:
-            old_count = docassemble.base.functions.this_thread.misc.get('docx_include_count', 0)
-            docx_template.render(the_fields, jinja_env=docassemble.base.parse.custom_jinja_env())
-            if docassemble.base.functions.this_thread.misc.get('docx_include_count', 0) > old_count and old_count < 10:
+            old_count = this_thread.misc.get('docx_include_count', 0)
+            docx_template.render(the_fields, jinja_env=custom_jinja_env())
+            if this_thread.misc.get('docx_include_count', 0) > old_count and old_count < 10:
                 new_template_file = tempfile.NamedTemporaryFile(prefix="datemp", mode="wb", suffix=".docx", delete=False)
                 docx_template.save(new_template_file.name)
                 docx_template = DocxTemplate(new_template_file.name)
                 docx_template.render_init()
-                docassemble.base.functions.this_thread.misc['docx_template'] = docx_template
+                this_thread.misc['docx_template'] = docx_template
             else:
                 break
-        subdocs = docassemble.base.functions.this_thread.misc.get('docx_subdocs', [])
+        subdocs = this_thread.misc.get('docx_subdocs', [])
         the_template_docx = docx_template.docx
         for subdoc in subdocs:
             docassemble.base.file_docx.fix_subdoc(the_template_docx, subdoc)
@@ -10610,7 +13386,7 @@ def assemble_docx(input_file, fields=None, output_path=None, output_format='docx
         if (not hasattr(the_error, 'filename')) or the_error.filename is None:
             the_error.filename = os.path.basename(input_file)
             raise the_error
-    docassemble.base.functions.reset_context()
+    reset_context()
     if output_format == 'docx':
         docx_template.save(output_path)
         docassemble.base.file_docx.fix_docx(output_path)
@@ -10620,7 +13396,7 @@ def assemble_docx(input_file, fields=None, output_path=None, output_format='docx
         docassemble.base.file_docx.fix_docx(temp_file.name)
         if not isinstance(pdf_options, dict):
             pdf_options = {}
-        result = docassemble.base.pandoc.word_to_pdf(temp_file.name, 'docx', output_path, pdfa=pdf_options.get('pdfa', False), password=pdf_options.get('password', None), owner_password=pdf_options.get('owner_password', None), update_refs=pdf_options.get('update_refs', False), tagged=pdf_options.get('tagged', False), filename=filename)
+        result = word_to_pdf(temp_file.name, 'docx', output_path, pdfa=pdf_options.get('pdfa', False), password=pdf_options.get('password', None), owner_password=pdf_options.get('owner_password', None), update_refs=pdf_options.get('update_refs', False), tagged=pdf_options.get('tagged', False), filename=filename)
         if not result:
             raise DAError("Error converting to PDF")
     elif output_format == 'md':
@@ -10628,7 +13404,7 @@ def assemble_docx(input_file, fields=None, output_path=None, output_format='docx
         docx_template.save(temp_file.name)
         docassemble.base.file_docx.fix_docx(temp_file.name)
         if can_convert_word_to_markdown():
-            result = docassemble.base.pandoc.word_to_markdown(temp_file.name, 'docx')
+            result = word_to_markdown(temp_file.name, 'docx')
         else:
             result = None
         if not result:
@@ -10670,15 +13446,7 @@ def register_jinja_filter(filter_name, func):
 
     register_jinja_filter('omg', omg_filter)
     """
-    return docassemble.base.parse.register_jinja_filter(filter_name, func)
-
-
-def variables_snapshot_connection():
-    return server.variables_snapshot_connection()
-
-
-def variables_snapshot_connect():
-    return server.variables_snapshot_connect()
+    return jinja_register_jinja_filter(filter_name, func)
 
 
 def get_persistent_task_store(persistent):
@@ -10687,7 +13455,7 @@ def get_persistent_task_store(persistent):
     else:
         base = persistent
     if base == 'session':
-        encrypted = docassemble.base.functions.this_thread.current_info.get('encrypted', True)
+        encrypted = this_thread.current_info.get('encrypted', True)
         store = DAStore('store', base=base, encrypted=encrypted)
     else:
         store = DAStore('store', base=base)
@@ -10697,7 +13465,16 @@ def get_persistent_task_store(persistent):
 
 
 def task_performed(task, persistent=False):
-    """Returns True if the task has been performed at least once, otherwise False."""
+    """Return True if the given task has been performed at least once.
+
+    Args:
+        task (str): Task name to check.
+        persistent (bool or str): If True or a scope string, check the
+            persistent task store instead of the session. Defaults to False.
+
+    Returns:
+        bool: True if the task counter is greater than zero; False otherwise.
+    """
     ensure_definition(task)
     if persistent:
         store = get_persistent_task_store(persistent)
@@ -10705,13 +13482,22 @@ def task_performed(task, persistent=False):
         if task in tasks and tasks[task]:  # pylint: disable=unsubscriptable-object,unsupported-membership-test
             return True
         return False
-    if task in docassemble.base.functions.this_thread.internal['tasks'] and docassemble.base.functions.this_thread.internal['tasks'][task]:
+    if task in this_thread.internal['tasks'] and this_thread.internal['tasks'][task]:
         return True
     return False
 
 
 def task_not_yet_performed(task, persistent=False):
-    """Returns True if the task has never been performed, otherwise False."""
+    """Return True if the given task has never been performed.
+
+    Args:
+        task (str): Task name to check.
+        persistent (bool or str): If True or a scope string, check the
+            persistent task store. Defaults to False.
+
+    Returns:
+        bool: True if the task has not been performed; False otherwise.
+    """
     ensure_definition(task)
     if task_performed(task, persistent=persistent):
         return False
@@ -10719,7 +13505,16 @@ def task_not_yet_performed(task, persistent=False):
 
 
 def mark_task_as_performed(task, persistent=False):
-    """Increases by 1 the number of times the task has been performed."""
+    """Increment the task counter by 1.
+
+    Args:
+        task (str): Task name to mark.
+        persistent (bool or str): If True or a scope string, update the
+            persistent task store. Defaults to False.
+
+    Returns:
+        int: Updated task counter value.
+    """
     ensure_definition(task)
     if persistent:
         store = get_persistent_task_store(persistent)
@@ -10729,14 +13524,23 @@ def mark_task_as_performed(task, persistent=False):
         tasks[task] += 1  # pylint: disable=unsupported-assignment-operation
         store.set('tasks', tasks)
         return tasks[task]  # pylint: disable=unsubscriptable-object
-    if task not in docassemble.base.functions.this_thread.internal['tasks']:
-        docassemble.base.functions.this_thread.internal['tasks'][task] = 0
-    docassemble.base.functions.this_thread.internal['tasks'][task] += 1
-    return docassemble.base.functions.this_thread.internal['tasks'][task]
+    if task not in this_thread.internal['tasks']:
+        this_thread.internal['tasks'][task] = 0
+    this_thread.internal['tasks'][task] += 1
+    return this_thread.internal['tasks'][task]
 
 
 def times_task_performed(task, persistent=False):
-    """Returns the number of times the task has been performed."""
+    """Return the number of times the task has been performed.
+
+    Args:
+        task (str): Task name to query.
+        persistent (bool or str): If True or a scope string, query the
+            persistent task store. Defaults to False.
+
+    Returns:
+        int: Number of times the task has been performed (0 if never).
+    """
     ensure_definition(task)
     if persistent:
         store = get_persistent_task_store(persistent)
@@ -10744,13 +13548,20 @@ def times_task_performed(task, persistent=False):
         if task not in tasks:  # pylint: disable=unsupported-membership-test
             return 0
         return tasks[task]  # pylint: disable=unsubscriptable-object
-    if task not in docassemble.base.functions.this_thread.internal['tasks']:
+    if task not in this_thread.internal['tasks']:
         return 0
-    return docassemble.base.functions.this_thread.internal['tasks'][task]
+    return this_thread.internal['tasks'][task]
 
 
 def set_task_counter(task, times, persistent=False):
-    """Allows you to manually set the number of times the task has been performed."""
+    """Set the task counter to a specific value.
+
+    Args:
+        task (str): Task name to update.
+        times (int): Value to set the counter to.
+        persistent (bool or str): If True or a scope string, update the
+            persistent task store. Defaults to False.
+    """
     ensure_definition(task, times)
     if persistent:
         store = get_persistent_task_store(persistent)
@@ -10758,11 +13569,23 @@ def set_task_counter(task, times, persistent=False):
         tasks[task] = times  # pylint: disable=unsupported-assignment-operation
         store.set('tasks', tasks)
         return
-    docassemble.base.functions.this_thread.internal['tasks'][task] = times
+    this_thread.internal['tasks'][task] = times
 
 
 def stash_data(data, expire=None):
-    """Stores data in an encrypted form and returns a key and a decryption secret."""
+    """Store data in encrypted form and return a retrieval key and secret.
+
+    Args:
+        data (object): Picklable Python object to stash.
+        expire (int or None): TTL in seconds. Defaults to 90 days.
+
+    Returns:
+        tuple[str, str]: ``(stash_key, secret)`` — pass both to
+            :func:`retrieve_stashed_data` to recover the data.
+
+    Raises:
+        DAError: If ``expire`` is not a positive integer.
+    """
     if expire is None:
         expire = 60*60*24*90
     try:
@@ -10770,24 +13593,47 @@ def stash_data(data, expire=None):
         assert expire > 0
     except:
         raise DAError("Invalid expire value")
-    return server.stash_data(data, expire)
+    return server_stash_data(data, expire)
 
 
 def retrieve_stashed_data(stash_key, secret, delete=False, refresh=False):
-    """Retrieves data stored with stash_data()."""
+    """Retrieve data previously stored with :func:`stash_data`.
+
+    Args:
+        stash_key (str): Key returned by :func:`stash_data`.
+        secret (str): Decryption secret returned by :func:`stash_data`.
+        delete (bool): If True, delete the stash after retrieval. Defaults to
+            False.
+        refresh (bool or int): If True, reset the TTL to 90 days. If a
+            positive integer, reset the TTL to that many seconds.
+
+    Returns:
+        object: The original stashed Python object, or None if not found.
+    """
     if refresh and not (isinstance(refresh, int) and refresh > 0):
         refresh = 60*60*24*90
-    return server.retrieve_stashed_data(stash_key, secret, delete=delete, refresh=refresh)
+    return server_retrieve_stashed_data(stash_key, secret, delete=delete, refresh=refresh)
 
 
 class DABreadCrumbs(DAObject):
+    """A breadcrumb navigation widget for multi-step interviews."""
 
     def get_crumbs(self):
-        """Returns a list of breadcrumb names of the "parent" questions, followed by the current question."""
-        return docassemble.base.functions.get_action_stack()
+        """Return the breadcrumb trail for the current interview action stack.
+
+        Returns:
+            list[dict]: List of dicts with ``'breadcrumb'`` keys, representing
+                parent questions followed by the current question.
+        """
+        return get_action_stack()
 
     def show(self):
-        """Displays the breadcrumbs."""
+        """Return HTML for the breadcrumb navigation element.
+
+        Returns:
+            str: HTML ``<nav>`` breadcrumb element, or an empty string if
+                there are fewer than two crumbs.
+        """
         crumbs = self.get_crumbs()
         if len(crumbs) < 2:
             return ''
@@ -10795,11 +13641,27 @@ class DABreadCrumbs(DAObject):
         return self.container(self.inner(item['breadcrumb'], indexno == last_indexno) for indexno, item in enumerate(crumbs))
 
     def container(self, items):
-        """Returns the HTML of the container element. This is called from .show()."""
+        """Return the HTML container wrapping the breadcrumb items.
+
+        Args:
+            items (iterable[str]): HTML strings for each breadcrumb item.
+
+        Returns:
+            str: HTML ``<nav>`` element containing an ordered list.
+        """
         return '<nav class="da-breadcrumb mt-2" aria-label="' + word('breadcrumb') + '"><ol class="breadcrumb">' + ''.join(items) + '</ol></nav>\n'
 
     def inner(self, label, active):
-        """Returns the HTML for an individual breadcrumb. This is called from .show()."""
+        """Return the HTML for a single breadcrumb item.
+
+        Args:
+            label (str): Display label for the breadcrumb.
+            active (bool): If True, mark the item as the current (active)
+                page.
+
+        Returns:
+            str: HTML ``<li>`` element for the breadcrumb.
+        """
         if active:
             return '<li class="da-breadcrumb-item breadcrumb-item">' + label + '</li>'
         return '<li class="da-breadcrumb-item breadcrumb-item active" aria-current="page">' + label + '</li>'
@@ -10829,13 +13691,25 @@ def _extract_id_token(id_token):
 
 
 class DAOAuth(DAObject):
-    """A base class for performing OAuth2 authorization in an interview"""
+    """A base class for performing OAuth2 authorization flows within an interview.
+
+    Attributes:
+        url_args (dict): URL query parameters received from the OAuth2
+            callback (must be passed as a keyword argument at construction).
+        extra_auth_args (dict): Additional keyword arguments to pass to the
+            OAuth authorization URL.
+        url_style_short (bool): If true, use the short interview URL style for
+            OAuth redirect URIs. Defaults to false.
+    """
 
     def init(self, *pargs, **kwargs):
         if 'url_args' not in kwargs:
             raise DAError("DAOAuth: you must pass the url_args as a keyword parameter")
         self.url_args = kwargs['url_args']
         del kwargs['url_args']
+        self.extra_auth_args = kwargs.pop('extra_auth_args', {})
+        self._validate_extra_auth_args()
+        self.url_style_short = kwargs.pop('url_style_short', False)
         super().init(*pargs, **kwargs)
 
     def _get_flow(self):
@@ -10844,8 +13718,9 @@ class DAOAuth(DAObject):
         client_secret = app_credentials.get('secret', None)
         if client_id is None or client_secret is None:
             raise DAError('The application ' + self.appname + " is not configured in the Configuration")
+        redirect_uri = interview_url(style='short') if self.url_style_short else interview_url()
         return OAuth2Session(client_id,
-                             redirect_uri=re.sub(r'\?.*', '', interview_url()),
+                             redirect_uri=re.sub(r'\?.*', '', redirect_uri),
                              scope=self.scope)
 
     def _setup(self):
@@ -10877,6 +13752,51 @@ class DAOAuth(DAObject):
             lock = 'da:' + self.appname + ':lock:user:' + user_info().email
         return RedisCredStorage(key, lock, self.expires)
 
+    def _credentials_are_authorized(self, credentials):
+        return bool(
+            credentials
+            and not getattr(credentials, 'invalid', True)
+            and not getattr(credentials, 'access_token_expired', False)
+        )
+
+    def _save_credentials(self, storage, credentials):
+        try:
+            storage.put(credentials)
+        except Exception as err:
+            log("DAOAuth: could not save credentials for " + str(self.appname) + ": " + repr(err))
+
+    def _validate_extra_auth_args(self):
+        if not isinstance(self.extra_auth_args, dict):
+            raise DAError("DAOAuth: extra_auth_args must be a dictionary")
+        reserved_keys = {'redirect_uri', 'state'}
+        reserved_extra_auth_args = reserved_keys.intersection(self.extra_auth_args)
+        if reserved_extra_auth_args:
+            raise DAError("DAOAuth: extra_auth_args contains reserved OAuth parameter(s): " + ', '.join(sorted(reserved_extra_auth_args)))
+        return self.extra_auth_args
+
+    def _get_stored_credentials(self, refresh=False):
+        storage = self._get_redis_cred_storage()
+        credentials = storage.get()
+        if not refresh or not credentials:
+            return credentials
+        credentials_invalid = getattr(credentials, 'invalid', True)
+        credentials_have_refresh_token = bool(getattr(credentials, 'refresh_token', None))
+        credentials_can_refresh = not credentials_invalid and credentials_have_refresh_token
+        credentials_need_refresh = getattr(credentials, 'access_token_expired', False)
+        if credentials_can_refresh and credentials_need_refresh:
+            try:
+                credentials.refresh(httplib2.Http())
+            except oauth2client.client.AccessTokenRefreshError as err:
+                log("DAOAuth: token refresh failed for " + str(self.appname) + ": " + repr(err))
+                self._save_credentials(storage, credentials)
+                return credentials
+            except Exception as err:
+                log("DAOAuth: token refresh failed for " + str(self.appname) + ": " + repr(err))
+                self._save_credentials(storage, credentials)
+                return credentials
+            self._save_credentials(storage, credentials)
+        return credentials
+
     def _get_random_unique_id(self):
         r = DARedis()
         tries = 10
@@ -10889,7 +13809,7 @@ class DAOAuth(DAObject):
         raise DAError("DAOAuth: unable to set a random unique id")
 
     def get_credentials(self):
-        """Returns the stored credentials."""
+        """Returns the stored credentials, refreshing them when possible."""
         self._setup()
         r = DARedis()
         r_key = self._get_redis_key()
@@ -10949,11 +13869,12 @@ class DAOAuth(DAObject):
                 del self.url_args['state']
             else:
                 message("Please wait.", "You are in the process of authenticating.", dead_end=True)
-        storage = self._get_redis_cred_storage()
-        credentials = storage.get()
-        if not credentials or credentials.invalid:
+        credentials = self._get_stored_credentials(refresh=True)
+        if not self._credentials_are_authorized(credentials):
             flow = self._get_flow()
-            uri, state_string = flow.authorization_url(self.auth_uri, access_type='offline', prompt='consent')
+            auth_args = {'access_type': 'offline', 'prompt': 'consent'}
+            auth_args.update(self._validate_extra_auth_args())
+            uri, state_string = flow.authorization_url(self.auth_uri, **auth_args)
             pipe = r.pipeline()
             pipe.set(r_key, state_string)
             pipe.expire(r_key, 300)
@@ -10993,8 +13914,7 @@ class DAOAuth(DAObject):
     def active(self):
         """Returns True if user has stored credentials, whether they are valid or not.  Otherwise returns False."""
         self._setup()
-        storage = self._get_redis_cred_storage()
-        credentials = storage.get()
+        credentials = self._get_stored_credentials()
         if not credentials:
             return False
         return True
@@ -11002,11 +13922,8 @@ class DAOAuth(DAObject):
     def is_authorized(self):
         """Returns True if user has stored credentials and the credentials are valid."""
         self._setup()
-        storage = self._get_redis_cred_storage()
-        credentials = storage.get()
-        if not credentials or credentials.invalid:
-            return False
-        return True
+        credentials = self._get_stored_credentials(refresh=True)
+        return self._credentials_are_authorized(credentials)
 
 
 class RedisCredStorage(oauth2client.client.Storage):
@@ -11035,6 +13952,8 @@ class RedisCredStorage(oauth2client.client.Storage):
             json_creds = json_creds.decode()
             try:
                 creds = oauth2client.client.Credentials.new_from_json(json_creds)
+                if creds and hasattr(creds, 'set_store'):
+                    creds.set_store(self)
             except:
                 log("RedisCredStorage: could not read credentials from " + str(json_creds))
         return creds
@@ -11142,6 +14061,7 @@ def get_available_languages():
         except subprocess.CalledProcessError as err:
             raise DAError("get_available_languages: failed to list available languages: " + str(err))
     elif TESSERACT_MODE == REMOTE:
+        from docassemble.tesseract.tasks import run_tesseract  # pylint: disable=import-error,no-name-in-module,ungrouped-imports
         result = run_tesseract.delay(['--list-langs'], mode=1).get(disable_sync_subtasks=False)
         if not result.ok:
             raise DAError("get_available_languages: failed to list available languages")
@@ -11153,7 +14073,7 @@ def get_available_languages():
     return result
 
 
-def ocr_page_tasks(image_file, language=None, psm=6, f=None, l=None, x=None, y=None, W=None, H=None, user_code=None, user=None, pdf=False, preserve_color=False, **kwargs):  # noqa: E741 # pylint: disable=unused-argument
+def ocr_page_tasks(image_file, language=None, psm=6, f=None, l=None, x=None, y=None, W=None, H=None, user_code=None, user=None, pdf=False, preserve_color=False, **kwargs):  # noqa: E741 # pylint: disable=unused-argument, invalid-name
     # logmessage("ocr_page_tasks running")
     if isinstance(image_file, set):
         return []
@@ -11318,6 +14238,7 @@ def ocr_pdf(*pargs, target=None, filename=None, lang=None, psm=6, dafilelist=Non
                     result = 1
                     logmessage("ocr_pdf: call to gs took too long")
             elif TESSERACT_MODE == REMOTE:
+                from docassemble.tesseract.tasks import run_gs  # pylint: disable=import-error,no-name-in-module,ungrouped-imports
                 result = run_gs.delay(params[1:]).get(disable_sync_subtasks=False)  # pylint: disable=possibly-used-before-assignment
                 if result is None:
                     result = 1
@@ -11334,6 +14255,7 @@ def ocr_pdf(*pargs, target=None, filename=None, lang=None, psm=6, dafilelist=Non
                     result = 1
                     logmessage("ocr_pdf: call to tesseract took too long")
             elif TESSERACT_MODE == REMOTE:
+                from docassemble.tesseract.tasks import run_tesseract  # pylint: disable=import-error,no-name-in-module,ungrouped-imports
                 result = run_tesseract.delay(params[1:], mode=2).get(disable_sync_subtasks=False)
                 if result.ok:
                     result = result.content
@@ -11353,6 +14275,7 @@ def ocr_pdf(*pargs, target=None, filename=None, lang=None, psm=6, dafilelist=Non
                     result = 1
                     logmessage("ocr_pdf: call to tesseract took too long")
             elif TESSERACT_MODE == REMOTE:
+                from docassemble.tesseract.tasks import run_tesseract  # pylint: disable=import-error,no-name-in-module,ungrouped-imports
                 result = run_tesseract.delay(params[1:], mode=2).get(disable_sync_subtasks=False)
                 if result.ok:
                     result = result.content
@@ -11372,7 +14295,7 @@ def ocr_pdf(*pargs, target=None, filename=None, lang=None, psm=6, dafilelist=Non
         shutil.copyfile(output[0], the_file.name)
         source_file = the_file.name
     else:
-        source_file = docassemble.base.pandoc.concatenate_files(output)
+        source_file = concatenate_files(output)
     if filename is None:
         filename = 'file.pdf'
     target.initialize(filename=filename, extension='pdf', mimetype='application/pdf', reinitialize=True)
@@ -11384,7 +14307,7 @@ def ocr_pdf(*pargs, target=None, filename=None, lang=None, psm=6, dafilelist=Non
     return target
 
 
-def ocr_page(indexno, doc=None, lang=None, pdf_to_ppm='pdf_to_ppm', ocr_resolution=300, psm=6, page=None, x=None, y=None, W=None, H=None, user_code=None, user=None, pdf=False, preserve_color=False):  # pylint: disable=unused-argument
+def ocr_page(indexno, doc=None, lang=None, pdf_to_ppm='pdf_to_ppm', ocr_resolution=300, psm=6, page=None, x=None, y=None, W=None, H=None, user_code=None, user=None, pdf=False, preserve_color=False):  # pylint: disable=unused-argument, invalid-name
     """Runs optical character recognition on an image or a page of a PDF file and returns the recognized text."""
     text = ''
     if page is None:
@@ -11406,7 +14329,7 @@ def ocr_page(indexno, doc=None, lang=None, pdf_to_ppm='pdf_to_ppm', ocr_resoluti
             the_file = doc.page_path(page, 'page', wait=False)
         if the_file is None:
             output_file = tempfile.NamedTemporaryFile()
-            args = [str(pdf_to_ppm), '-r', str(ocr_resolution), '-f', str(page), '-l', str(page)]
+            args = [str(pdf_to_ppm), '-scale-to', str(ocr_resolution), '-f', str(page), '-l', str(page)]
             if x is not None:
                 args.extend(['-x', str(x)])
             if y is not None:
@@ -11449,6 +14372,7 @@ def ocr_page(indexno, doc=None, lang=None, pdf_to_ppm='pdf_to_ppm', ocr_resoluti
             except subprocess.CalledProcessError as err:
                 raise DAError("ocr_page: failed to run tesseract with command " + " ".join(params) + ": " + str(err) + " " + str(err.output.decode()))
         elif TESSERACT_MODE == REMOTE:
+            from docassemble.tesseract.tasks import run_tesseract  # pylint: disable=import-error,no-name-in-module,ungrouped-imports
             result = run_tesseract.delay(params[1:], mode=0, file_path=file_to_read.name).get(disable_sync_subtasks=False)
             if result.ok:
                 text = result.content
@@ -11467,6 +14391,7 @@ def ocr_page(indexno, doc=None, lang=None, pdf_to_ppm='pdf_to_ppm', ocr_resoluti
         except subprocess.CalledProcessError as err:
             raise DAError("ocr_page: failed to run tesseract with command " + " ".join(params) + ": " + str(err) + " " + str(err.output.decode()))
     elif TESSERACT_MODE == REMOTE:
+        from docassemble.tesseract.tasks import run_tesseract  # pylint: disable=import-error,no-name-in-module,ungrouped-imports
         result = run_tesseract.delay(params[1:], mode=0, file_path=file_to_read.name).get(disable_sync_subtasks=False)
         if result.ok:
             text = result.content
@@ -11503,4 +14428,14 @@ def complex_delattr(obj, attr):
 
 
 def transform_json_variables(obj):
-    return server.transform_json_variables(obj)
+    """Transform an object's docassemble variables into a JSON-serializable form.
+
+    Args:
+        obj (object): Python object (may contain DAObject instances, dates,
+            etc.) to transform.
+
+    Returns:
+        object: A JSON-serializable version of ``obj``, with docassemble types
+            converted to their plain Python equivalents.
+    """
+    return transform_json_variables(obj)

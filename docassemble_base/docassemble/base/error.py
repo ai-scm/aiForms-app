@@ -1,8 +1,21 @@
+import ast
 import re
-
+import docassemble.base.astparser
 
 valid_variable_match = re.compile(r'^[^\d][A-Za-z0-9\_]*$')
 match_brackets_or_dot = re.compile(r'(\[.+?\]|\.[a-zA-Z_][a-zA-Z0-9_]*)')
+
+def illegal_variable_name(var):
+    if re.search(r'[\n\r]', var):
+        return True
+    try:
+        t = ast.parse(var)
+    except:
+        return True
+    detector = docassemble.base.astparser.DetectIllegal()
+    detector.visit(t)
+    return detector.illegal
+
 
 class DAIndexError(IndexError):
     pass
@@ -87,6 +100,8 @@ def intrinsic_name_of(var_name, the_user_dict):
     i = n
     while i > 0:
         try:
+            if illegal_variable_name(var_name):
+                raise DAError("Illegal variable name")
             item = eval(var_name, the_user_dict)
             if isinstance(item, DAObject) and item.has_nonrandom_instance_name:
                 var_name = item.instanceName
@@ -106,7 +121,7 @@ class ForcedNameError(NameError):
         if len(the_args) == 0:
             raise DAError("ForcedNameError must have at least one argument")
         the_context = {}
-        the_user_dict = kwargs.get('user_dict', {})
+        the_user_dict = kwargs.get('user_dict') or {}
         for var_name in ('x', 'i', 'j', 'k', 'l', 'm', 'n'):
             if var_name in the_user_dict:
                 the_context[var_name] = the_user_dict[var_name]
@@ -117,6 +132,10 @@ class ForcedNameError(NameError):
             arg = the_args.pop(0)
             if isinstance(arg, dict):
                 if (len(arg.keys()) == 2 and 'action' in arg and 'arguments' in arg) or (len(arg.keys()) == 1 and 'action' in arg):
+                    if not isinstance(arg['action'], str) or illegal_variable_name(arg['action']):
+                        raise DAError("force_ask: invalid action name " + repr(arg['action']) + ".")
+                    if 'arguments' in arg and not isinstance(arg['arguments'], dict):
+                        raise DAError("force_ask: the arguments of an action must be a dictionary.")
                     arg['context'] = the_context
                     self.set_action(arg)
                 elif len(arg) == 1 and ('undefine' in arg or 'invalidate' in arg or 'recompute' in arg or 'set' in arg or 'follow up' in arg):
@@ -177,6 +196,8 @@ class ForcedNameError(NameError):
                 else:
                     raise DAError("Dictionaries passed to force_ask must have keys of 'action' and 'argument' only.")
             else:
+                if not isinstance(arg, str) or illegal_variable_name(arg):
+                    raise DAError("force_ask: invalid variable name " + repr(arg) + ".")
                 if evaluate:
                     arg = intrinsic_name_of(arg, the_user_dict)
                 self.set_action({'action': arg, 'arguments': {}, 'context': the_context})

@@ -1,12 +1,12 @@
 /*!
- * jQuery JavaScript Library v3.7.1
+ * jQuery JavaScript Library v4.1.0
  * https://jquery.com/
  *
  * Copyright OpenJS Foundation and other contributors
  * Released under the MIT license
- * https://jquery.org/license
+ * https://jquery.com/license/
  *
- * Date: 2023-08-28T13:37Z
+ * Date: 2026-11-17T18:40Z
  */
 ( function( global, factory ) {
 
@@ -16,19 +16,7 @@
 
 		// For CommonJS and CommonJS-like environments where a proper `window`
 		// is present, execute the factory and get jQuery.
-		// For environments that do not have a `window` with a `document`
-		// (such as Node.js), expose a factory as module.exports.
-		// This accentuates the need for the creation of a real `window`.
-		// e.g. var jQuery = require("jquery")(window);
-		// See ticket trac-14549 for more info.
-		module.exports = global.document ?
-			factory( global, true ) :
-			function( w ) {
-				if ( !w.document ) {
-					throw new Error( "jQuery requires a window with a document" );
-				}
-				return factory( w );
-			};
+		module.exports = factory( global, true );
 	} else {
 		factory( global );
 	}
@@ -36,11 +24,11 @@
 // Pass this if window is not defined yet
 } )( typeof window !== "undefined" ? window : this, function( window, noGlobal ) {
 
-// Edge <= 12 - 13+, Firefox <=18 - 45+, IE 10 - 11, Safari 5.1 - 9+, iOS 6 - 9.1
-// throw exceptions when non-strict code (e.g., ASP.NET 4.5) accesses strict mode
-// arguments.callee.caller (trac-13335). But as of jQuery 3.0 (2016), strict mode should be common
-// enough that all such attempts are guarded in a try block.
 "use strict";
+
+if ( !window.document ) {
+	throw new Error( "jQuery requires a window with a document" );
+}
 
 var arr = [];
 
@@ -48,17 +36,19 @@ var getProto = Object.getPrototypeOf;
 
 var slice = arr.slice;
 
+// Support: IE 11+
+// IE doesn't have Array#flat; provide a fallback.
 var flat = arr.flat ? function( array ) {
 	return arr.flat.call( array );
 } : function( array ) {
 	return arr.concat.apply( [], array );
 };
 
-
 var push = arr.push;
 
 var indexOf = arr.indexOf;
 
+// [[Class]] -> type pairs
 var class2type = {};
 
 var toString = class2type.toString;
@@ -69,85 +59,64 @@ var fnToString = hasOwn.toString;
 
 var ObjectFunctionString = fnToString.call( Object );
 
+// All support tests are defined in their respective modules.
 var support = {};
-
-var isFunction = function isFunction( obj ) {
-
-		// Support: Chrome <=57, Firefox <=52
-		// In some browsers, typeof returns "function" for HTML <object> elements
-		// (i.e., `typeof document.createElement( "object" ) === "function"`).
-		// We don't want to classify *any* DOM node as a function.
-		// Support: QtWeb <=3.8.5, WebKit <=534.34, wkhtmltopdf tool <=0.12.5
-		// Plus for old WebKit, typeof returns "function" for HTML collections
-		// (e.g., `typeof document.getElementsByTagName("div") === "function"`). (gh-4756)
-		return typeof obj === "function" && typeof obj.nodeType !== "number" &&
-			typeof obj.item !== "function";
-	};
-
-
-var isWindow = function isWindow( obj ) {
-		return obj != null && obj === obj.window;
-	};
-
-
-var document = window.document;
-
-
-
-	var preservedScriptAttributes = {
-		type: true,
-		src: true,
-		nonce: true,
-		noModule: true
-	};
-
-	function DOMEval( code, node, doc ) {
-		doc = doc || document;
-
-		var i, val,
-			script = doc.createElement( "script" );
-
-		script.text = code;
-		if ( node ) {
-			for ( i in preservedScriptAttributes ) {
-
-				// Support: Firefox 64+, Edge 18+
-				// Some browsers don't support the "nonce" property on scripts.
-				// On the other hand, just using `getAttribute` is not enough as
-				// the `nonce` attribute is reset to an empty string whenever it
-				// becomes browsing-context connected.
-				// See https://github.com/whatwg/html/issues/2369
-				// See https://html.spec.whatwg.org/#nonce-attributes
-				// The `node.getAttribute` check was added for the sake of
-				// `jQuery.globalEval` so that it can fake a nonce-containing node
-				// via an object.
-				val = node[ i ] || node.getAttribute && node.getAttribute( i );
-				if ( val ) {
-					script.setAttribute( i, val );
-				}
-			}
-		}
-		doc.head.appendChild( script ).parentNode.removeChild( script );
-	}
-
 
 function toType( obj ) {
 	if ( obj == null ) {
 		return obj + "";
 	}
 
-	// Support: Android <=2.3 only (functionish RegExp)
-	return typeof obj === "object" || typeof obj === "function" ?
+	return typeof obj === "object" ?
 		class2type[ toString.call( obj ) ] || "object" :
 		typeof obj;
 }
-/* global Symbol */
-// Defining this global in .eslintrc.json would create a danger of using the global
-// unguarded in another place, it seems safer to define global only for this module
 
+function isWindow( obj ) {
+	return obj != null && obj === obj.window;
+}
 
+function isArrayLike( obj ) {
 
-var version = "3.7.1",
+	var length = !!obj && obj.length,
+		type = toType( obj );
+
+	if ( typeof obj === "function" || isWindow( obj ) ) {
+		return false;
+	}
+
+	return type === "array" || length === 0 ||
+		typeof length === "number" && length > 0 && ( length - 1 ) in obj;
+}
+
+var document$1 = window.document;
+
+var preservedScriptAttributes = {
+	type: true,
+	src: true,
+	nonce: true,
+	noModule: true
+};
+
+function DOMEval( code, node, doc ) {
+	doc = doc || document$1;
+
+	var i,
+		script = doc.createElement( "script" );
+
+	script.text = code;
+	for ( i in preservedScriptAttributes ) {
+		if ( node && node[ i ] ) {
+			script[ i ] = node[ i ];
+		}
+	}
+
+	if ( doc.head.appendChild( script ).parentNode ) {
+		script.parentNode.removeChild( script );
+	}
+}
+
+var version = "4.1.0",
 
 	rhtmlSuffix = /HTML$/i,
 
@@ -243,13 +212,7 @@ jQuery.fn = jQuery.prototype = {
 
 	end: function() {
 		return this.prevObject || this.constructor();
-	},
-
-	// For internal use only.
-	// Behaves like an Array's method, not like a jQuery method.
-	push: push,
-	sort: arr.sort,
-	splice: arr.splice
+	}
 };
 
 jQuery.extend = jQuery.fn.extend = function() {
@@ -269,7 +232,7 @@ jQuery.extend = jQuery.fn.extend = function() {
 	}
 
 	// Handle case when target is a string or something (possible in deep copy)
-	if ( typeof target !== "object" && !isFunction( target ) ) {
+	if ( typeof target !== "object" && typeof target !== "function" ) {
 		target = {};
 	}
 
@@ -398,15 +361,15 @@ jQuery.extend( {
 
 	// Retrieve the text value of an array of DOM nodes
 	text: function( elem ) {
-		var node,
+		var i, node,
 			ret = "",
-			i = 0,
 			nodeType = elem.nodeType;
 
 		if ( !nodeType ) {
 
 			// If no nodeType, this is expected to be an array
-			while ( ( node = elem[ i++ ] ) ) {
+			for ( i = 0; i < elem.length; i++ ) {
+				node = elem[ i ];
 
 				// Do not traverse comment nodes
 				ret += jQuery.text( node );
@@ -426,6 +389,7 @@ jQuery.extend( {
 
 		return ret;
 	},
+
 
 	// results is for internal usage only
 	makeArray: function( arr, results ) {
@@ -458,8 +422,20 @@ jQuery.extend( {
 		return !rhtmlSuffix.test( namespace || docElem && docElem.nodeName || "HTML" );
 	},
 
-	// Support: Android <=4.0 only, PhantomJS 1 only
-	// push.apply(_, arraylike) throws on ancient WebKit
+	// Note: an element does not contain itself
+	contains: function( a, b ) {
+		var bup = b && b.parentNode;
+
+		return a === bup || !!( bup && bup.nodeType === 1 && (
+
+			// Support: IE 9 - 11+
+			// IE doesn't have `contains` on SVG.
+			a.contains ?
+				a.contains( bup ) :
+				a.compareDocumentPosition && a.compareDocumentPosition( bup ) & 16
+		) );
+	},
+
 	merge: function( first, second ) {
 		var len = +second.length,
 			j = 0,
@@ -543,69 +519,518 @@ jQuery.each( "Boolean Number String Function Array Date RegExp Object Error Symb
 		class2type[ "[object " + name + "]" ] = name.toLowerCase();
 	} );
 
-function isArrayLike( obj ) {
-
-	// Support: real iOS 8.2 only (not reproducible in simulator)
-	// `in` check used to prevent JIT error (gh-2145)
-	// hasOwn isn't used here due to false negatives
-	// regarding Nodelist length in IE
-	var length = !!obj && "length" in obj && obj.length,
-		type = toType( obj );
-
-	if ( isFunction( obj ) || isWindow( obj ) ) {
-		return false;
-	}
-
-	return type === "array" || length === 0 ||
-		typeof length === "number" && length > 0 && ( length - 1 ) in obj;
-}
-
-
 function nodeName( elem, name ) {
-
 	return elem.nodeName && elem.nodeName.toLowerCase() === name.toLowerCase();
-
 }
+
 var pop = arr.pop;
 
-
-var sort = arr.sort;
-
-
-var splice = arr.splice;
-
-
+// https://www.w3.org/TR/css3-selectors/#whitespace
 var whitespace = "[\\x20\\t\\r\\n\\f]";
 
+var rdoubleDash = /^--/;
+
+var isIE = document$1.documentMode;
+
+var rbuggyQSA = isIE && new RegExp(
+
+	// Support: IE 9 - 11+
+	// IE's :disabled selector does not pick up the children of disabled fieldsets
+	":enabled|:disabled|" +
+
+	// Support: IE 11+
+	// IE 11 doesn't find elements on a `[name='']` query in some cases.
+	// Adding a temporary attribute to the document before the selection works
+	// around the issue.
+	"\\[" + whitespace + "*name" + whitespace + "*=" +
+	whitespace + "*(?:''|\"\")"
+
+);
 
 var rtrimCSS = new RegExp(
 	"^" + whitespace + "+|((?:^|[^\\\\])(?:\\\\.)*)" + whitespace + "+$",
 	"g"
 );
 
+// https://www.w3.org/TR/css-syntax-3/#escape-diagram
+var escape =
+	"\\\\[\\da-fA-F]{1,6}" + whitespace + "?|" +
+	"\\\\[^\\da-fA-F\\r\\n\\f]";
 
+// https://www.w3.org/TR/css-syntax-3/#ident-token-diagram
+//
+// Note: we are not 100% aligned with the spec here; the regex
+// below e.g. accepts leading digits. We'll consider increasing
+// the alignment in a future major version bump.
+var identifier = "(?:" + escape + "|[\\w-]|[^\\0-\\x7f])+";
 
+var rleadingCombinator = new RegExp( "^" + whitespace + "*([>+~]|" +
+	whitespace + ")" + whitespace + "*" );
 
-// Note: an element does not contain itself
-jQuery.contains = function( a, b ) {
-	var bup = b && b.parentNode;
+var rdescend = new RegExp( whitespace + "|>" );
 
-	return a === bup || !!( bup && bup.nodeType === 1 && (
+var rsibling = /[+~]/;
 
-		// Support: IE 9 - 11+
-		// IE doesn't have `contains` on SVG.
-		a.contains ?
-			a.contains( bup ) :
-			a.compareDocumentPosition && a.compareDocumentPosition( bup ) & 16
-	) );
+var documentElement$1 = document$1.documentElement;
+
+// Support: IE 9 - 11+
+// IE requires a prefix.
+var matches = documentElement$1.matches || documentElement$1.msMatchesSelector;
+
+/**
+ * Create key-value caches of limited size
+ * @returns {function(string, object)} Returns the Object data after storing it on itself with
+ *	property name the (space-suffixed) string and (if the cache is larger than Expr.cacheLength)
+ *	deleting the oldest entry
+ */
+function createCache() {
+	var keys = [];
+
+	function cache( key, value ) {
+
+		// Use (key + " ") to avoid collision with native prototype properties
+		// (see https://github.com/jquery/sizzle/issues/157)
+		if ( keys.push( key + " " ) > jQuery.expr.cacheLength ) {
+
+			// Only keep the most recent entries
+			delete cache[ keys.shift() ];
+		}
+		return ( cache[ key + " " ] = value );
+	}
+	return cache;
+}
+
+/**
+ * Checks a node for validity as a jQuery selector context
+ * @param {Element|Object=} context
+ * @returns {Element|Object|Boolean} The input node if acceptable, otherwise a falsy value
+ */
+function testContext( context ) {
+	return context && typeof context.querySelectorAll !== "undefined" && context;
+}
+
+// Attribute selectors: https://www.w3.org/TR/selectors/#attribute-selectors
+var attributes = "\\[" + whitespace + "*(" + identifier + ")(?:" + whitespace +
+
+	// Operator (capture 2)
+	"*([*^$|!~]?=)" + whitespace +
+
+	// "Attribute values must be CSS identifiers [capture 5] or strings [capture 3 or capture 4]"
+	"*(?:'((?:\\\\.|[^\\\\'])*)'|\"((?:\\\\.|[^\\\\\"])*)\"|(" + identifier + "))|)" +
+	whitespace + "*\\]";
+
+var pseudos = ":(" + identifier + ")(?:\\((" +
+
+	// To reduce the number of selectors needing tokenize in the preFilter, prefer arguments:
+	// 1. quoted (capture 3; capture 4 or capture 5)
+	"('((?:\\\\.|[^\\\\'])*)'|\"((?:\\\\.|[^\\\\\"])*)\")|" +
+
+	// 2. simple (capture 6)
+	"((?:\\\\.|[^\\\\()[\\]]|" + attributes + ")*)|" +
+
+	// 3. anything else (capture 2)
+	".*" +
+	")\\)|)";
+
+var filterMatchExpr = {
+	ID: new RegExp( "^#(" + identifier + ")" ),
+	CLASS: new RegExp( "^\\.(" + identifier + ")" ),
+	TAG: new RegExp( "^(" + identifier + "|[*])" ),
+	ATTR: new RegExp( "^" + attributes ),
+	PSEUDO: new RegExp( "^" + pseudos ),
+	CHILD: new RegExp(
+		"^:(only|first|last|nth|nth-last)-(child|of-type)(?:\\(" +
+		whitespace + "*(even|odd|(([+-]|)(\\d*)n|)" + whitespace + "*(?:([+-]|)" +
+		whitespace + "*(\\d+)|))" + whitespace + "*\\)|)", "i" )
 };
 
+var rpseudo = new RegExp( pseudos );
 
+// CSS escapes
+// https://www.w3.org/TR/CSS21/syndata.html#escaped-characters
 
+var runescape = new RegExp( "\\\\[\\da-fA-F]{1,6}" + whitespace +
+	"?|\\\\([^\\da-fA-F\\r\\n\\f])", "g" ),
+	funescape = function( escape, nonHex ) {
+		var codePoint = "0x" + escape.slice( 1 ) - 0;
+
+		if ( nonHex ) {
+
+			// Strip the backslash prefix from a non-hex escape sequence
+			return nonHex;
+		}
+
+		// Per the CSS spec, a NULL, surrogate, or out-of-range code point is
+		// replaced with the REPLACEMENT CHARACTER (U+FFFD).
+		// https://www.w3.org/TR/css-syntax-3/#consume-escaped-code-point
+		if ( !codePoint || codePoint > 0x10FFFF ||
+			( codePoint >= 0xD800 && codePoint < 0xE000 ) ) {
+			return "\uFFFD";
+		}
+
+		// Replace a hexadecimal escape sequence with the encoded Unicode code point
+		// Support: IE <=11+
+		// For values outside the Basic Multilingual Plane (BMP), manually construct a
+		// surrogate pair
+		return codePoint < 0x10000 ?
+			String.fromCharCode( codePoint ) :
+			String.fromCharCode(
+				( codePoint - 0x10000 ) >> 10 | 0xD800,
+				( codePoint - 0x10000 ) & 0x3FF | 0xDC00
+			);
+	};
+
+function unescapeSelector( sel ) {
+	return sel.replace( runescape, funescape );
+}
+
+function selectorError( msg ) {
+	jQuery.error( "Syntax error, unrecognized expression: " + msg );
+}
+
+var rcomma = new RegExp( "^" + whitespace + "*," + whitespace + "*" );
+
+var tokenCache = createCache();
+
+function tokenize( selector, parseOnly ) {
+	var matched, match, tokens, type,
+		soFar, groups, preFilters,
+		cached = tokenCache[ selector + " " ];
+
+	if ( cached ) {
+		return parseOnly ? 0 : cached.slice( 0 );
+	}
+
+	soFar = selector;
+	groups = [];
+	preFilters = jQuery.expr.preFilter;
+
+	while ( soFar ) {
+
+		// Comma and first run
+		if ( !matched || ( match = rcomma.exec( soFar ) ) ) {
+			if ( match ) {
+
+				// Don't consume trailing commas as valid
+				soFar = soFar.slice( match[ 0 ].length ) || soFar;
+			}
+			groups.push( ( tokens = [] ) );
+		}
+
+		matched = false;
+
+		// Combinators
+		if ( ( match = rleadingCombinator.exec( soFar ) ) ) {
+			matched = match.shift();
+			tokens.push( {
+				value: matched,
+
+				// Cast descendant combinators to space
+				type: match[ 0 ].replace( rtrimCSS, " " )
+			} );
+			soFar = soFar.slice( matched.length );
+		}
+
+		// Filters
+		for ( type in filterMatchExpr ) {
+			if ( ( match = jQuery.expr.match[ type ].exec( soFar ) ) && ( !preFilters[ type ] ||
+				( match = preFilters[ type ]( match ) ) ) ) {
+				matched = match.shift();
+				tokens.push( {
+					value: matched,
+					type: type,
+					matches: match
+				} );
+				soFar = soFar.slice( matched.length );
+			}
+		}
+
+		if ( !matched ) {
+			break;
+		}
+	}
+
+	// Return the length of the invalid excess
+	// if we're just parsing
+	// Otherwise, throw an error or return tokens
+	if ( parseOnly ) {
+		return soFar.length;
+	}
+
+	return soFar ?
+		selectorError( selector ) :
+
+		// Cache the tokens
+		tokenCache( selector, groups ).slice( 0 );
+}
+
+var preFilter = {
+	ATTR: function( match ) {
+		match[ 1 ] = unescapeSelector( match[ 1 ] );
+
+		// Move the given value to match[3] whether quoted or unquoted
+		match[ 3 ] = unescapeSelector( match[ 3 ] || match[ 4 ] || match[ 5 ] || "" );
+
+		if ( match[ 2 ] === "~=" ) {
+			match[ 3 ] = " " + match[ 3 ] + " ";
+		}
+
+		return match.slice( 0, 4 );
+	},
+
+	CHILD: function( match ) {
+
+		/* matches from filterMatchExpr["CHILD"]
+			1 type (only|nth|...)
+			2 what (child|of-type)
+			3 argument (even|odd|\d*|\d*n([+-]\d+)?|...)
+			4 xn-component of xn+y argument ([+-]?\d*n|)
+			5 sign of xn-component
+			6 x of xn-component
+			7 sign of y-component
+			8 y of y-component
+		*/
+		match[ 1 ] = match[ 1 ].toLowerCase();
+
+		if ( match[ 1 ].slice( 0, 3 ) === "nth" ) {
+
+			// nth-* requires argument
+			if ( !match[ 3 ] ) {
+				selectorError( match[ 0 ] );
+			}
+
+			// numeric x and y parameters for jQuery.expr.filter.CHILD
+			// remember that false/true cast respectively to 0/1
+			match[ 4 ] = +( match[ 4 ] ?
+				match[ 5 ] + ( match[ 6 ] || 1 ) :
+				2 * ( match[ 3 ] === "even" || match[ 3 ] === "odd" )
+			);
+			match[ 5 ] = +( ( match[ 7 ] + match[ 8 ] ) || match[ 3 ] === "odd" );
+
+		// other types prohibit arguments
+		} else if ( match[ 3 ] ) {
+			selectorError( match[ 0 ] );
+		}
+
+		return match;
+	},
+
+	PSEUDO: function( match ) {
+		var excess,
+			unquoted = !match[ 6 ] && match[ 2 ];
+
+		if ( filterMatchExpr.CHILD.test( match[ 0 ] ) ) {
+			return null;
+		}
+
+		// Accept quoted arguments as-is
+		if ( match[ 3 ] ) {
+			match[ 2 ] = match[ 4 ] || match[ 5 ] || "";
+
+		// Strip excess characters from unquoted arguments
+		} else if ( unquoted && rpseudo.test( unquoted ) &&
+
+			// Get excess from tokenize (recursively)
+			( excess = tokenize( unquoted, true ) ) &&
+
+			// advance to the next closing parenthesis
+			( excess = unquoted.indexOf( ")", unquoted.length - excess ) -
+				unquoted.length ) ) {
+
+			// excess is a negative index
+			match[ 0 ] = match[ 0 ].slice( 0, excess );
+			match[ 2 ] = unquoted.slice( 0, excess );
+		}
+
+		// Return only captures needed by the pseudo filter method (type and argument)
+		return match.slice( 0, 3 );
+	}
+};
+
+function toSelector( tokens ) {
+	var i = 0,
+		len = tokens.length,
+		selector = "";
+	for ( ; i < len; i++ ) {
+		selector += tokens[ i ].value;
+	}
+	return selector;
+}
+
+// Multifunctional method to get and set values of a collection
+// The value/s can optionally be executed if it's a function
+function access( elems, fn, key, value, chainable, emptyGet, raw ) {
+	var i = 0,
+		len = elems.length,
+		bulk = key == null;
+
+	// Sets many values
+	if ( toType( key ) === "object" ) {
+		chainable = true;
+		for ( i in key ) {
+			access( elems, fn, i, key[ i ], true, emptyGet, raw );
+		}
+
+	// Sets one value
+	} else if ( value !== undefined ) {
+		chainable = true;
+
+		if ( typeof value !== "function" ) {
+			raw = true;
+		}
+
+		if ( bulk ) {
+
+			// Bulk operations run against the entire set
+			if ( raw ) {
+				fn.call( elems, value );
+				fn = null;
+
+			// ...except when executing function values
+			} else {
+				bulk = fn;
+				fn = function( elem, _key, value ) {
+					return bulk.call( jQuery( elem ), value );
+				};
+			}
+		}
+
+		if ( fn ) {
+			for ( ; i < len; i++ ) {
+				fn(
+					elems[ i ], key, raw ?
+						value :
+						value.call( elems[ i ], i, fn( elems[ i ], key ) )
+				);
+			}
+		}
+	}
+
+	if ( chainable ) {
+		return elems;
+	}
+
+	// Gets
+	if ( bulk ) {
+		return fn.call( elems );
+	}
+
+	return len ? fn( elems[ 0 ], key ) : emptyGet;
+}
+
+// Only count HTML whitespace
+// Other whitespace should count in values
+// https://infra.spec.whatwg.org/#ascii-whitespace
+var rnothtmlwhite = /[^\x20\t\r\n\f]+/g;
+
+jQuery.fn.extend( {
+	attr: function( name, value ) {
+		return access( this, jQuery.attr, name, value, arguments.length > 1 );
+	},
+
+	removeAttr: function( name ) {
+		return this.each( function() {
+			jQuery.removeAttr( this, name );
+		} );
+	}
+} );
+
+jQuery.extend( {
+	attr: function( elem, name, value ) {
+		var ret, hooks,
+			nType = elem.nodeType;
+
+		// Don't get/set attributes on text, comment and attribute nodes
+		if ( nType === 3 || nType === 8 || nType === 2 ) {
+			return;
+		}
+
+		// Fallback to prop when attributes are not supported
+		if ( typeof elem.getAttribute === "undefined" ) {
+			return jQuery.prop( elem, name, value );
+		}
+
+		// Attribute hooks are determined by the lowercase version
+		// Grab necessary hook if one is defined
+		if ( nType !== 1 || !jQuery.isXMLDoc( elem ) ) {
+			hooks = jQuery.attrHooks[ name.toLowerCase() ];
+		}
+
+		if ( value !== undefined ) {
+			if ( value === null ||
+
+				// For compat with previous handling of boolean attributes,
+				// remove when `false` passed. For ARIA attributes -
+				// many of which recognize a `"false"` value - continue to
+				// set the `"false"` value as jQuery <4 did.
+				( value === false && name.toLowerCase().indexOf( "aria-" ) !== 0 ) ) {
+
+				jQuery.removeAttr( elem, name );
+				return;
+			}
+
+			if ( hooks && "set" in hooks &&
+				( ret = hooks.set( elem, value, name ) ) !== undefined ) {
+				return ret;
+			}
+
+			elem.setAttribute( name, value );
+			return value;
+		}
+
+		if ( hooks && "get" in hooks && ( ret = hooks.get( elem, name ) ) !== null ) {
+			return ret;
+		}
+
+		ret = elem.getAttribute( name );
+
+		// Non-existent attributes return null, we normalize to undefined
+		return ret == null ? undefined : ret;
+	},
+
+	attrHooks: {},
+
+	removeAttr: function( elem, value ) {
+		var i,
+
+			// Attribute names can contain non-HTML whitespace characters
+			// https://html.spec.whatwg.org/multipage/syntax.html#attributes-2
+			attrNames = value && value.match( rnothtmlwhite );
+
+		if ( attrNames && elem.nodeType === 1 ) {
+			for ( i = 0; i < attrNames.length; i++ ) {
+				elem.removeAttribute( attrNames[ i ] );
+			}
+		}
+	}
+} );
+
+// Support: IE <=11+
+// An input loses its value after becoming a radio
+if ( isIE ) {
+	jQuery.attrHooks.type = {
+		set: function( elem, value ) {
+			if ( value === "radio" && nodeName( elem, "input" ) ) {
+				var val = elem.value;
+				elem.setAttribute( "type", value );
+				if ( val ) {
+					elem.value = val;
+				}
+				return value;
+			}
+		}
+	};
+}
 
 // CSS string/identifier serialization
 // https://drafts.csswg.org/cssom/#common-serializing-idioms
-var rcssescape = /([\0-\x1f\x7f]|^-?\d)|^-$|[^\x80-\uFFFF\w-]/g;
+// Support: Safari 27+
+// When searching past the initial position, WebKit's regex interpreter can
+// skip the first outer alternative. Put `^-$` first: it cannot match at
+// a later position, so skipping it is harmless and control characters still
+// use the capturing group.
+// https://bugs.webkit.org/show_bug.cgi?id=321253
+var rcssescape = /^-$|([\0-\x1f\x7f]|^-?\d)|[^\x80-\uFFFF\w-]/g;
 
 function fcssescape( ch, asCodePoint ) {
 	if ( asCodePoint ) {
@@ -627,139 +1052,149 @@ jQuery.escapeSelector = function( sel ) {
 	return ( sel + "" ).replace( rcssescape, fcssescape );
 };
 
+var sort = arr.sort;
 
+var splice = arr.splice;
 
+var hasDuplicate;
 
-var preferredDoc = document,
-	pushNative = push;
+// Document order sorting
+function sortOrder( a, b ) {
 
-( function() {
+	// Flag for duplicate removal
+	// Support: IE 11+
+	// IE sometimes throws a "Permission denied" error when strict-comparing
+	// two documents; shallow comparisons work.
+	// eslint-disable-next-line eqeqeq
+	if ( a == b ) {
+		hasDuplicate = true;
+		return 0;
+	}
+
+	// Sort on method existence if only one input has compareDocumentPosition
+	var compare = !a.compareDocumentPosition - !b.compareDocumentPosition;
+	if ( compare ) {
+		return compare;
+	}
+
+	// Calculate position if both inputs belong to the same document
+	// Support: IE 11+
+	// IE sometimes throws a "Permission denied" error when strict-comparing
+	// two documents; shallow comparisons work.
+	// eslint-disable-next-line eqeqeq
+	compare = ( a.ownerDocument || a ) == ( b.ownerDocument || b ) ?
+		a.compareDocumentPosition( b ) :
+
+		// Otherwise we know they are disconnected
+		1;
+
+	// Disconnected nodes
+	if ( compare & 1 ) {
+
+		// Choose the first element that is related to the document
+		// Support: IE 11+
+		// IE sometimes throws a "Permission denied" error when strict-comparing
+		// two documents; shallow comparisons work.
+		// eslint-disable-next-line eqeqeq
+		if ( a == document$1 || a.ownerDocument == document$1 &&
+			jQuery.contains( document$1, a ) ) {
+			return -1;
+		}
+
+		// Support: IE 11+
+		// IE sometimes throws a "Permission denied" error when strict-comparing
+		// two documents; shallow comparisons work.
+		// eslint-disable-next-line eqeqeq
+		if ( b == document$1 || b.ownerDocument == document$1 &&
+			jQuery.contains( document$1, b ) ) {
+			return 1;
+		}
+
+		// Maintain original order
+		return 0;
+	}
+
+	return compare & 4 ? -1 : 1;
+}
+
+/**
+ * Document sorting and removing duplicates
+ * @param {ArrayLike} results
+ */
+jQuery.uniqueSort = function( results ) {
+	var i,
+		j = 1;
+
+	hasDuplicate = false;
+
+	sort.call( results, sortOrder );
+
+	if ( hasDuplicate ) {
+
+		// Pack the first instance of each unique element into the start of
+		// results (starting at index 1 because index 0 is always kept), then
+		// splice away the tail of duplicates.
+		for ( i = 1; i < results.length; i++ ) {
+			if ( results[ i ] !== results[ i - 1 ] ) {
+				results[ j++ ] = results[ i ];
+			}
+		}
+
+		if ( Array.isArray( results ) ) {
+			results.length = j;
+		} else {
+			splice.call( results, j );
+		}
+	}
+
+	return results;
+};
+
+jQuery.fn.uniqueSort = function() {
+	return this.pushStack( jQuery.uniqueSort( slice.apply( this ) ) );
+};
 
 var i,
-	Expr,
 	outermostContext,
-	sortInput,
-	hasDuplicate,
-	push = pushNative,
 
 	// Local document vars
 	document,
 	documentElement,
 	documentIsHTML,
-	rbuggyQSA,
-	matches,
 
 	// Instance-specific data
-	expando = jQuery.expando,
 	dirruns = 0,
 	done = 0,
 	classCache = createCache(),
-	tokenCache = createCache(),
 	compilerCache = createCache(),
 	nonnativeSelectorCache = createCache(),
-	sortOrder = function( a, b ) {
-		if ( a === b ) {
-			hasDuplicate = true;
-		}
-		return 0;
-	},
-
-	booleans = "checked|selected|async|autofocus|autoplay|controls|defer|disabled|hidden|ismap|" +
-		"loop|multiple|open|readonly|required|scoped",
 
 	// Regular expressions
-
-	// https://www.w3.org/TR/css-syntax-3/#ident-token-diagram
-	identifier = "(?:\\\\[\\da-fA-F]{1,6}" + whitespace +
-		"?|\\\\[^\\r\\n\\f]|[\\w-]|[^\0-\\x7f])+",
-
-	// Attribute selectors: https://www.w3.org/TR/selectors/#attribute-selectors
-	attributes = "\\[" + whitespace + "*(" + identifier + ")(?:" + whitespace +
-
-		// Operator (capture 2)
-		"*([*^$|!~]?=)" + whitespace +
-
-		// "Attribute values must be CSS identifiers [capture 5] or strings [capture 3 or capture 4]"
-		"*(?:'((?:\\\\.|[^\\\\'])*)'|\"((?:\\\\.|[^\\\\\"])*)\"|(" + identifier + "))|)" +
-		whitespace + "*\\]",
-
-	pseudos = ":(" + identifier + ")(?:\\((" +
-
-		// To reduce the number of selectors needing tokenize in the preFilter, prefer arguments:
-		// 1. quoted (capture 3; capture 4 or capture 5)
-		"('((?:\\\\.|[^\\\\'])*)'|\"((?:\\\\.|[^\\\\\"])*)\")|" +
-
-		// 2. simple (capture 6)
-		"((?:\\\\.|[^\\\\()[\\]]|" + attributes + ")*)|" +
-
-		// 3. anything else (capture 2)
-		".*" +
-		")\\)|)",
 
 	// Leading and non-escaped trailing whitespace, capturing some non-whitespace characters preceding the latter
 	rwhitespace = new RegExp( whitespace + "+", "g" ),
 
-	rcomma = new RegExp( "^" + whitespace + "*," + whitespace + "*" ),
-	rleadingCombinator = new RegExp( "^" + whitespace + "*([>+~]|" + whitespace + ")" +
-		whitespace + "*" ),
-	rdescend = new RegExp( whitespace + "|>" ),
-
-	rpseudo = new RegExp( pseudos ),
 	ridentifier = new RegExp( "^" + identifier + "$" ),
 
-	matchExpr = {
-		ID: new RegExp( "^#(" + identifier + ")" ),
-		CLASS: new RegExp( "^\\.(" + identifier + ")" ),
-		TAG: new RegExp( "^(" + identifier + "|[*])" ),
-		ATTR: new RegExp( "^" + attributes ),
-		PSEUDO: new RegExp( "^" + pseudos ),
-		CHILD: new RegExp(
-			"^:(only|first|last|nth|nth-last)-(child|of-type)(?:\\(" +
-				whitespace + "*(even|odd|(([+-]|)(\\d*)n|)" + whitespace + "*(?:([+-]|)" +
-				whitespace + "*(\\d+)|))" + whitespace + "*\\)|)", "i" ),
-		bool: new RegExp( "^(?:" + booleans + ")$", "i" ),
+	matchExpr = jQuery.extend( {
 
 		// For use in libraries implementing .is()
 		// We use this for POS matching in `select`
 		needsContext: new RegExp( "^" + whitespace +
 			"*[>+~]|:(even|odd|eq|gt|lt|nth|first|last)(?:\\(" + whitespace +
 			"*((?:-\\d)?\\d*)" + whitespace + "*\\)|)(?=[^-]|$)", "i" )
-	},
+	}, filterMatchExpr ),
 
 	rinputs = /^(?:input|select|textarea|button)$/i,
 	rheader = /^h\d$/i,
 
 	// Easily-parseable/retrievable ID or TAG or CLASS selectors
-	rquickExpr = /^(?:#([\w-]+)|(\w+)|\.([\w-]+))$/,
-
-	rsibling = /[+~]/,
-
-	// CSS escapes
-	// https://www.w3.org/TR/CSS21/syndata.html#escaped-characters
-	runescape = new RegExp( "\\\\[\\da-fA-F]{1,6}" + whitespace +
-		"?|\\\\([^\\r\\n\\f])", "g" ),
-	funescape = function( escape, nonHex ) {
-		var high = "0x" + escape.slice( 1 ) - 0x10000;
-
-		if ( nonHex ) {
-
-			// Strip the backslash prefix from a non-hex escape sequence
-			return nonHex;
-		}
-
-		// Replace a hexadecimal escape sequence with the encoded Unicode code point
-		// Support: IE <=11+
-		// For values outside the Basic Multilingual Plane (BMP), manually construct a
-		// surrogate pair
-		return high < 0 ?
-			String.fromCharCode( high + 0x10000 ) :
-			String.fromCharCode( high >> 10 | 0xD800, high & 0x3FF | 0xDC00 );
-	},
+	rquickExpr = /^(?:#([\w-]+)|(\.?[a-z][\w-]*))$/i,
 
 	// Used for iframes; see `setDocument`.
-	// Support: IE 9 - 11+, Edge 12 - 18+
+	// Support: IE 9 - 11+
 	// Removing the function wrapper causes a "Permission Denied"
-	// error in IE/Edge.
+	// error in IE.
 	unloadHandler = function() {
 		setDocument();
 	},
@@ -770,37 +1205,6 @@ var i,
 		},
 		{ dir: "parentNode", next: "legend" }
 	);
-
-// Support: IE <=9 only
-// Accessing document.activeElement can throw unexpectedly
-// https://bugs.jquery.com/ticket/13393
-function safeActiveElement() {
-	try {
-		return document.activeElement;
-	} catch ( err ) { }
-}
-
-// Optimize for push.apply( _, NodeList )
-try {
-	push.apply(
-		( arr = slice.call( preferredDoc.childNodes ) ),
-		preferredDoc.childNodes
-	);
-
-	// Support: Android <=4.0
-	// Detect silently failing push.apply
-	// eslint-disable-next-line no-unused-expressions
-	arr[ preferredDoc.childNodes.length ].nodeType;
-} catch ( e ) {
-	push = {
-		apply: function( target, els ) {
-			pushNative.apply( target, slice.call( els ) );
-		},
-		call: function( target ) {
-			pushNative.apply( target, slice.call( arguments, 1 ) );
-		}
-	};
-}
 
 function find( selector, context, results, seed ) {
 	var m, i, elem, nid, match, groups, newSelector,
@@ -835,39 +1239,29 @@ function find( selector, context, results, seed ) {
 					// Document context
 					if ( nodeType === 9 ) {
 						if ( ( elem = context.getElementById( m ) ) ) {
-
-							// Support: IE 9 only
-							// getElementById can match elements by name instead of ID
-							if ( elem.id === m ) {
-								push.call( results, elem );
-								return results;
-							}
-						} else {
-							return results;
+							push.call( results, elem );
 						}
+						return results;
 
 					// Element context
 					} else {
-
-						// Support: IE 9 only
-						// getElementById can match elements by name instead of ID
 						if ( newContext && ( elem = newContext.getElementById( m ) ) &&
-							find.contains( context, elem ) &&
-							elem.id === m ) {
+							jQuery.contains( context, elem ) ) {
 
 							push.call( results, elem );
 							return results;
 						}
 					}
 
-				// Type selector
+				// Type or class selector
 				} else if ( match[ 2 ] ) {
-					push.apply( results, context.getElementsByTagName( selector ) );
-					return results;
 
-				// Class selector
-				} else if ( ( m = match[ 3 ] ) && context.getElementsByClassName ) {
-					push.apply( results, context.getElementsByClassName( m ) );
+					// `querySelectorAll` is, depending on the browser, either on par
+					// perf-wise with `getElementsByTagName` & `getElementsByClassName`
+					// or even faster, so we don't use `gEBTN` & `gEBCN` anymore.
+					// Note: thanks to the restrictions of `rquickExpr`, there's no
+					// need to wrap them with `jQuery.escapeSelector`.
+					push.apply( results, context.querySelectorAll( selector ) );
 					return results;
 				}
 			}
@@ -890,22 +1284,23 @@ function find( selector, context, results, seed ) {
 					( rdescend.test( selector ) || rleadingCombinator.test( selector ) ) ) {
 
 					// Expand context for sibling selectors
-					newContext = rsibling.test( selector ) && testContext( context.parentNode ) ||
+					newContext = rsibling.test( selector ) &&
+						testContext( context.parentNode ) ||
 						context;
 
-					// We can use :scope instead of the ID hack if the browser
-					// supports it & if we're not changing the context.
-					// Support: IE 11+, Edge 17 - 18+
-					// IE/Edge sometimes throw a "Permission denied" error when
-					// strict-comparing two documents; shallow comparisons work.
+					// Outside of IE, if we're not changing the context we can
+					// use :scope instead of an ID.
+					// Support: IE 11+
+					// IE sometimes throws a "Permission denied" error when strict-comparing
+					// two documents; shallow comparisons work.
 					// eslint-disable-next-line eqeqeq
-					if ( newContext != context || !support.scope ) {
+					if ( newContext != context || isIE ) {
 
 						// Capture the context ID, setting it first if necessary
 						if ( ( nid = context.getAttribute( "id" ) ) ) {
 							nid = jQuery.escapeSelector( nid );
 						} else {
-							context.setAttribute( "id", ( nid = expando ) );
+							context.setAttribute( "id", ( nid = jQuery.expando ) );
 						}
 					}
 
@@ -924,10 +1319,10 @@ function find( selector, context, results, seed ) {
 						newContext.querySelectorAll( newSelector )
 					);
 					return results;
-				} catch ( qsaError ) {
+				} catch ( _qsaError ) {
 					nonnativeSelectorCache( selector, true );
 				} finally {
-					if ( nid === expando ) {
+					if ( nid === jQuery.expando ) {
 						context.removeAttribute( "id" );
 					}
 				}
@@ -940,58 +1335,12 @@ function find( selector, context, results, seed ) {
 }
 
 /**
- * Create key-value caches of limited size
- * @returns {function(string, object)} Returns the Object data after storing it on itself with
- *	property name the (space-suffixed) string and (if the cache is larger than Expr.cacheLength)
- *	deleting the oldest entry
- */
-function createCache() {
-	var keys = [];
-
-	function cache( key, value ) {
-
-		// Use (key + " ") to avoid collision with native prototype properties
-		// (see https://github.com/jquery/sizzle/issues/157)
-		if ( keys.push( key + " " ) > Expr.cacheLength ) {
-
-			// Only keep the most recent entries
-			delete cache[ keys.shift() ];
-		}
-		return ( cache[ key + " " ] = value );
-	}
-	return cache;
-}
-
-/**
  * Mark a function for special use by jQuery selector module
  * @param {Function} fn The function to mark
  */
 function markFunction( fn ) {
-	fn[ expando ] = true;
+	fn[ jQuery.expando ] = true;
 	return fn;
-}
-
-/**
- * Support testing using an element
- * @param {Function} fn Passed the created element and returns a boolean result
- */
-function assert( fn ) {
-	var el = document.createElement( "fieldset" );
-
-	try {
-		return !!fn( el );
-	} catch ( e ) {
-		return false;
-	} finally {
-
-		// Remove from its parent by default
-		if ( el.parentNode ) {
-			el.parentNode.removeChild( el );
-		}
-
-		// release memory in IE
-		el = null;
-	}
 }
 
 /**
@@ -1093,30 +1442,20 @@ function createPositionalPseudo( fn ) {
 }
 
 /**
- * Checks a node for validity as a jQuery selector context
- * @param {Element|Object=} context
- * @returns {Element|Object|Boolean} The input node if acceptable, otherwise a falsy value
- */
-function testContext( context ) {
-	return context && typeof context.getElementsByTagName !== "undefined" && context;
-}
-
-/**
  * Sets document-related variables once based on the current document
  * @param {Element|Object} [node] An element or document object to use to set the document
- * @returns {Object} Returns the current document
  */
 function setDocument( node ) {
 	var subWindow,
-		doc = node ? node.ownerDocument || node : preferredDoc;
+		doc = node ? node.ownerDocument || node : document$1;
 
 	// Return early if doc is invalid or already selected
-	// Support: IE 11+, Edge 17 - 18+
-	// IE/Edge sometimes throw a "Permission denied" error when strict-comparing
+	// Support: IE 11+
+	// IE sometimes throws a "Permission denied" error when strict-comparing
 	// two documents; shallow comparisons work.
 	// eslint-disable-next-line eqeqeq
-	if ( doc == document || doc.nodeType !== 9 || !doc.documentElement ) {
-		return document;
+	if ( doc == document || doc.nodeType !== 9 ) {
+		return;
 	}
 
 	// Update global variables
@@ -1124,294 +1463,16 @@ function setDocument( node ) {
 	documentElement = document.documentElement;
 	documentIsHTML = !jQuery.isXMLDoc( document );
 
-	// Support: iOS 7 only, IE 9 - 11+
-	// Older browsers didn't support unprefixed `matches`.
-	matches = documentElement.matches ||
-		documentElement.webkitMatchesSelector ||
-		documentElement.msMatchesSelector;
-
-	// Support: IE 9 - 11+, Edge 12 - 18+
-	// Accessing iframe documents after unload throws "permission denied" errors
-	// (see trac-13936).
-	// Limit the fix to IE & Edge Legacy; despite Edge 15+ implementing `matches`,
-	// all IE 9+ and Edge Legacy versions implement `msMatchesSelector` as well.
-	if ( documentElement.msMatchesSelector &&
-
-		// Support: IE 11+, Edge 17 - 18+
-		// IE/Edge sometimes throw a "Permission denied" error when strict-comparing
-		// two documents; shallow comparisons work.
-		// eslint-disable-next-line eqeqeq
-		preferredDoc != document &&
+	// Support: IE 9 - 11+
+	// Accessing iframe documents after unload throws "permission denied" errors (see trac-13936)
+	// Support: IE 11+
+	// IE sometimes throws a "Permission denied" error when strict-comparing
+	// two documents; shallow comparisons work.
+	// eslint-disable-next-line eqeqeq
+	if ( isIE && document$1 != document &&
 		( subWindow = document.defaultView ) && subWindow.top !== subWindow ) {
-
-		// Support: IE 9 - 11+, Edge 12 - 18+
 		subWindow.addEventListener( "unload", unloadHandler );
 	}
-
-	// Support: IE <10
-	// Check if getElementById returns elements by name
-	// The broken getElementById methods don't pick up programmatically-set names,
-	// so use a roundabout getElementsByName test
-	support.getById = assert( function( el ) {
-		documentElement.appendChild( el ).id = jQuery.expando;
-		return !document.getElementsByName ||
-			!document.getElementsByName( jQuery.expando ).length;
-	} );
-
-	// Support: IE 9 only
-	// Check to see if it's possible to do matchesSelector
-	// on a disconnected node.
-	support.disconnectedMatch = assert( function( el ) {
-		return matches.call( el, "*" );
-	} );
-
-	// Support: IE 9 - 11+, Edge 12 - 18+
-	// IE/Edge don't support the :scope pseudo-class.
-	support.scope = assert( function() {
-		return document.querySelectorAll( ":scope" );
-	} );
-
-	// Support: Chrome 105 - 111 only, Safari 15.4 - 16.3 only
-	// Make sure the `:has()` argument is parsed unforgivingly.
-	// We include `*` in the test to detect buggy implementations that are
-	// _selectively_ forgiving (specifically when the list includes at least
-	// one valid selector).
-	// Note that we treat complete lack of support for `:has()` as if it were
-	// spec-compliant support, which is fine because use of `:has()` in such
-	// environments will fail in the qSA path and fall back to jQuery traversal
-	// anyway.
-	support.cssHas = assert( function() {
-		try {
-			document.querySelector( ":has(*,:jqfake)" );
-			return false;
-		} catch ( e ) {
-			return true;
-		}
-	} );
-
-	// ID filter and find
-	if ( support.getById ) {
-		Expr.filter.ID = function( id ) {
-			var attrId = id.replace( runescape, funescape );
-			return function( elem ) {
-				return elem.getAttribute( "id" ) === attrId;
-			};
-		};
-		Expr.find.ID = function( id, context ) {
-			if ( typeof context.getElementById !== "undefined" && documentIsHTML ) {
-				var elem = context.getElementById( id );
-				return elem ? [ elem ] : [];
-			}
-		};
-	} else {
-		Expr.filter.ID =  function( id ) {
-			var attrId = id.replace( runescape, funescape );
-			return function( elem ) {
-				var node = typeof elem.getAttributeNode !== "undefined" &&
-					elem.getAttributeNode( "id" );
-				return node && node.value === attrId;
-			};
-		};
-
-		// Support: IE 6 - 7 only
-		// getElementById is not reliable as a find shortcut
-		Expr.find.ID = function( id, context ) {
-			if ( typeof context.getElementById !== "undefined" && documentIsHTML ) {
-				var node, i, elems,
-					elem = context.getElementById( id );
-
-				if ( elem ) {
-
-					// Verify the id attribute
-					node = elem.getAttributeNode( "id" );
-					if ( node && node.value === id ) {
-						return [ elem ];
-					}
-
-					// Fall back on getElementsByName
-					elems = context.getElementsByName( id );
-					i = 0;
-					while ( ( elem = elems[ i++ ] ) ) {
-						node = elem.getAttributeNode( "id" );
-						if ( node && node.value === id ) {
-							return [ elem ];
-						}
-					}
-				}
-
-				return [];
-			}
-		};
-	}
-
-	// Tag
-	Expr.find.TAG = function( tag, context ) {
-		if ( typeof context.getElementsByTagName !== "undefined" ) {
-			return context.getElementsByTagName( tag );
-
-		// DocumentFragment nodes don't have gEBTN
-		} else {
-			return context.querySelectorAll( tag );
-		}
-	};
-
-	// Class
-	Expr.find.CLASS = function( className, context ) {
-		if ( typeof context.getElementsByClassName !== "undefined" && documentIsHTML ) {
-			return context.getElementsByClassName( className );
-		}
-	};
-
-	/* QSA/matchesSelector
-	---------------------------------------------------------------------- */
-
-	// QSA and matchesSelector support
-
-	rbuggyQSA = [];
-
-	// Build QSA regex
-	// Regex strategy adopted from Diego Perini
-	assert( function( el ) {
-
-		var input;
-
-		documentElement.appendChild( el ).innerHTML =
-			"<a id='" + expando + "' href='' disabled='disabled'></a>" +
-			"<select id='" + expando + "-\r\\' disabled='disabled'>" +
-			"<option selected=''></option></select>";
-
-		// Support: iOS <=7 - 8 only
-		// Boolean attributes and "value" are not treated correctly in some XML documents
-		if ( !el.querySelectorAll( "[selected]" ).length ) {
-			rbuggyQSA.push( "\\[" + whitespace + "*(?:value|" + booleans + ")" );
-		}
-
-		// Support: iOS <=7 - 8 only
-		if ( !el.querySelectorAll( "[id~=" + expando + "-]" ).length ) {
-			rbuggyQSA.push( "~=" );
-		}
-
-		// Support: iOS 8 only
-		// https://bugs.webkit.org/show_bug.cgi?id=136851
-		// In-page `selector#id sibling-combinator selector` fails
-		if ( !el.querySelectorAll( "a#" + expando + "+*" ).length ) {
-			rbuggyQSA.push( ".#.+[+~]" );
-		}
-
-		// Support: Chrome <=105+, Firefox <=104+, Safari <=15.4+
-		// In some of the document kinds, these selectors wouldn't work natively.
-		// This is probably OK but for backwards compatibility we want to maintain
-		// handling them through jQuery traversal in jQuery 3.x.
-		if ( !el.querySelectorAll( ":checked" ).length ) {
-			rbuggyQSA.push( ":checked" );
-		}
-
-		// Support: Windows 8 Native Apps
-		// The type and name attributes are restricted during .innerHTML assignment
-		input = document.createElement( "input" );
-		input.setAttribute( "type", "hidden" );
-		el.appendChild( input ).setAttribute( "name", "D" );
-
-		// Support: IE 9 - 11+
-		// IE's :disabled selector does not pick up the children of disabled fieldsets
-		// Support: Chrome <=105+, Firefox <=104+, Safari <=15.4+
-		// In some of the document kinds, these selectors wouldn't work natively.
-		// This is probably OK but for backwards compatibility we want to maintain
-		// handling them through jQuery traversal in jQuery 3.x.
-		documentElement.appendChild( el ).disabled = true;
-		if ( el.querySelectorAll( ":disabled" ).length !== 2 ) {
-			rbuggyQSA.push( ":enabled", ":disabled" );
-		}
-
-		// Support: IE 11+, Edge 15 - 18+
-		// IE 11/Edge don't find elements on a `[name='']` query in some cases.
-		// Adding a temporary attribute to the document before the selection works
-		// around the issue.
-		// Interestingly, IE 10 & older don't seem to have the issue.
-		input = document.createElement( "input" );
-		input.setAttribute( "name", "" );
-		el.appendChild( input );
-		if ( !el.querySelectorAll( "[name='']" ).length ) {
-			rbuggyQSA.push( "\\[" + whitespace + "*name" + whitespace + "*=" +
-				whitespace + "*(?:''|\"\")" );
-		}
-	} );
-
-	if ( !support.cssHas ) {
-
-		// Support: Chrome 105 - 110+, Safari 15.4 - 16.3+
-		// Our regular `try-catch` mechanism fails to detect natively-unsupported
-		// pseudo-classes inside `:has()` (such as `:has(:contains("Foo"))`)
-		// in browsers that parse the `:has()` argument as a forgiving selector list.
-		// https://drafts.csswg.org/selectors/#relational now requires the argument
-		// to be parsed unforgivingly, but browsers have not yet fully adjusted.
-		rbuggyQSA.push( ":has" );
-	}
-
-	rbuggyQSA = rbuggyQSA.length && new RegExp( rbuggyQSA.join( "|" ) );
-
-	/* Sorting
-	---------------------------------------------------------------------- */
-
-	// Document order sorting
-	sortOrder = function( a, b ) {
-
-		// Flag for duplicate removal
-		if ( a === b ) {
-			hasDuplicate = true;
-			return 0;
-		}
-
-		// Sort on method existence if only one input has compareDocumentPosition
-		var compare = !a.compareDocumentPosition - !b.compareDocumentPosition;
-		if ( compare ) {
-			return compare;
-		}
-
-		// Calculate position if both inputs belong to the same document
-		// Support: IE 11+, Edge 17 - 18+
-		// IE/Edge sometimes throw a "Permission denied" error when strict-comparing
-		// two documents; shallow comparisons work.
-		// eslint-disable-next-line eqeqeq
-		compare = ( a.ownerDocument || a ) == ( b.ownerDocument || b ) ?
-			a.compareDocumentPosition( b ) :
-
-			// Otherwise we know they are disconnected
-			1;
-
-		// Disconnected nodes
-		if ( compare & 1 ||
-			( !support.sortDetached && b.compareDocumentPosition( a ) === compare ) ) {
-
-			// Choose the first element that is related to our preferred document
-			// Support: IE 11+, Edge 17 - 18+
-			// IE/Edge sometimes throw a "Permission denied" error when strict-comparing
-			// two documents; shallow comparisons work.
-			// eslint-disable-next-line eqeqeq
-			if ( a === document || a.ownerDocument == preferredDoc &&
-				find.contains( preferredDoc, a ) ) {
-				return -1;
-			}
-
-			// Support: IE 11+, Edge 17 - 18+
-			// IE/Edge sometimes throw a "Permission denied" error when strict-comparing
-			// two documents; shallow comparisons work.
-			// eslint-disable-next-line eqeqeq
-			if ( b === document || b.ownerDocument == preferredDoc &&
-				find.contains( preferredDoc, b ) ) {
-				return 1;
-			}
-
-			// Maintain original order
-			return sortInput ?
-				( indexOf.call( sortInput, a ) - indexOf.call( sortInput, b ) ) :
-				0;
-		}
-
-		return compare & 4 ? -1 : 1;
-	};
-
-	return document;
 }
 
 find.matches = function( expr, elements ) {
@@ -1426,16 +1487,7 @@ find.matchesSelector = function( elem, expr ) {
 		( !rbuggyQSA || !rbuggyQSA.test( expr ) ) ) {
 
 		try {
-			var ret = matches.call( elem, expr );
-
-			// IE 9's matchesSelector returns false on disconnected nodes
-			if ( ret || support.disconnectedMatch ||
-
-					// As well, disconnected nodes are said to be in a document
-					// fragment in IE 9
-					elem.document && elem.document.nodeType !== 11 ) {
-				return ret;
-			}
+			return matches.call( elem, expr );
 		} catch ( e ) {
 			nonnativeSelectorCache( expr, true );
 		}
@@ -1444,91 +1496,7 @@ find.matchesSelector = function( elem, expr ) {
 	return find( expr, document, null, [ elem ] ).length > 0;
 };
 
-find.contains = function( context, elem ) {
-
-	// Set document vars if needed
-	// Support: IE 11+, Edge 17 - 18+
-	// IE/Edge sometimes throw a "Permission denied" error when strict-comparing
-	// two documents; shallow comparisons work.
-	// eslint-disable-next-line eqeqeq
-	if ( ( context.ownerDocument || context ) != document ) {
-		setDocument( context );
-	}
-	return jQuery.contains( context, elem );
-};
-
-
-find.attr = function( elem, name ) {
-
-	// Set document vars if needed
-	// Support: IE 11+, Edge 17 - 18+
-	// IE/Edge sometimes throw a "Permission denied" error when strict-comparing
-	// two documents; shallow comparisons work.
-	// eslint-disable-next-line eqeqeq
-	if ( ( elem.ownerDocument || elem ) != document ) {
-		setDocument( elem );
-	}
-
-	var fn = Expr.attrHandle[ name.toLowerCase() ],
-
-		// Don't get fooled by Object.prototype properties (see trac-13807)
-		val = fn && hasOwn.call( Expr.attrHandle, name.toLowerCase() ) ?
-			fn( elem, name, !documentIsHTML ) :
-			undefined;
-
-	if ( val !== undefined ) {
-		return val;
-	}
-
-	return elem.getAttribute( name );
-};
-
-find.error = function( msg ) {
-	throw new Error( "Syntax error, unrecognized expression: " + msg );
-};
-
-/**
- * Document sorting and removing duplicates
- * @param {ArrayLike} results
- */
-jQuery.uniqueSort = function( results ) {
-	var elem,
-		duplicates = [],
-		j = 0,
-		i = 0;
-
-	// Unless we *know* we can detect duplicates, assume their presence
-	//
-	// Support: Android <=4.0+
-	// Testing for detecting duplicates is unpredictable so instead assume we can't
-	// depend on duplicate detection in all browsers without a stable sort.
-	hasDuplicate = !support.sortStable;
-	sortInput = !support.sortStable && slice.call( results, 0 );
-	sort.call( results, sortOrder );
-
-	if ( hasDuplicate ) {
-		while ( ( elem = results[ i++ ] ) ) {
-			if ( elem === results[ i ] ) {
-				j = duplicates.push( i );
-			}
-		}
-		while ( j-- ) {
-			splice.call( results, duplicates[ j ], 1 );
-		}
-	}
-
-	// Clear input after sorting to release objects
-	// See https://github.com/jquery/sizzle/pull/225
-	sortInput = null;
-
-	return results;
-};
-
-jQuery.fn.uniqueSort = function() {
-	return this.pushStack( jQuery.uniqueSort( slice.apply( this ) ) );
-};
-
-Expr = jQuery.expr = {
+jQuery.expr = {
 
 	// Can be adjusted by the user
 	cacheLength: 50,
@@ -1537,9 +1505,48 @@ Expr = jQuery.expr = {
 
 	match: matchExpr,
 
-	attrHandle: {},
+	find: {
+		ID: function( id, context ) {
+			if ( typeof context.getElementById !== "undefined" && documentIsHTML ) {
+				var elem = context.getElementById( id );
+				return elem ? [ elem ] : [];
+			}
+		},
 
-	find: {},
+		TAG: function( tag, context ) {
+
+			// Support: IE <=11+
+			// IE doesn't recognize identifiers starting with a dash,
+			// and identifiers starting with a double dash are not
+			// escaped via jQuery.escapeSelector. Such identifiers
+			// are not valid tag names, but the selection should not
+			// throw when they're used. Fallback to an empty collection.
+			if ( isIE && rdoubleDash.test( tag ) ) {
+				return [];
+			}
+
+			return context.querySelectorAll(
+				tag === "*" ? tag : jQuery.escapeSelector( tag )
+			);
+		},
+
+		CLASS: function( className, context ) {
+			if ( documentIsHTML ) {
+
+				// Support: IE <=11+
+				// IE doesn't recognize identifiers starting with a dash,
+				// and identifiers starting with a double dash are not
+				// escaped via jQuery.escapeSelector. Fallback to
+				// getElementsByClassName.
+				if ( isIE && rdoubleDash.test( className ) ) {
+					return context.getElementsByClassName( className );
+				}
+				return context.querySelectorAll(
+					"." + jQuery.escapeSelector( className )
+				);
+			}
+		}
+	},
 
 	relative: {
 		">": { dir: "parentNode", first: true },
@@ -1548,97 +1555,24 @@ Expr = jQuery.expr = {
 		"~": { dir: "previousSibling" }
 	},
 
-	preFilter: {
-		ATTR: function( match ) {
-			match[ 1 ] = match[ 1 ].replace( runescape, funescape );
-
-			// Move the given value to match[3] whether quoted or unquoted
-			match[ 3 ] = ( match[ 3 ] || match[ 4 ] || match[ 5 ] || "" )
-				.replace( runescape, funescape );
-
-			if ( match[ 2 ] === "~=" ) {
-				match[ 3 ] = " " + match[ 3 ] + " ";
-			}
-
-			return match.slice( 0, 4 );
-		},
-
-		CHILD: function( match ) {
-
-			/* matches from matchExpr["CHILD"]
-				1 type (only|nth|...)
-				2 what (child|of-type)
-				3 argument (even|odd|\d*|\d*n([+-]\d+)?|...)
-				4 xn-component of xn+y argument ([+-]?\d*n|)
-				5 sign of xn-component
-				6 x of xn-component
-				7 sign of y-component
-				8 y of y-component
-			*/
-			match[ 1 ] = match[ 1 ].toLowerCase();
-
-			if ( match[ 1 ].slice( 0, 3 ) === "nth" ) {
-
-				// nth-* requires argument
-				if ( !match[ 3 ] ) {
-					find.error( match[ 0 ] );
-				}
-
-				// numeric x and y parameters for Expr.filter.CHILD
-				// remember that false/true cast respectively to 0/1
-				match[ 4 ] = +( match[ 4 ] ?
-					match[ 5 ] + ( match[ 6 ] || 1 ) :
-					2 * ( match[ 3 ] === "even" || match[ 3 ] === "odd" )
-				);
-				match[ 5 ] = +( ( match[ 7 ] + match[ 8 ] ) || match[ 3 ] === "odd" );
-
-			// other types prohibit arguments
-			} else if ( match[ 3 ] ) {
-				find.error( match[ 0 ] );
-			}
-
-			return match;
-		},
-
-		PSEUDO: function( match ) {
-			var excess,
-				unquoted = !match[ 6 ] && match[ 2 ];
-
-			if ( matchExpr.CHILD.test( match[ 0 ] ) ) {
-				return null;
-			}
-
-			// Accept quoted arguments as-is
-			if ( match[ 3 ] ) {
-				match[ 2 ] = match[ 4 ] || match[ 5 ] || "";
-
-			// Strip excess characters from unquoted arguments
-			} else if ( unquoted && rpseudo.test( unquoted ) &&
-
-				// Get excess from tokenize (recursively)
-				( excess = tokenize( unquoted, true ) ) &&
-
-				// advance to the next closing parenthesis
-				( excess = unquoted.indexOf( ")", unquoted.length - excess ) - unquoted.length ) ) {
-
-				// excess is a negative index
-				match[ 0 ] = match[ 0 ].slice( 0, excess );
-				match[ 2 ] = unquoted.slice( 0, excess );
-			}
-
-			// Return only captures needed by the pseudo filter method (type and argument)
-			return match.slice( 0, 3 );
-		}
-	},
+	preFilter: preFilter,
 
 	filter: {
+		ID: function( id ) {
+			var attrId = unescapeSelector( id );
+			return function( elem ) {
+				return elem.getAttribute( "id" ) === attrId;
+			};
+		},
 
 		TAG: function( nodeNameSelector ) {
-			var expectedNodeName = nodeNameSelector.replace( runescape, funescape ).toLowerCase();
+			var expectedNodeName = unescapeSelector( nodeNameSelector ).toLowerCase();
 			return nodeNameSelector === "*" ?
+
 				function() {
 					return true;
 				} :
+
 				function( elem ) {
 					return nodeName( elem, expectedNodeName );
 				};
@@ -1662,7 +1596,7 @@ Expr = jQuery.expr = {
 
 		ATTR: function( name, operator, check ) {
 			return function( elem ) {
-				var result = find.attr( elem, name );
+				var result = jQuery.attr( elem, name );
 
 				if ( result == null ) {
 					return operator === "!=";
@@ -1747,7 +1681,8 @@ Expr = jQuery.expr = {
 						if ( forward && useCache ) {
 
 							// Seek `elem` from a previously-cached index
-							outerCache = parent[ expando ] || ( parent[ expando ] = {} );
+							outerCache = parent[ jQuery.expando ] ||
+								( parent[ jQuery.expando ] = {} );
 							cache = outerCache[ type ] || [];
 							nodeIndex = cache[ 0 ] === dirruns && cache[ 1 ];
 							diff = nodeIndex && cache[ 2 ];
@@ -1769,7 +1704,8 @@ Expr = jQuery.expr = {
 
 							// Use previously-cached element index if available
 							if ( useCache ) {
-								outerCache = elem[ expando ] || ( elem[ expando ] = {} );
+								outerCache = elem[ jQuery.expando ] ||
+									( elem[ jQuery.expando ] = {} );
 								cache = outerCache[ type ] || [];
 								nodeIndex = cache[ 0 ] === dirruns && cache[ 1 ];
 								diff = nodeIndex;
@@ -1790,8 +1726,8 @@ Expr = jQuery.expr = {
 
 										// Cache the index of each encountered element
 										if ( useCache ) {
-											outerCache = node[ expando ] ||
-												( node[ expando ] = {} );
+											outerCache = node[ jQuery.expando ] ||
+												( node[ jQuery.expando ] = {} );
 											outerCache[ type ] = [ dirruns, diff ];
 										}
 
@@ -1816,33 +1752,15 @@ Expr = jQuery.expr = {
 			// https://www.w3.org/TR/selectors/#pseudo-classes
 			// Prioritize by case sensitivity in case custom pseudos are added with uppercase letters
 			// Remember that setFilters inherits from pseudos
-			var args,
-				fn = Expr.pseudos[ pseudo ] || Expr.setFilters[ pseudo.toLowerCase() ] ||
-					find.error( "unsupported pseudo: " + pseudo );
+			var fn = jQuery.expr.pseudos[ pseudo ] ||
+				jQuery.expr.setFilters[ pseudo.toLowerCase() ] ||
+				selectorError( "unsupported pseudo: " + pseudo );
 
 			// The user may use createPseudo to indicate that
 			// arguments are needed to create the filter function
 			// just as jQuery does
-			if ( fn[ expando ] ) {
+			if ( fn[ jQuery.expando ] ) {
 				return fn( argument );
-			}
-
-			// But maintain support for old signatures
-			if ( fn.length > 1 ) {
-				args = [ pseudo, pseudo, "", argument ];
-				return Expr.setFilters.hasOwnProperty( pseudo.toLowerCase() ) ?
-					markFunction( function( seed, matches ) {
-						var idx,
-							matched = fn( seed, argument ),
-							i = matched.length;
-						while ( i-- ) {
-							idx = indexOf.call( seed, matched[ i ] );
-							seed[ idx ] = !( matches[ idx ] = matched[ i ] );
-						}
-					} ) :
-					function( elem ) {
-						return fn( elem, 0, args );
-					};
 			}
 
 			return fn;
@@ -1861,7 +1779,7 @@ Expr = jQuery.expr = {
 				results = [],
 				matcher = compile( selector.replace( rtrimCSS, "$1" ) );
 
-			return matcher[ expando ] ?
+			return matcher[ jQuery.expando ] ?
 				markFunction( function( seed, matches, _context, xml ) {
 					var elem,
 						unmatched = matcher( seed, null, xml, [] ),
@@ -1892,7 +1810,7 @@ Expr = jQuery.expr = {
 		} ),
 
 		contains: markFunction( function( text ) {
-			text = text.replace( runescape, funescape );
+			text = unescapeSelector( text );
 			return function( elem ) {
 				return ( elem.textContent || jQuery.text( elem ) ).indexOf( text ) > -1;
 			};
@@ -1909,9 +1827,9 @@ Expr = jQuery.expr = {
 
 			// lang value must be a valid identifier
 			if ( !ridentifier.test( lang || "" ) ) {
-				find.error( "unsupported lang: " + lang );
+				selectorError( "unsupported lang: " + lang );
 			}
-			lang = lang.replace( runescape, funescape ).toLowerCase();
+			lang = unescapeSelector( lang ).toLowerCase();
 			return function( elem ) {
 				var elemLang;
 				do {
@@ -1938,7 +1856,7 @@ Expr = jQuery.expr = {
 		},
 
 		focus: function( elem ) {
-			return elem === safeActiveElement() &&
+			return elem === document.activeElement &&
 				document.hasFocus() &&
 				!!( elem.type || elem.href || ~elem.tabIndex );
 		},
@@ -1961,7 +1879,7 @@ Expr = jQuery.expr = {
 			// Accessing the selectedIndex property
 			// forces the browser to treat the default option as
 			// selected when in an optgroup.
-			if ( elem.parentNode ) {
+			if ( isIE && elem.parentNode ) {
 				// eslint-disable-next-line no-unused-expressions
 				elem.parentNode.selectedIndex;
 			}
@@ -1985,7 +1903,7 @@ Expr = jQuery.expr = {
 		},
 
 		parent: function( elem ) {
-			return !Expr.pseudos.empty( elem );
+			return !jQuery.expr.pseudos.empty( elem );
 		},
 
 		// Element/input types
@@ -2003,14 +1921,7 @@ Expr = jQuery.expr = {
 		},
 
 		text: function( elem ) {
-			var attr;
-			return nodeName( elem, "input" ) && elem.type === "text" &&
-
-				// Support: IE <10 only
-				// New HTML5 attribute values (e.g., "search") appear
-				// with elem.type === "text"
-				( ( attr = elem.getAttribute( "type" ) ) == null ||
-					attr.toLowerCase() === "text" );
+			return nodeName( elem, "input" ) && elem.type === "text";
 		},
 
 		// Position-in-collection
@@ -2069,102 +1980,20 @@ Expr = jQuery.expr = {
 	}
 };
 
-Expr.pseudos.nth = Expr.pseudos.eq;
+jQuery.expr.pseudos.nth = jQuery.expr.pseudos.eq;
 
 // Add button/input type pseudos
 for ( i in { radio: true, checkbox: true, file: true, password: true, image: true } ) {
-	Expr.pseudos[ i ] = createInputPseudo( i );
+	jQuery.expr.pseudos[ i ] = createInputPseudo( i );
 }
 for ( i in { submit: true, reset: true } ) {
-	Expr.pseudos[ i ] = createButtonPseudo( i );
+	jQuery.expr.pseudos[ i ] = createButtonPseudo( i );
 }
 
 // Easy API for creating new setFilters
 function setFilters() {}
-setFilters.prototype = Expr.filters = Expr.pseudos;
-Expr.setFilters = new setFilters();
-
-function tokenize( selector, parseOnly ) {
-	var matched, match, tokens, type,
-		soFar, groups, preFilters,
-		cached = tokenCache[ selector + " " ];
-
-	if ( cached ) {
-		return parseOnly ? 0 : cached.slice( 0 );
-	}
-
-	soFar = selector;
-	groups = [];
-	preFilters = Expr.preFilter;
-
-	while ( soFar ) {
-
-		// Comma and first run
-		if ( !matched || ( match = rcomma.exec( soFar ) ) ) {
-			if ( match ) {
-
-				// Don't consume trailing commas as valid
-				soFar = soFar.slice( match[ 0 ].length ) || soFar;
-			}
-			groups.push( ( tokens = [] ) );
-		}
-
-		matched = false;
-
-		// Combinators
-		if ( ( match = rleadingCombinator.exec( soFar ) ) ) {
-			matched = match.shift();
-			tokens.push( {
-				value: matched,
-
-				// Cast descendant combinators to space
-				type: match[ 0 ].replace( rtrimCSS, " " )
-			} );
-			soFar = soFar.slice( matched.length );
-		}
-
-		// Filters
-		for ( type in Expr.filter ) {
-			if ( ( match = matchExpr[ type ].exec( soFar ) ) && ( !preFilters[ type ] ||
-				( match = preFilters[ type ]( match ) ) ) ) {
-				matched = match.shift();
-				tokens.push( {
-					value: matched,
-					type: type,
-					matches: match
-				} );
-				soFar = soFar.slice( matched.length );
-			}
-		}
-
-		if ( !matched ) {
-			break;
-		}
-	}
-
-	// Return the length of the invalid excess
-	// if we're just parsing
-	// Otherwise, throw an error or return tokens
-	if ( parseOnly ) {
-		return soFar.length;
-	}
-
-	return soFar ?
-		find.error( selector ) :
-
-		// Cache the tokens
-		tokenCache( selector, groups ).slice( 0 );
-}
-
-function toSelector( tokens ) {
-	var i = 0,
-		len = tokens.length,
-		selector = "";
-	for ( ; i < len; i++ ) {
-		selector += tokens[ i ].value;
-	}
-	return selector;
-}
+setFilters.prototype = jQuery.expr.pseudos;
+jQuery.expr.setFilters = new setFilters();
 
 function addCombinator( matcher, combinator, base ) {
 	var dir = combinator.dir,
@@ -2202,7 +2031,7 @@ function addCombinator( matcher, combinator, base ) {
 			} else {
 				while ( ( elem = elem[ dir ] ) ) {
 					if ( elem.nodeType === 1 || checkNonElements ) {
-						outerCache = elem[ expando ] || ( elem[ expando ] = {} );
+						outerCache = elem[ jQuery.expando ] || ( elem[ jQuery.expando ] = {} );
 
 						if ( skip && nodeName( elem, skip ) ) {
 							elem = elem[ dir ] || elem;
@@ -2273,10 +2102,10 @@ function condense( unmatched, map, filter, context, xml ) {
 }
 
 function setMatcher( preFilter, selector, matcher, postFilter, postFinder, postSelector ) {
-	if ( postFilter && !postFilter[ expando ] ) {
+	if ( postFilter && !postFilter[ jQuery.expando ] ) {
 		postFilter = setMatcher( postFilter );
 	}
-	if ( postFinder && !postFinder[ expando ] ) {
+	if ( postFinder && !postFinder[ jQuery.expando ] ) {
 		postFinder = setMatcher( postFinder, postSelector );
 	}
 	return markFunction( function( seed, results, context, xml ) {
@@ -2374,8 +2203,8 @@ function setMatcher( preFilter, selector, matcher, postFilter, postFinder, postS
 function matcherFromTokens( tokens ) {
 	var checkContext, matcher, j,
 		len = tokens.length,
-		leadingRelative = Expr.relative[ tokens[ 0 ].type ],
-		implicitRelative = leadingRelative || Expr.relative[ " " ],
+		leadingRelative = jQuery.expr.relative[ tokens[ 0 ].type ],
+		implicitRelative = leadingRelative || jQuery.expr.relative[ " " ],
 		i = leadingRelative ? 1 : 0,
 
 		// The foundational matcher ensures that elements are reachable from top-level context(s)
@@ -2387,8 +2216,8 @@ function matcherFromTokens( tokens ) {
 		}, implicitRelative, true ),
 		matchers = [ function( elem, context, xml ) {
 
-			// Support: IE 11+, Edge 17 - 18+
-			// IE/Edge sometimes throw a "Permission denied" error when strict-comparing
+			// Support: IE 11+
+			// IE sometimes throws a "Permission denied" error when strict-comparing
 			// two documents; shallow comparisons work.
 			// eslint-disable-next-line eqeqeq
 			var ret = ( !leadingRelative && ( xml || context != outermostContext ) ) || (
@@ -2403,18 +2232,18 @@ function matcherFromTokens( tokens ) {
 		} ];
 
 	for ( ; i < len; i++ ) {
-		if ( ( matcher = Expr.relative[ tokens[ i ].type ] ) ) {
+		if ( ( matcher = jQuery.expr.relative[ tokens[ i ].type ] ) ) {
 			matchers = [ addCombinator( elementMatcher( matchers ), matcher ) ];
 		} else {
-			matcher = Expr.filter[ tokens[ i ].type ].apply( null, tokens[ i ].matches );
+			matcher = jQuery.expr.filter[ tokens[ i ].type ].apply( null, tokens[ i ].matches );
 
 			// Return special upon seeing a positional matcher
-			if ( matcher[ expando ] ) {
+			if ( matcher[ jQuery.expando ] ) {
 
 				// Find the next relative operator (if any) for proper handling
 				j = ++i;
 				for ( ; j < len; j++ ) {
-					if ( Expr.relative[ tokens[ j ].type ] ) {
+					if ( jQuery.expr.relative[ tokens[ j ].type ] ) {
 						break;
 					}
 				}
@@ -2443,47 +2272,44 @@ function matcherFromGroupMatchers( elementMatchers, setMatchers ) {
 	var bySet = setMatchers.length > 0,
 		byElement = elementMatchers.length > 0,
 		superMatcher = function( seed, context, xml, results, outermost ) {
-			var elem, j, matcher,
-				matchedCount = 0,
+			var elem,
+				j = 0,
 				i = "0",
+				matchedCount = 0,
 				unmatched = seed && [],
 				setMatched = [],
 				contextBackup = outermostContext,
 
 				// We must always have either seed elements or outermost context
-				elems = seed || byElement && Expr.find.TAG( "*", outermost ),
+				elems = seed || byElement && jQuery.expr.find.TAG( "*", outermost ),
 
 				// Use integer dirruns iff this is the outermost matcher
-				dirrunsUnique = ( dirruns += contextBackup == null ? 1 : Math.random() || 0.1 ),
-				len = elems.length;
+				dirrunsUnique = ( dirruns += contextBackup == null ? 1 : Math.random() || 0.1 );
 
 			if ( outermost ) {
 
-				// Support: IE 11+, Edge 17 - 18+
-				// IE/Edge sometimes throw a "Permission denied" error when strict-comparing
+				// Support: IE 11+
+				// IE sometimes throws a "Permission denied" error when strict-comparing
 				// two documents; shallow comparisons work.
 				// eslint-disable-next-line eqeqeq
 				outermostContext = context == document || context || outermost;
 			}
 
 			// Add elements passing elementMatchers directly to results
-			// Support: iOS <=7 - 9 only
-			// Tolerate NodeList properties (IE: "length"; Safari: <number>) matching
-			// elements by id. (see trac-14142)
-			for ( ; i !== len && ( elem = elems[ i ] ) != null; i++ ) {
+			for ( ; i < elems.length; i++ ) {
+				elem = elems[ i ];
 				if ( byElement && elem ) {
-					j = 0;
 
-					// Support: IE 11+, Edge 17 - 18+
-					// IE/Edge sometimes throw a "Permission denied" error when strict-comparing
+					// Support: IE 11+
+					// IE sometimes throws a "Permission denied" error when strict-comparing
 					// two documents; shallow comparisons work.
 					// eslint-disable-next-line eqeqeq
 					if ( !context && elem.ownerDocument != document ) {
 						setDocument( elem );
 						xml = !documentIsHTML;
 					}
-					while ( ( matcher = elementMatchers[ j++ ] ) ) {
-						if ( matcher( elem, context || document, xml ) ) {
+					for ( j = 0; j < elementMatchers.length; j++ ) {
+						if ( elementMatchers[ j ]( elem, context || document, xml ) ) {
 							push.call( results, elem );
 							break;
 						}
@@ -2497,7 +2323,7 @@ function matcherFromGroupMatchers( elementMatchers, setMatchers ) {
 				if ( bySet ) {
 
 					// They will have gone through all possible matchers
-					if ( ( elem = !matcher && elem ) ) {
+					if ( ( elem = j >= elementMatchers.length && elem ) ) {
 						matchedCount--;
 					}
 
@@ -2520,9 +2346,8 @@ function matcherFromGroupMatchers( elementMatchers, setMatchers ) {
 			// case, which will result in a "00" `matchedCount` that differs from `i` but is also
 			// numerically zero.
 			if ( bySet && i !== matchedCount ) {
-				j = 0;
-				while ( ( matcher = setMatchers[ j++ ] ) ) {
-					matcher( unmatched, setMatched, context, xml );
+				for ( j = 0; j < setMatchers.length; j++ ) {
+					setMatchers[ j ]( unmatched, setMatched, context, xml );
 				}
 
 				if ( seed ) {
@@ -2580,7 +2405,7 @@ function compile( selector, match /* Internal Use Only */ ) {
 		i = match.length;
 		while ( i-- ) {
 			cached = matcherFromTokens( match[ i ] );
-			if ( cached[ expando ] ) {
+			if ( cached[ jQuery.expando ] ) {
 				setMatchers.push( cached );
 			} else {
 				elementMatchers.push( cached );
@@ -2620,10 +2445,11 @@ function select( selector, context, results, seed ) {
 		// Reduce context if the leading compound selector is an ID
 		tokens = match[ 0 ] = match[ 0 ].slice( 0 );
 		if ( tokens.length > 2 && ( token = tokens[ 0 ] ).type === "ID" &&
-				context.nodeType === 9 && documentIsHTML && Expr.relative[ tokens[ 1 ].type ] ) {
+				context.nodeType === 9 && documentIsHTML &&
+				jQuery.expr.relative[ tokens[ 1 ].type ] ) {
 
-			context = ( Expr.find.ID(
-				token.matches[ 0 ].replace( runescape, funescape ),
+			context = ( jQuery.expr.find.ID(
+				unescapeSelector( token.matches[ 0 ] ),
 				context
 			) || [] )[ 0 ];
 			if ( !context ) {
@@ -2643,14 +2469,14 @@ function select( selector, context, results, seed ) {
 			token = tokens[ i ];
 
 			// Abort if we hit a combinator
-			if ( Expr.relative[ ( type = token.type ) ] ) {
+			if ( jQuery.expr.relative[ ( type = token.type ) ] ) {
 				break;
 			}
-			if ( ( find = Expr.find[ type ] ) ) {
+			if ( ( find = jQuery.expr.find[ type ] ) ) {
 
 				// Search, expanding context for leading sibling combinators
 				if ( ( seed = find(
-					token.matches[ 0 ].replace( runescape, funescape ),
+					unescapeSelector( token.matches[ 0 ] ),
 					rsibling.test( tokens[ 0 ].type ) &&
 						testContext( context.parentNode ) || context
 				) ) ) {
@@ -2681,28 +2507,10 @@ function select( selector, context, results, seed ) {
 	return results;
 }
 
-// One-time assignments
-
-// Support: Android <=4.0 - 4.1+
-// Sort stability
-support.sortStable = expando.split( "" ).sort( sortOrder ).join( "" ) === expando;
-
 // Initialize against the default document
 setDocument();
 
-// Support: Android <=4.0 - 4.1+
-// Detached nodes confoundingly follow *each other*
-support.sortDetached = assert( function( el ) {
-
-	// Should return 1, but returns 4 (following)
-	return el.compareDocumentPosition( document.createElement( "fieldset" ) ) & 1;
-} );
-
 jQuery.find = find;
-
-// Deprecated
-jQuery.expr[ ":" ] = jQuery.expr.pseudos;
-jQuery.unique = jQuery.uniqueSort;
 
 // These have always been private, but they used to be documented as part of
 // Sizzle so let's maintain them for now for backwards compatibility purposes.
@@ -2711,19 +2519,7 @@ find.select = select;
 find.setDocument = setDocument;
 find.tokenize = tokenize;
 
-find.escape = jQuery.escapeSelector;
-find.getText = jQuery.text;
-find.isXML = jQuery.isXMLDoc;
-find.selectors = jQuery.expr;
-find.support = jQuery.support;
-find.uniqueSort = jQuery.uniqueSort;
-
-	/* eslint-enable */
-
-} )();
-
-
-var dir = function( elem, dir, until ) {
+function dir( elem, dir, until ) {
 	var matched = [],
 		truncate = until !== undefined;
 
@@ -2736,10 +2532,9 @@ var dir = function( elem, dir, until ) {
 		}
 	}
 	return matched;
-};
+}
 
-
-var siblings = function( n, elem ) {
+function siblings( n, elem ) {
 	var matched = [];
 
 	for ( ; n; n = n.nextSibling ) {
@@ -2749,18 +2544,23 @@ var siblings = function( n, elem ) {
 	}
 
 	return matched;
-};
-
+}
 
 var rneedsContext = jQuery.expr.match.needsContext;
 
-var rsingleTag = ( /^<([a-z][^\/\0>:\x20\t\r\n\f]*)[\x20\t\r\n\f]*\/?>(?:<\/\1>|)$/i );
+// rsingleTag matches a string consisting of a single HTML element with no attributes
+// and captures the element's name
+var rsingleTag = /^<([a-z][^\/\0>:\x20\t\r\n\f]*)[\x20\t\r\n\f]*\/?>(?:<\/\1>|)$/i;
 
-
+function isObviousHtml( input ) {
+	return input[ 0 ] === "<" &&
+		input[ input.length - 1 ] === ">" &&
+		input.length >= 3;
+}
 
 // Implement the identical functionality for filter and not
 function winnow( elements, qualifier, not ) {
-	if ( isFunction( qualifier ) ) {
+	if ( typeof qualifier === "function" ) {
 		return jQuery.grep( elements, function( elem, i ) {
 			return !!qualifier.call( elem, i, elem ) !== not;
 		} );
@@ -2844,9 +2644,7 @@ jQuery.fn.extend( {
 	}
 } );
 
-
 // Initialize a jQuery object
-
 
 // A central reference to the root jQuery(document)
 var rootjQuery,
@@ -2855,9 +2653,9 @@ var rootjQuery,
 	// Prioritize #id over <tag> to avoid XSS via location.hash (trac-9521)
 	// Strict HTML recognition (trac-11290: must start with <)
 	// Shortcut simple #id case for speed
-	rquickExpr = /^(?:\s*(<[\w\W]+>)[^>]*|#([\w-]+))$/,
+	rhtmlOrId = /^(?:\s*(<[\w\W]+>)[^>]*|#([\w-]+))$/,
 
-	init = jQuery.fn.init = function( selector, context, root ) {
+	init = jQuery.fn.init = function( selector, context ) {
 		var match, elem;
 
 		// HANDLE: $(""), $(null), $(undefined), $(false)
@@ -2865,24 +2663,41 @@ var rootjQuery,
 			return this;
 		}
 
-		// Method init() accepts an alternate rootjQuery
-		// so migrate can support jQuery.sub (gh-2101)
-		root = root || rootjQuery;
+		// HANDLE: $(DOMElement)
+		if ( selector.nodeType ) {
+			this[ 0 ] = selector;
+			this.length = 1;
+			return this;
 
-		// Handle HTML strings
-		if ( typeof selector === "string" ) {
-			if ( selector[ 0 ] === "<" &&
-				selector[ selector.length - 1 ] === ">" &&
-				selector.length >= 3 ) {
+		// HANDLE: $(function)
+		// Shortcut for document ready
+		} else if ( typeof selector === "function" ) {
+			return rootjQuery.ready !== undefined ?
+				rootjQuery.ready( selector ) :
 
-				// Assume that strings that start and end with <> are HTML and skip the regex check
+				// Execute immediately if ready is not present
+				selector( jQuery );
+
+		} else {
+
+			// Handle obvious HTML strings
+			match = selector + "";
+			if ( isObviousHtml( match ) ) {
+
+				// Assume that strings that start and end with <> are HTML and skip
+				// the regex check. This also handles browser-supported HTML wrappers
+				// like TrustedHTML.
 				match = [ null, selector, null ];
 
+			// Handle HTML strings or selectors
+			} else if ( typeof selector === "string" ) {
+				match = rhtmlOrId.exec( selector );
 			} else {
-				match = rquickExpr.exec( selector );
+				return jQuery.makeArray( selector, this );
 			}
 
 			// Match html or make sure no context is specified for #id
+			// Note: match[1] may be a string or a TrustedHTML wrapper
 			if ( match && ( match[ 1 ] || !context ) ) {
 
 				// HANDLE: $(html) -> $(array)
@@ -2893,7 +2708,7 @@ var rootjQuery,
 					// Intentionally let the error be thrown if parseHTML is not present
 					jQuery.merge( this, jQuery.parseHTML(
 						match[ 1 ],
-						context && context.nodeType ? context.ownerDocument || context : document,
+						context && context.nodeType ? context.ownerDocument || context : document$1,
 						true
 					) );
 
@@ -2902,7 +2717,7 @@ var rootjQuery,
 						for ( match in context ) {
 
 							// Properties of context are called as methods if possible
-							if ( isFunction( this[ match ] ) ) {
+							if ( typeof this[ match ] === "function" ) {
 								this[ match ]( context[ match ] );
 
 							// ...and otherwise set as attributes
@@ -2916,7 +2731,7 @@ var rootjQuery,
 
 				// HANDLE: $(#id)
 				} else {
-					elem = document.getElementById( match[ 2 ] );
+					elem = document$1.getElementById( match[ 2 ] );
 
 					if ( elem ) {
 
@@ -2927,41 +2742,24 @@ var rootjQuery,
 					return this;
 				}
 
-			// HANDLE: $(expr, $(...))
+			// HANDLE: $(expr) & $(expr, $(...))
 			} else if ( !context || context.jquery ) {
-				return ( context || root ).find( selector );
+				return ( context || rootjQuery ).find( selector );
 
 			// HANDLE: $(expr, context)
 			// (which is just equivalent to: $(context).find(expr)
 			} else {
 				return this.constructor( context ).find( selector );
 			}
-
-		// HANDLE: $(DOMElement)
-		} else if ( selector.nodeType ) {
-			this[ 0 ] = selector;
-			this.length = 1;
-			return this;
-
-		// HANDLE: $(function)
-		// Shortcut for document ready
-		} else if ( isFunction( selector ) ) {
-			return root.ready !== undefined ?
-				root.ready( selector ) :
-
-				// Execute immediately if ready is not present
-				selector( jQuery );
 		}
 
-		return jQuery.makeArray( selector, this );
 	};
 
 // Give the init function the jQuery prototype for later instantiation
 init.prototype = jQuery.fn;
 
 // Initialize central reference
-rootjQuery = jQuery( document );
-
+rootjQuery = jQuery( document$1 );
 
 var rparentsprev = /^(?:parents|prev(?:Until|All))/,
 
@@ -3105,7 +2903,7 @@ jQuery.each( {
 			return elem.contentDocument;
 		}
 
-		// Support: IE 9 - 11 only, iOS 7 only, Android Browser <=4.3 only
+		// Support: IE 9 - 11+
 		// Treat the template element as a regular one in browsers that
 		// don't support it.
 		if ( nodeName( elem, "template" ) ) {
@@ -3142,9 +2940,6 @@ jQuery.each( {
 		return this.pushStack( matched );
 	};
 } );
-var rnothtmlwhite = ( /[^\x20\t\r\n\f]+/g );
-
-
 
 // Convert String-formatted options into Object-formatted ones
 function createOptions( options ) {
@@ -3266,7 +3061,7 @@ jQuery.Callbacks = function( options ) {
 
 					( function add( args ) {
 						jQuery.each( args, function( _, arg ) {
-							if ( isFunction( arg ) ) {
+							if ( typeof arg === "function" ) {
 								if ( !options.unique || !self.has( arg ) ) {
 									list.push( arg );
 								}
@@ -3371,7 +3166,6 @@ jQuery.Callbacks = function( options ) {
 	return self;
 };
 
-
 function Identity( v ) {
 	return v;
 }
@@ -3385,11 +3179,11 @@ function adoptValue( value, resolve, reject, noValue ) {
 	try {
 
 		// Check for promise aspect first to privilege synchronous behavior
-		if ( value && isFunction( ( method = value.promise ) ) ) {
+		if ( value && typeof( method = value.promise ) === "function" ) {
 			method.call( value ).done( resolve ).fail( reject );
 
 		// Other thenables
-		} else if ( value && isFunction( ( method = value.then ) ) ) {
+		} else if ( value && typeof( method = value.then ) === "function" ) {
 			method.call( value, resolve, reject );
 
 		// Other non-thenables
@@ -3405,10 +3199,7 @@ function adoptValue( value, resolve, reject, noValue ) {
 	// Since jQuery.when doesn't unwrap thenables, we can skip the extra checks appearing in
 	// Deferred#then to conditionally suppress rejection.
 	} catch ( value ) {
-
-		// Support: Android 4.0 only
-		// Strict mode functions invoked without .call/.apply get global-object context
-		reject.apply( undefined, [ value ] );
+		reject( value );
 	}
 }
 
@@ -3435,7 +3226,7 @@ jQuery.extend( {
 					deferred.done( arguments ).fail( arguments );
 					return this;
 				},
-				"catch": function( fn ) {
+				catch: function( fn ) {
 					return promise.then( null, fn );
 				},
 
@@ -3447,14 +3238,15 @@ jQuery.extend( {
 						jQuery.each( tuples, function( _i, tuple ) {
 
 							// Map tuples (progress, done, fail) to arguments (done, fail, progress)
-							var fn = isFunction( fns[ tuple[ 4 ] ] ) && fns[ tuple[ 4 ] ];
+							var fn = typeof fns[ tuple[ 4 ] ] === "function" &&
+								fns[ tuple[ 4 ] ];
 
 							// deferred.progress(function() { bind to newDefer or newDefer.notify })
 							// deferred.done(function() { bind to newDefer or newDefer.resolve })
 							// deferred.fail(function() { bind to newDefer or newDefer.reject })
 							deferred[ tuple[ 1 ] ]( function() {
 								var returned = fn && fn.apply( this, arguments );
-								if ( returned && isFunction( returned.promise ) ) {
+								if ( returned && typeof returned.promise === "function" ) {
 									returned.promise()
 										.progress( newDefer.notify )
 										.done( newDefer.resolve )
@@ -3508,7 +3300,7 @@ jQuery.extend( {
 										returned.then;
 
 									// Handle a returned thenable
-									if ( isFunction( then ) ) {
+									if ( typeof then === "function" ) {
 
 										// Special processors (notify) just wait for resolution
 										if ( special ) {
@@ -3591,13 +3383,6 @@ jQuery.extend( {
 								// since it's otherwise lost when execution goes async
 								if ( jQuery.Deferred.getErrorHook ) {
 									process.error = jQuery.Deferred.getErrorHook();
-
-								// The deprecated alias of the above. While the name suggests
-								// returning the stack, not an error instance, jQuery just passes
-								// it directly to `console.warn` so both will work; an instance
-								// just better cooperates with source maps.
-								} else if ( jQuery.Deferred.getStackHook ) {
-									process.error = jQuery.Deferred.getStackHook();
 								}
 								window.setTimeout( process );
 							}
@@ -3611,7 +3396,7 @@ jQuery.extend( {
 							resolve(
 								0,
 								newDefer,
-								isFunction( onProgress ) ?
+								typeof onProgress === "function" ?
 									onProgress :
 									Identity,
 								newDefer.notifyWith
@@ -3623,7 +3408,7 @@ jQuery.extend( {
 							resolve(
 								0,
 								newDefer,
-								isFunction( onFulfilled ) ?
+								typeof onFulfilled === "function" ?
 									onFulfilled :
 									Identity
 							)
@@ -3634,7 +3419,7 @@ jQuery.extend( {
 							resolve(
 								0,
 								newDefer,
-								isFunction( onRejected ) ?
+								typeof onRejected === "function" ?
 									onRejected :
 									Thrower
 							)
@@ -3752,7 +3537,7 @@ jQuery.extend( {
 
 			// Use .then() to unwrap secondary thenables (cf. gh-3000)
 			if ( primary.state() === "pending" ||
-				isFunction( resolveValues[ i ] && resolveValues[ i ].then ) ) {
+				typeof( resolveValues[ i ] && resolveValues[ i ].then ) === "function" ) {
 
 				return primary.then();
 			}
@@ -3767,7 +3552,6 @@ jQuery.extend( {
 	}
 } );
 
-
 // These usually indicate a programmer mistake during development,
 // warn about them ASAP rather than swallowing them by default.
 var rerrorNames = /^(Eval|Internal|Range|Reference|Syntax|Type|URI)Error$/;
@@ -3777,25 +3561,20 @@ var rerrorNames = /^(Eval|Internal|Range|Reference|Syntax|Type|URI)Error$/;
 // which may otherwise be hidden.
 jQuery.Deferred.exceptionHook = function( error, asyncError ) {
 
-	// Support: IE 8 - 9 only
-	// Console exists when dev tools are open, which can happen at any time
-	if ( window.console && window.console.warn && error && rerrorNames.test( error.name ) ) {
-		window.console.warn( "jQuery.Deferred exception: " + error.message,
-			error.stack, asyncError );
+	if ( error && rerrorNames.test( error.name ) ) {
+		window.console.warn(
+			"jQuery.Deferred exception",
+			error,
+			asyncError
+		);
 	}
 };
-
-
-
 
 jQuery.readyException = function( error ) {
 	window.setTimeout( function() {
 		throw error;
 	} );
 };
-
-
-
 
 // The deferred used on DOM ready
 var readyList = jQuery.Deferred();
@@ -3841,7 +3620,7 @@ jQuery.extend( {
 		}
 
 		// If there are functions bound, to execute
-		readyList.resolveWith( document, [ jQuery ] );
+		readyList.resolveWith( document$1, [ jQuery ] );
 	}
 } );
 
@@ -3849,17 +3628,14 @@ jQuery.ready.then = readyList.then;
 
 // The ready event handler and self cleanup method
 function completed() {
-	document.removeEventListener( "DOMContentLoaded", completed );
+	document$1.removeEventListener( "DOMContentLoaded", completed );
 	window.removeEventListener( "load", completed );
 	jQuery.ready();
 }
 
 // Catch cases where $(document).ready() is called
 // after the browser event has already occurred.
-// Support: IE <=9 - 10 only
-// Older IE sometimes signals "interactive" too soon
-if ( document.readyState === "complete" ||
-	( document.readyState !== "loading" && !document.documentElement.doScroll ) ) {
+if ( document$1.readyState !== "loading" ) {
 
 	// Handle it asynchronously to allow scripts the opportunity to delay ready
 	window.setTimeout( jQuery.ready );
@@ -3867,93 +3643,29 @@ if ( document.readyState === "complete" ||
 } else {
 
 	// Use the handy event callback
-	document.addEventListener( "DOMContentLoaded", completed );
+	document$1.addEventListener( "DOMContentLoaded", completed );
 
 	// A fallback to window.onload, that will always work
 	window.addEventListener( "load", completed );
 }
 
-
-
-
-// Multifunctional method to get and set values of a collection
-// The value/s can optionally be executed if it's a function
-var access = function( elems, fn, key, value, chainable, emptyGet, raw ) {
-	var i = 0,
-		len = elems.length,
-		bulk = key == null;
-
-	// Sets many values
-	if ( toType( key ) === "object" ) {
-		chainable = true;
-		for ( i in key ) {
-			access( elems, fn, i, key[ i ], true, emptyGet, raw );
-		}
-
-	// Sets one value
-	} else if ( value !== undefined ) {
-		chainable = true;
-
-		if ( !isFunction( value ) ) {
-			raw = true;
-		}
-
-		if ( bulk ) {
-
-			// Bulk operations run against the entire set
-			if ( raw ) {
-				fn.call( elems, value );
-				fn = null;
-
-			// ...except when executing function values
-			} else {
-				bulk = fn;
-				fn = function( elem, _key, value ) {
-					return bulk.call( jQuery( elem ), value );
-				};
-			}
-		}
-
-		if ( fn ) {
-			for ( ; i < len; i++ ) {
-				fn(
-					elems[ i ], key, raw ?
-						value :
-						value.call( elems[ i ], i, fn( elems[ i ], key ) )
-				);
-			}
-		}
-	}
-
-	if ( chainable ) {
-		return elems;
-	}
-
-	// Gets
-	if ( bulk ) {
-		return fn.call( elems );
-	}
-
-	return len ? fn( elems[ 0 ], key ) : emptyGet;
-};
-
-
 // Matches dashed string for camelizing
-var rmsPrefix = /^-ms-/,
-	rdashAlpha = /-([a-z])/g;
+var rdashAlpha = /-([a-z])/g;
 
 // Used by camelCase as callback to replace()
 function fcamelCase( _all, letter ) {
 	return letter.toUpperCase();
 }
 
-// Convert dashed to camelCase; used by the css and data modules
-// Support: IE <=9 - 11, Edge 12 - 15
-// Microsoft forgot to hump their vendor prefix (trac-9572)
+// Convert dashed to camelCase
 function camelCase( string ) {
-	return string.replace( rmsPrefix, "ms-" ).replace( rdashAlpha, fcamelCase );
+	return string.replace( rdashAlpha, fcamelCase );
 }
-var acceptData = function( owner ) {
+
+/**
+ * Determines whether an object can have data
+ */
+function acceptData( owner ) {
 
 	// Accepts only:
 	//  - Node
@@ -3962,10 +3674,7 @@ var acceptData = function( owner ) {
 	//  - Object
 	//    - Any
 	return owner.nodeType === 1 || owner.nodeType === 9 || !( +owner.nodeType );
-};
-
-
-
+}
 
 function Data() {
 	this.expando = jQuery.expando + Data.uid++;
@@ -3982,7 +3691,7 @@ Data.prototype = {
 
 		// If not, create one
 		if ( !value ) {
-			value = {};
+			value = Object.create( null );
 
 			// We can accept data for non-element nodes in modern browsers,
 			// but we should not, see trac-8335.
@@ -4025,7 +3734,7 @@ Data.prototype = {
 				cache[ camelCase( prop ) ] = data[ prop ];
 			}
 		}
-		return cache;
+		return value;
 	},
 	get: function( owner, key ) {
 		return key === undefined ?
@@ -4101,7 +3810,7 @@ Data.prototype = {
 		// Remove the expando if there's no more data
 		if ( key === undefined || jQuery.isEmptyObject( cache ) ) {
 
-			// Support: Chrome <=35 - 45
+			// Support: Chrome <=35 - 45+
 			// Webkit & Blink performance suffers when deleting properties
 			// from DOM nodes, so set to undefined instead
 			// https://bugs.chromium.org/p/chromium/issues/detail?id=378607 (bug restricted)
@@ -4117,11 +3826,10 @@ Data.prototype = {
 		return cache !== undefined && !jQuery.isEmptyObject( cache );
 	}
 };
+
 var dataPriv = new Data();
 
 var dataUser = new Data();
-
-
 
 //	Implementation Summary
 //
@@ -4223,7 +3931,7 @@ jQuery.fn.extend( {
 					i = attrs.length;
 					while ( i-- ) {
 
-						// Support: IE 11 only
+						// Support: IE 11+
 						// The attrs elements can be null (trac-14894)
 						if ( attrs[ i ] ) {
 							name = attrs[ i ].name;
@@ -4248,7 +3956,6 @@ jQuery.fn.extend( {
 		}
 
 		return access( this, function( value ) {
-			var data;
 
 			// The calling jQuery object (element matches) is not empty
 			// (and therefore has an element appears at this[ 0 ]) and the
@@ -4257,22 +3964,13 @@ jQuery.fn.extend( {
 			// throw an exception if an attempt to read a data cache is made.
 			if ( elem && value === undefined ) {
 
-				// Attempt to get data from the cache
-				// The key will always be camelCased in Data
-				data = dataUser.get( elem, key );
-				if ( data !== undefined ) {
-					return data;
-				}
-
-				// Attempt to "discover" the data in
-				// HTML5 custom data-* attrs
-				data = dataAttr( elem, key );
-				if ( data !== undefined ) {
-					return data;
-				}
-
-				// We tried really hard, but the data doesn't exist.
-				return;
+				// Attempt to get data from the `dataUser` cache.
+				// The key will always be camelCased in Data.
+				// Otherwise, attempt to "discover" the data in
+				// HTML5 custom data-* attrs.
+				// If this fails as well, data doesn't exist, and
+				// we get `undefined`.
+				return dataAttr( elem, key, dataUser.get( elem, key ) );
 			}
 
 			// Set the data...
@@ -4291,7 +3989,6 @@ jQuery.fn.extend( {
 	}
 } );
 
-
 jQuery.extend( {
 	queue: function( elem, type, data ) {
 		var queue;
@@ -4303,7 +4000,7 @@ jQuery.extend( {
 			// Speed up dequeue by getting out quickly if this is just a lookup
 			if ( data ) {
 				if ( !queue || Array.isArray( data ) ) {
-					queue = dataPriv.access( elem, type, jQuery.makeArray( data ) );
+					queue = dataPriv.set( elem, type, jQuery.makeArray( data ) );
 				} else {
 					queue.push( data );
 				}
@@ -4350,7 +4047,7 @@ jQuery.extend( {
 	// Not public - generate a queueHooks object, or return the current one
 	_queueHooks: function( elem, type ) {
 		var key = type + "queueHooks";
-		return dataPriv.get( elem, key ) || dataPriv.access( elem, key, {
+		return dataPriv.get( elem, key ) || dataPriv.set( elem, key, {
 			empty: jQuery.Callbacks( "once memory" ).add( function() {
 				dataPriv.remove( elem, [ type + "queue", key ] );
 			} )
@@ -4425,53 +4122,65 @@ jQuery.fn.extend( {
 		return defer.promise( obj );
 	}
 } );
-var pnum = ( /[+-]?(?:\d*\.|)\d+(?:[eE][+-]?\d+|)/ ).source;
+
+var pnum = /[+-]?(?:\d*\.|)\d+(?:[eE][+-]?\d+|)/.source;
 
 var rcssNum = new RegExp( "^(?:([+-])=|)(" + pnum + ")([a-z%]*)$", "i" );
 
-
 var cssExpand = [ "Top", "Right", "Bottom", "Left" ];
 
-var documentElement = document.documentElement;
+// isHiddenWithinTree reports if an element has a non-"none" display style (inline and/or
+// through the CSS cascade), which is useful in deciding whether or not to make it visible.
+// It differs from the :hidden selector (jQuery.expr.pseudos.hidden) in two important ways:
+// * A hidden ancestor does not force an element to be classified as hidden.
+// * Being disconnected from the document does not force an element to be classified as hidden.
+// These differences improve the behavior of .toggle() et al. when applied to elements that are
+// detached or contained within hidden ancestors (gh-2404, gh-2863).
+function isHiddenWithinTree( elem, el ) {
 
+	// isHiddenWithinTree might be called from jQuery#filter function;
+	// in that case, element will be second argument
+	elem = el || elem;
 
+	// Inline style trumps all
+	return elem.style.display === "none" ||
+		elem.style.display === "" &&
+		jQuery.css( elem, "display" ) === "none";
+}
 
-	var isAttached = function( elem ) {
-			return jQuery.contains( elem.ownerDocument, elem );
-		},
-		composed = { composed: true };
+var ralphaStart = /^[a-z]/,
 
-	// Support: IE 9 - 11+, Edge 12 - 18+, iOS 10.0 - 10.2 only
-	// Check attachment across shadow DOM boundaries when possible (gh-3504)
-	// Support: iOS 10.0-10.2 only
-	// Early iOS 10 versions support `attachShadow` but not `getRootNode`,
-	// leading to errors. We need to check for `getRootNode`.
-	if ( documentElement.getRootNode ) {
-		isAttached = function( elem ) {
-			return jQuery.contains( elem.ownerDocument, elem ) ||
-				elem.getRootNode( composed ) === elem.ownerDocument;
-		};
-	}
-var isHiddenWithinTree = function( elem, el ) {
+	// The regex visualized:
+	//
+	//                         /----------\
+	//                        |            |    /-------\
+	//                        |  / Top  \  |   |         |
+	//         /--- Border ---+-| Right  |-+---+- Width -+---\
+	//        |                 | Bottom |                    |
+	//        |                  \ Left /                     |
+	//        |                                               |
+	//        |                              /----------\     |
+	//        |          /-------------\    |            |    |- END
+	//        |         |               |   |  / Top  \  |    |
+	//        |         |  / Margin  \  |   | | Right  | |    |
+	//        |---------+-|           |-+---+-| Bottom |-+----|
+	//        |            \ Padding /         \ Left /       |
+	// BEGIN -|                                               |
+	//        |                /---------\                    |
+	//        |               |           |                   |
+	//        |               |  / Min \  |    / Width  \     |
+	//         \--------------+-|       |-+---|          |---/
+	//                           \ Max /       \ Height /
+	rautoPx = /^(?:Border(?:Top|Right|Bottom|Left)?(?:Width|)|(?:Margin|Padding)?(?:Top|Right|Bottom|Left)?|(?:Min|Max)?(?:Width|Height))$/;
 
-		// isHiddenWithinTree might be called from jQuery#filter function;
-		// in that case, element will be second argument
-		elem = el || elem;
+function isAutoPx( prop ) {
 
-		// Inline style trumps all
-		return elem.style.display === "none" ||
-			elem.style.display === "" &&
-
-			// Otherwise, check computed style
-			// Support: Firefox <=43 - 45
-			// Disconnected elements can have computed display: none, so first confirm that elem is
-			// in the document.
-			isAttached( elem ) &&
-
-			jQuery.css( elem, "display" ) === "none";
-	};
-
-
+	// The first test is used to ensure that:
+	// 1. The prop starts with a lowercase letter (as we uppercase it for the second regex).
+	// 2. The prop is not empty.
+	return ralphaStart.test( prop ) &&
+		rautoPx.test( prop[ 0 ].toUpperCase() + prop.slice( 1 ) );
+}
 
 function adjustCSS( elem, prop, valueParts, tween ) {
 	var adjusted, scale,
@@ -4484,16 +4193,16 @@ function adjustCSS( elem, prop, valueParts, tween ) {
 				return jQuery.css( elem, prop, "" );
 			},
 		initial = currentValue(),
-		unit = valueParts && valueParts[ 3 ] || ( jQuery.cssNumber[ prop ] ? "" : "px" ),
+		unit = valueParts && valueParts[ 3 ] || ( isAutoPx( prop ) ? "px" : "" ),
 
 		// Starting value computation is required for potential unit mismatches
 		initialInUnit = elem.nodeType &&
-			( jQuery.cssNumber[ prop ] || unit !== "px" && +initial ) &&
+			( !isAutoPx( prop ) || unit !== "px" && +initial ) &&
 			rcssNum.exec( jQuery.css( elem, prop ) );
 
 	if ( initialInUnit && initialInUnit[ 3 ] !== unit ) {
 
-		// Support: Firefox <=54
+		// Support: Firefox <=54 - 66+
 		// Halve the iteration target value to prevent interference from CSS upper bounds (gh-2144)
 		initial = initial / 2;
 
@@ -4538,6 +4247,16 @@ function adjustCSS( elem, prop, valueParts, tween ) {
 	return adjusted;
 }
 
+// Matches dashed string for camelizing
+var rmsPrefix = /^-ms-/;
+
+// Convert dashed to camelCase, handle vendor prefixes.
+// Used by the css & effects modules.
+// Support: IE <=9 - 11+
+// Microsoft forgot to hump their vendor prefix (trac-9572)
+function cssCamelCase( string ) {
+	return camelCase( string.replace( rmsPrefix, "ms-" ) );
+}
 
 var defaultDisplayMap = {};
 
@@ -4633,79 +4352,54 @@ jQuery.fn.extend( {
 		} );
 	}
 } );
-var rcheckableType = ( /^(?:checkbox|radio)$/i );
 
-var rtagName = ( /<([a-z][^\/\0>\x20\t\r\n\f]*)/i );
+var isAttached = function( elem ) {
+		return jQuery.contains( elem.ownerDocument, elem ) ||
+			elem.getRootNode( composed ) === elem.ownerDocument;
+	},
+	composed = { composed: true };
 
-var rscriptType = ( /^$|^module$|\/(?:java|ecma)script/i );
+// Support: IE 9 - 11+
+// Check attachment across shadow DOM boundaries when possible (gh-3504).
+// Provide a fallback for browsers without Shadow DOM v1 support.
+if ( !documentElement$1.getRootNode ) {
+	isAttached = function( elem ) {
+		return jQuery.contains( elem.ownerDocument, elem );
+	};
+}
 
+// rtagName captures the name from the first start tag in a string of HTML
+// https://html.spec.whatwg.org/multipage/syntax.html#tag-open-state
+// https://html.spec.whatwg.org/multipage/syntax.html#tag-name-state
+var rtagName = /<([a-z][^\/\0>\x20\t\r\n\f]*)/i;
 
-
-( function() {
-	var fragment = document.createDocumentFragment(),
-		div = fragment.appendChild( document.createElement( "div" ) ),
-		input = document.createElement( "input" );
-
-	// Support: Android 4.0 - 4.3 only
-	// Check state lost if the name is set (trac-11217)
-	// Support: Windows Web Apps (WWA)
-	// `name` and `type` must use .setAttribute for WWA (trac-14901)
-	input.setAttribute( "type", "radio" );
-	input.setAttribute( "checked", "checked" );
-	input.setAttribute( "name", "t" );
-
-	div.appendChild( input );
-
-	// Support: Android <=4.1 only
-	// Older WebKit doesn't clone checked state correctly in fragments
-	support.checkClone = div.cloneNode( true ).cloneNode( true ).lastChild.checked;
-
-	// Support: IE <=11 only
-	// Make sure textarea (and checkbox) defaultValue is properly cloned
-	div.innerHTML = "<textarea>x</textarea>";
-	support.noCloneChecked = !!div.cloneNode( true ).lastChild.defaultValue;
-
-	// Support: IE <=9 only
-	// IE <=9 replaces <option> tags with their contents when inserted outside of
-	// the select element.
-	div.innerHTML = "<option></option>";
-	support.option = !!div.lastChild;
-} )();
-
-
-// We have to close these tags to support XHTML (trac-13200)
 var wrapMap = {
 
+	// Table parts need to be wrapped with `<table>` or they're
+	// stripped to their contents when put in a div.
 	// XHTML parsers do not magically insert elements in the
-	// same way that tag soup parsers do. So we cannot shorten
+	// same way that tag soup parsers do, so we cannot shorten
 	// this by omitting <tbody> or other required elements.
-	thead: [ 1, "<table>", "</table>" ],
-	col: [ 2, "<table><colgroup>", "</colgroup></table>" ],
-	tr: [ 2, "<table><tbody>", "</tbody></table>" ],
-	td: [ 3, "<table><tbody><tr>", "</tr></tbody></table>" ],
-
-	_default: [ 0, "", "" ]
+	thead: [ "table" ],
+	col: [ "colgroup", "table" ],
+	tr: [ "tbody", "table" ],
+	td: [ "tr", "tbody", "table" ]
 };
 
 wrapMap.tbody = wrapMap.tfoot = wrapMap.colgroup = wrapMap.caption = wrapMap.thead;
 wrapMap.th = wrapMap.td;
 
-// Support: IE <=9 only
-if ( !support.option ) {
-	wrapMap.optgroup = wrapMap.option = [ 1, "<select multiple='multiple'>", "</select>" ];
-}
-
-
 function getAll( context, tag ) {
 
-	// Support: IE <=9 - 11 only
+	// Support: IE <=9 - 11+
 	// Use typeof to avoid zero-argument method invocation on host objects (trac-15151)
 	var ret;
 
-	if ( typeof context.getElementsByTagName !== "undefined" ) {
-		ret = context.getElementsByTagName( tag || "*" );
+	if ( typeof context.querySelectorAll !== "undefined" ) {
 
-	} else if ( typeof context.querySelectorAll !== "undefined" ) {
+		// Note: we don't escape the tag here as we only pass
+		// ones that don't require escaping. As soon as that changes,
+		// wrap `tag` with `jQuery.escapeSelector`.
 		ret = context.querySelectorAll( tag || "*" );
 
 	} else {
@@ -4719,6 +4413,7 @@ function getAll( context, tag ) {
 	return ret;
 }
 
+var rscriptType = /^$|^module$|\/(?:java|ecma)script/i;
 
 // Mark scripts as having already been evaluated
 function setGlobalEval( elems, refElements ) {
@@ -4734,26 +4429,21 @@ function setGlobalEval( elems, refElements ) {
 	}
 }
 
-
 var rhtml = /<|&#?\w+;/;
 
 function buildFragment( elems, context, scripts, selection, ignored ) {
-	var elem, tmp, tag, wrap, attached, j,
+	var elem, tmp, tag, wrap, attached, i, j,
 		fragment = context.createDocumentFragment(),
 		nodes = [],
-		i = 0,
 		l = elems.length;
 
-	for ( ; i < l; i++ ) {
+	for ( i = 0; i < l; i++ ) {
 		elem = elems[ i ];
 
 		if ( elem || elem === 0 ) {
 
 			// Add nodes directly
-			if ( toType( elem ) === "object" ) {
-
-				// Support: Android <=4.0 only, PhantomJS 1 only
-				// push.apply(_, arraylike) throws on ancient WebKit
+			if ( toType( elem ) === "object" && ( elem.nodeType || isArrayLike( elem ) ) ) {
 				jQuery.merge( nodes, elem.nodeType ? [ elem ] : elem );
 
 			// Convert non-html into a text node
@@ -4766,17 +4456,16 @@ function buildFragment( elems, context, scripts, selection, ignored ) {
 
 				// Deserialize a standard representation
 				tag = ( rtagName.exec( elem ) || [ "", "" ] )[ 1 ].toLowerCase();
-				wrap = wrapMap[ tag ] || wrapMap._default;
-				tmp.innerHTML = wrap[ 1 ] + jQuery.htmlPrefilter( elem ) + wrap[ 2 ];
+				wrap = wrapMap[ tag ] || arr;
 
-				// Descend through wrappers to the right content
-				j = wrap[ 0 ];
-				while ( j-- ) {
-					tmp = tmp.lastChild;
+				// Create wrappers & descend into them.
+				j = wrap.length;
+				while ( --j > -1 ) {
+					tmp = tmp.appendChild( context.createElement( wrap[ j ] ) );
 				}
 
-				// Support: Android <=4.0 only, PhantomJS 1 only
-				// push.apply(_, arraylike) throws on ancient WebKit
+				tmp.innerHTML = jQuery.htmlPrefilter( elem );
+
 				jQuery.merge( nodes, tmp.childNodes );
 
 				// Remember the top-level container
@@ -4791,8 +4480,8 @@ function buildFragment( elems, context, scripts, selection, ignored ) {
 	// Remove wrapper from fragment
 	fragment.textContent = "";
 
-	i = 0;
-	while ( ( elem = nodes[ i++ ] ) ) {
+	for ( i = 0; i < nodes.length; i++ ) {
+		elem = nodes[ i ];
 
 		// Skip elements already in the context collection (trac-4087)
 		if ( selection && jQuery.inArray( elem, selection ) > -1 ) {
@@ -4814,8 +4503,8 @@ function buildFragment( elems, context, scripts, selection, ignored ) {
 
 		// Capture executables
 		if ( scripts ) {
-			j = 0;
-			while ( ( elem = tmp[ j++ ] ) ) {
+			for ( j = 0; j < tmp.length; j++ ) {
+				elem = tmp[ j ];
 				if ( rscriptType.test( elem.type || "" ) ) {
 					scripts.push( elem );
 				}
@@ -4826,6 +4515,107 @@ function buildFragment( elems, context, scripts, selection, ignored ) {
 	return fragment;
 }
 
+// Replace/restore the type attribute of script elements for safe DOM manipulation
+function disableScript( elem ) {
+	elem.type = ( elem.getAttribute( "type" ) !== null ) + "/" + elem.type;
+	return elem;
+}
+function restoreScript( elem ) {
+	if ( ( elem.type || "" ).slice( 0, 5 ) === "true/" ) {
+		elem.type = elem.type.slice( 5 );
+	} else {
+		elem.removeAttribute( "type" );
+	}
+
+	return elem;
+}
+
+function domManip( collection, args, callback, ignored ) {
+
+	// Flatten any nested arrays
+	args = flat( args );
+
+	var fragment, first, scripts, hasScripts, node, doc,
+		i = 0,
+		l = collection.length,
+		iNoClone = l - 1,
+		value = args[ 0 ],
+		valueIsFunction = typeof value === "function";
+
+	if ( valueIsFunction ) {
+		return collection.each( function( index ) {
+			var self = collection.eq( index );
+			args[ 0 ] = value.call( this, index, self.html() );
+			domManip( self, args, callback, ignored );
+		} );
+	}
+
+	if ( l ) {
+		fragment = buildFragment( args, collection[ 0 ].ownerDocument, false, collection, ignored );
+		first = fragment.firstChild;
+
+		if ( fragment.childNodes.length === 1 ) {
+			fragment = first;
+		}
+
+		// Require either new content or an interest in ignored elements to invoke the callback
+		if ( first || ignored ) {
+			scripts = jQuery.map( getAll( fragment, "script" ), disableScript );
+			hasScripts = scripts.length;
+
+			// Use the original fragment for the last item
+			// instead of the first because it can end up
+			// being emptied incorrectly in certain situations (trac-8070).
+			for ( ; i < l; i++ ) {
+				node = fragment;
+
+				if ( i !== iNoClone ) {
+					node = jQuery.clone( node, true, true );
+
+					// Keep references to cloned scripts for later restoration
+					if ( hasScripts ) {
+						jQuery.merge( scripts, getAll( node, "script" ) );
+					}
+				}
+
+				callback.call( collection[ i ], node, i );
+			}
+
+			if ( hasScripts ) {
+				doc = scripts[ scripts.length - 1 ].ownerDocument;
+
+				// Re-enable scripts
+				jQuery.map( scripts, restoreScript );
+
+				// Evaluate executable scripts on first document insertion
+				for ( i = 0; i < hasScripts; i++ ) {
+					node = scripts[ i ];
+					if ( rscriptType.test( node.type || "" ) &&
+						!dataPriv.get( node, "globalEval" ) &&
+						jQuery.contains( doc, node ) ) {
+
+						if ( node.src && ( node.type || "" ).toLowerCase()  !== "module" ) {
+
+							// Optional AJAX dependency, but won't run scripts if not present
+							if ( jQuery._evalUrl && !node.noModule ) {
+								jQuery._evalUrl( node.src, {
+									nonce: node.nonce,
+									crossOrigin: node.crossOrigin
+								}, doc );
+							}
+						} else {
+							DOMEval( node.textContent, node, doc );
+						}
+					}
+				}
+			}
+		}
+	}
+
+	return collection;
+}
+
+var rcheckableType = /^(?:checkbox|radio)$/i;
 
 var rtypenamespace = /^([^.]*)(?:\.(.+)|)/;
 
@@ -4904,8 +4694,6 @@ function on( elem, types, selector, data, fn, one ) {
  */
 jQuery.event = {
 
-	global: {},
-
 	add: function( elem, types, handler, data, selector ) {
 
 		var handleObjIn, eventHandle, tmp,
@@ -4928,7 +4716,7 @@ jQuery.event = {
 		// Ensure that invalid selectors throw exceptions at attach time
 		// Evaluate against documentElement in case elem is a non-element node (e.g., document)
 		if ( selector ) {
-			jQuery.find.matchesSelector( documentElement, selector );
+			jQuery.find.matchesSelector( documentElement$1, selector );
 		}
 
 		// Make sure that the handler has a unique ID, used to find/remove it later
@@ -5013,9 +4801,6 @@ jQuery.event = {
 			} else {
 				handlers.push( handleObj );
 			}
-
-			// Keep track of which events have ever been used, for event optimization
-			jQuery.event.global[ type ] = true;
 		}
 
 	},
@@ -5096,23 +4881,24 @@ jQuery.event = {
 
 	dispatch: function( nativeEvent ) {
 
-		var i, j, ret, matched, handleObj, handlerQueue,
-			args = new Array( arguments.length ),
+		var event, ret, matched, handleObj, i, j, special, handlerQueue, handlers,
+			args = new Array( arguments.length );
 
-			// Make a writable jQuery.Event from the native event object
-			event = jQuery.event.fix( nativeEvent ),
+		// Make a writable jQuery.Event from the native event object
+		event = jQuery.event.fix( nativeEvent );
 
-			handlers = (
-				dataPriv.get( this, "events" ) || Object.create( null )
-			)[ event.type ] || [],
-			special = jQuery.event.special[ event.type ] || {};
+		handlers = (
+			dataPriv.get( this, "events" ) || Object.create( null )
+		)[ event.type ] || [];
+
+		special = jQuery.event.special[ event.type ] || {};
+
+		for ( i = 0; i < arguments.length; i++ ) {
+			args[ i ] = arguments[ i ];
+		}
 
 		// Use the fix-ed jQuery.Event rather than the (read-only) native event
 		args[ 0 ] = event;
-
-		for ( i = 1; i < arguments.length; i++ ) {
-			args[ i ] = arguments[ i ];
-		}
 
 		event.delegateTarget = this;
 
@@ -5125,13 +4911,16 @@ jQuery.event = {
 		handlerQueue = jQuery.event.handlers.call( this, event, handlers );
 
 		// Run delegates first; they may want to stop propagation beneath us
-		i = 0;
-		while ( ( matched = handlerQueue[ i++ ] ) && !event.isPropagationStopped() ) {
+		for ( i = 0; i < handlerQueue.length && !event.isPropagationStopped(); i++ ) {
+			matched = handlerQueue[ i ];
 			event.currentTarget = matched.elem;
 
-			j = 0;
-			while ( ( handleObj = matched.handlers[ j++ ] ) &&
-				!event.isImmediatePropagationStopped() ) {
+			for (
+				j = 0;
+				j < matched.handlers.length && !event.isImmediatePropagationStopped();
+				j++
+			) {
+				handleObj = matched.handlers[ j ];
 
 				// If the event is namespaced, then each handler is only invoked if it is
 				// specially universal or its namespaces are a superset of the event's.
@@ -5171,14 +4960,10 @@ jQuery.event = {
 		// Find delegate handlers
 		if ( delegateCount &&
 
-			// Support: IE <=9
-			// Black-hole SVG <use> instance trees (trac-13180)
-			cur.nodeType &&
-
-			// Support: Firefox <=42
+			// Support: Firefox <=42 - 66+
 			// Suppress spec-violating clicks indicating a non-primary pointer button (trac-3861)
 			// https://www.w3.org/TR/DOM-Level-3-Events/#event-type-click
-			// Support: IE 11 only
+			// Support: IE 11+
 			// ...but not arrow key "clicks" of radio inputs, which can have `button` -1 (gh-2343)
 			!( event.type === "click" && event.button >= 1 ) ) {
 
@@ -5225,7 +5010,7 @@ jQuery.event = {
 			enumerable: true,
 			configurable: true,
 
-			get: isFunction( hook ) ?
+			get: typeof hook === "function" ?
 				function() {
 					if ( this.originalEvent ) {
 						return hook( this.originalEvent );
@@ -5254,7 +5039,7 @@ jQuery.event = {
 			new jQuery.Event( originalEvent );
 	},
 
-	special: {
+	special: jQuery.extend( Object.create( null ), {
 		load: {
 
 			// Prevent triggered image.load events from bubbling to window.load
@@ -5310,15 +5095,21 @@ jQuery.event = {
 
 		beforeunload: {
 			postDispatch: function( event ) {
+				if ( event.result !== undefined ) {
 
-				// Support: Firefox 20+
-				// Firefox doesn't alert if the returnValue field is not set.
-				if ( event.result !== undefined && event.originalEvent ) {
-					event.originalEvent.returnValue = event.result;
+					// Setting `event.originalEvent.returnValue` in modern
+					// browsers does the same as just calling `preventDefault()`,
+					// the browsers ignore the value anyway.
+					// Incidentally, IE 11 is the only browser from our supported
+					// ones which respects the value returned from a `beforeunload`
+					// handler attached by `addEventListener`; other browsers do
+					// so only for inline handlers, so not setting the value
+					// directly shouldn't reduce any functionality.
+					event.preventDefault();
 				}
 			}
 		}
-	}
+	} )
 };
 
 // Ensure the presence of an event listener that handles manually-triggered
@@ -5343,14 +5134,29 @@ function leverageNative( el, type, isSetup ) {
 			var result,
 				saved = dataPriv.get( this, type );
 
+			// This controller function is invoked under multiple circumstances,
+			// differentiated by the stored value in `saved`:
+			// 1. For an outer synthetic `.trigger()`ed event (detected by
+			//    `event.isTrigger & 1` and non-array `saved`), it records arguments
+			//    as an array and fires an [inner] native event to prompt state
+			//    changes that should be observed by registered listeners (such as
+			//    checkbox toggling and focus updating), then clears the stored value.
+			// 2. For an [inner] native event (detected by `saved` being
+			//    an array), it triggers an inner synthetic event, records the
+			//    result, and preempts propagation to further jQuery listeners.
+			// 3. For an inner synthetic event (detected by `event.isTrigger & 1` and
+			//    array `saved`), it prevents double-propagation of surrogate events
+			//    but otherwise allows everything to proceed (particularly including
+			//    further listeners).
+			// Possible `saved` data shapes: `[...], `{ value }`, `false`.
 			if ( ( event.isTrigger & 1 ) && this[ type ] ) {
 
 				// Interrupt processing of the outer synthetic .trigger()ed event
-				if ( !saved ) {
+				if ( !saved.length ) {
 
 					// Store arguments for use when handling the inner native event
-					// There will always be at least one argument (an event object), so this array
-					// will not be confused with a leftover capture object.
+					// There will always be at least one argument (an event object),
+					// so this array will not be confused with a leftover capture object.
 					saved = slice.call( arguments );
 					dataPriv.set( this, type, saved );
 
@@ -5365,29 +5171,35 @@ function leverageNative( el, type, isSetup ) {
 						event.stopImmediatePropagation();
 						event.preventDefault();
 
-						return result;
+						// Support: Chrome 86+
+						// In Chrome, if an element having a focusout handler is
+						// blurred by clicking outside of it, it invokes the handler
+						// synchronously. If that handler calls `.remove()` on
+						// the element, the data is cleared, leaving `result`
+						// undefined. We need to guard against this.
+						return result && result.value;
 					}
 
-				// If this is an inner synthetic event for an event with a bubbling surrogate
-				// (focus or blur), assume that the surrogate already propagated from triggering
-				// the native event and prevent that from happening again here.
-				// This technically gets the ordering wrong w.r.t. to `.trigger()` (in which the
-				// bubbling surrogate propagates *after* the non-bubbling base), but that seems
-				// less bad than duplication.
+				// If this is an inner synthetic event for an event with a bubbling
+				// surrogate (focus or blur), assume that the surrogate already
+				// propagated from triggering the native event and prevent that
+				// from happening again here.
 				} else if ( ( jQuery.event.special[ type ] || {} ).delegateType ) {
 					event.stopPropagation();
 				}
 
-			// If this is a native event triggered above, everything is now in order
-			// Fire an inner synthetic event with the original arguments
-			} else if ( saved ) {
+			// If this is a native event triggered above, everything is now in order.
+			// Fire an inner synthetic event with the original arguments.
+			} else if ( saved.length ) {
 
 				// ...and capture the result
-				dataPriv.set( this, type, jQuery.event.trigger(
-					saved[ 0 ],
-					saved.slice( 1 ),
-					this
-				) );
+				dataPriv.set( this, type, {
+					value: jQuery.event.trigger(
+						saved[ 0 ],
+						saved.slice( 1 ),
+						this
+					)
+				} );
 
 				// Abort handling of the native event by all jQuery handlers while allowing
 				// native handlers on the same element to run. On target, this is achieved
@@ -5426,21 +5238,12 @@ jQuery.Event = function( src, props ) {
 
 		// Events bubbling up the document may have been marked as prevented
 		// by a handler lower down the tree; reflect the correct value.
-		this.isDefaultPrevented = src.defaultPrevented ||
-				src.defaultPrevented === undefined &&
-
-				// Support: Android <=2.3 only
-				src.returnValue === false ?
+		this.isDefaultPrevented = src.defaultPrevented ?
 			returnTrue :
 			returnFalse;
 
 		// Create target properties
-		// Support: Safari <=6 - 7 only
-		// Target should not be a text node (trac-504, trac-13143)
-		this.target = ( src.target && src.target.nodeType === 3 ) ?
-			src.target.parentNode :
-			src.target;
-
+		this.target = src.target;
 		this.currentTarget = src.currentTarget;
 		this.relatedTarget = src.relatedTarget;
 
@@ -5538,41 +5341,25 @@ jQuery.each( {
 
 jQuery.each( { focus: "focusin", blur: "focusout" }, function( type, delegateType ) {
 
+	// Support: IE 11+
+	// Attach a single focusin/focusout handler on the document while someone wants focus/blur.
+	// This is because the former are synchronous in IE while the latter are async. In other
+	// browsers, all those handlers are invoked synchronously.
 	function focusMappedHandler( nativeEvent ) {
-		if ( document.documentMode ) {
 
-			// Support: IE 11+
-			// Attach a single focusin/focusout handler on the document while someone wants
-			// focus/blur. This is because the former are synchronous in IE while the latter
-			// are async. In other browsers, all those handlers are invoked synchronously.
+		// `eventHandle` would already wrap the event, but we need to change the `type` here.
+		var event = jQuery.event.fix( nativeEvent );
+		event.type = nativeEvent.type === "focusin" ? "focus" : "blur";
+		event.isSimulated = true;
 
-			// `handle` from private data would already wrap the event, but we need
-			// to change the `type` here.
-			var handle = dataPriv.get( this, "handle" ),
-				event = jQuery.event.fix( nativeEvent );
-			event.type = nativeEvent.type === "focusin" ? "focus" : "blur";
-			event.isSimulated = true;
+		// focus/blur don't bubble while focusin/focusout do; simulate the former by only
+		// invoking the handler at the lower level.
+		if ( event.target === event.currentTarget ) {
 
-			// First, handle focusin/focusout
-			handle( nativeEvent );
-
-			// ...then, handle focus/blur
-			//
-			// focus/blur don't bubble while focusin/focusout do; simulate the former by only
-			// invoking the handler at the lower level.
-			if ( event.target === event.currentTarget ) {
-
-				// The setup part calls `leverageNative`, which, in turn, calls
-				// `jQuery.event.add`, so event handle will already have been set
-				// by this point.
-				handle( event );
-			}
-		} else {
-
-			// For non-IE browsers, attach a single capturing handler on the document
-			// while someone wants focusin/focusout.
-			jQuery.event.simulate( delegateType, nativeEvent.target,
-				jQuery.event.fix( nativeEvent ) );
+			// The setup part calls `leverageNative`, which, in turn, calls
+			// `jQuery.event.add`, so event handle will already have been set
+			// by this point.
+			dataPriv.get( this, "handle" )( event );
 		}
 	}
 
@@ -5581,24 +5368,13 @@ jQuery.each( { focus: "focusin", blur: "focusout" }, function( type, delegateTyp
 		// Utilize native event if possible so blur/focus sequence is correct
 		setup: function() {
 
-			var attaches;
-
 			// Claim the first handler
 			// dataPriv.set( this, "focus", ... )
 			// dataPriv.set( this, "blur", ... )
 			leverageNative( this, type, true );
 
-			if ( document.documentMode ) {
-
-				// Support: IE 9 - 11+
-				// We use the same native handler for focusin & focus (and focusout & blur)
-				// so we need to coordinate setup & teardown parts between those events.
-				// Use `delegateType` as the key as `type` is already used by `leverageNative`.
-				attaches = dataPriv.get( this, delegateType );
-				if ( !attaches ) {
-					this.addEventListener( delegateType, focusMappedHandler );
-				}
-				dataPriv.set( this, delegateType, ( attaches || 0 ) + 1 );
+			if ( isIE ) {
+				this.addEventListener( delegateType, focusMappedHandler );
 			} else {
 
 				// Return false to allow normal processing in the caller
@@ -5615,16 +5391,8 @@ jQuery.each( { focus: "focusin", blur: "focusout" }, function( type, delegateTyp
 		},
 
 		teardown: function() {
-			var attaches;
-
-			if ( document.documentMode ) {
-				attaches = dataPriv.get( this, delegateType ) - 1;
-				if ( !attaches ) {
-					this.removeEventListener( delegateType, focusMappedHandler );
-					dataPriv.remove( this, delegateType );
-				} else {
-					dataPriv.set( this, delegateType, attaches );
-				}
+			if ( isIE ) {
+				this.removeEventListener( delegateType, focusMappedHandler );
 			} else {
 
 				// Return false to indicate standard teardown should be applied
@@ -5640,68 +5408,11 @@ jQuery.each( { focus: "focusin", blur: "focusout" }, function( type, delegateTyp
 
 		delegateType: delegateType
 	};
-
-	// Support: Firefox <=44
-	// Firefox doesn't have focus(in | out) events
-	// Related ticket - https://bugzilla.mozilla.org/show_bug.cgi?id=687787
-	//
-	// Support: Chrome <=48 - 49, Safari <=9.0 - 9.1
-	// focus(in | out) events fire after focus & blur events,
-	// which is spec violation - http://www.w3.org/TR/DOM-Level-3-Events/#events-focusevent-event-order
-	// Related ticket - https://bugs.chromium.org/p/chromium/issues/detail?id=449857
-	//
-	// Support: IE 9 - 11+
-	// To preserve relative focusin/focus & focusout/blur event order guaranteed on the 3.x branch,
-	// attach a single handler for both events in IE.
-	jQuery.event.special[ delegateType ] = {
-		setup: function() {
-
-			// Handle: regular nodes (via `this.ownerDocument`), window
-			// (via `this.document`) & document (via `this`).
-			var doc = this.ownerDocument || this.document || this,
-				dataHolder = document.documentMode ? this : doc,
-				attaches = dataPriv.get( dataHolder, delegateType );
-
-			// Support: IE 9 - 11+
-			// We use the same native handler for focusin & focus (and focusout & blur)
-			// so we need to coordinate setup & teardown parts between those events.
-			// Use `delegateType` as the key as `type` is already used by `leverageNative`.
-			if ( !attaches ) {
-				if ( document.documentMode ) {
-					this.addEventListener( delegateType, focusMappedHandler );
-				} else {
-					doc.addEventListener( type, focusMappedHandler, true );
-				}
-			}
-			dataPriv.set( dataHolder, delegateType, ( attaches || 0 ) + 1 );
-		},
-		teardown: function() {
-			var doc = this.ownerDocument || this.document || this,
-				dataHolder = document.documentMode ? this : doc,
-				attaches = dataPriv.get( dataHolder, delegateType ) - 1;
-
-			if ( !attaches ) {
-				if ( document.documentMode ) {
-					this.removeEventListener( delegateType, focusMappedHandler );
-				} else {
-					doc.removeEventListener( type, focusMappedHandler, true );
-				}
-				dataPriv.remove( dataHolder, delegateType );
-			} else {
-				dataPriv.set( dataHolder, delegateType, attaches );
-			}
-		}
-	};
 } );
 
 // Create mouseenter/leave events using mouseover/out and event-time checks
 // so that event delegation works in jQuery.
 // Do the same for pointerenter/pointerleave and pointerover/pointerout
-//
-// Support: Safari 7 only
-// Safari sends mouseenter too often; see:
-// https://bugs.chromium.org/p/chromium/issues/detail?id=470258
-// for the description of the bug (it existed in older Chrome versions as well).
 jQuery.each( {
 	mouseenter: "mouseover",
 	mouseleave: "mouseout",
@@ -5776,18 +5487,11 @@ jQuery.fn.extend( {
 	}
 } );
 
-
 var
 
-	// Support: IE <=10 - 11, Edge 12 - 13 only
-	// In IE/Edge using regex groups here causes severe slowdowns.
-	// See https://connect.microsoft.com/IE/feedback/details/1736512/
-	rnoInnerhtml = /<script|<style|<link/i,
-
-	// checked="checked" or checked
-	rchecked = /checked\s*(?:[^=]|=\s*.checked.)/i,
-
-	rcleanScript = /^\s*<!\[CDATA\[|\]\]>\s*$/g;
+	// Support: IE <=10 - 11+
+	// In IE using regex groups here causes severe slowdowns.
+	rnoInnerhtml = /<script|<style|<link/i;
 
 // Prefer a tbody over its parent table for containing new rows
 function manipulationTarget( elem, content ) {
@@ -5800,171 +5504,36 @@ function manipulationTarget( elem, content ) {
 	return elem;
 }
 
-// Replace/restore the type attribute of script elements for safe DOM manipulation
-function disableScript( elem ) {
-	elem.type = ( elem.getAttribute( "type" ) !== null ) + "/" + elem.type;
-	return elem;
-}
-function restoreScript( elem ) {
-	if ( ( elem.type || "" ).slice( 0, 5 ) === "true/" ) {
-		elem.type = elem.type.slice( 5 );
-	} else {
-		elem.removeAttribute( "type" );
-	}
-
-	return elem;
-}
-
 function cloneCopyEvent( src, dest ) {
-	var i, l, type, pdataOld, udataOld, udataCur, events;
+	var type, i, l,
+		events = dataPriv.get( src, "events" );
 
 	if ( dest.nodeType !== 1 ) {
 		return;
 	}
 
 	// 1. Copy private data: events, handlers, etc.
-	if ( dataPriv.hasData( src ) ) {
-		pdataOld = dataPriv.get( src );
-		events = pdataOld.events;
-
-		if ( events ) {
-			dataPriv.remove( dest, "handle events" );
-
-			for ( type in events ) {
-				for ( i = 0, l = events[ type ].length; i < l; i++ ) {
-					jQuery.event.add( dest, type, events[ type ][ i ] );
-				}
+	if ( events ) {
+		dataPriv.remove( dest, "handle events" );
+		for ( type in events ) {
+			for ( i = 0, l = events[ type ].length; i < l; i++ ) {
+				jQuery.event.add( dest, type, events[ type ][ i ] );
 			}
 		}
 	}
 
 	// 2. Copy user data
 	if ( dataUser.hasData( src ) ) {
-		udataOld = dataUser.access( src );
-		udataCur = jQuery.extend( {}, udataOld );
-
-		dataUser.set( dest, udataCur );
+		dataUser.set( dest, jQuery.extend( {}, dataUser.get( src ) ) );
 	}
-}
-
-// Fix IE bugs, see support tests
-function fixInput( src, dest ) {
-	var nodeName = dest.nodeName.toLowerCase();
-
-	// Fails to persist the checked state of a cloned checkbox or radio button.
-	if ( nodeName === "input" && rcheckableType.test( src.type ) ) {
-		dest.checked = src.checked;
-
-	// Fails to return the selected option to the default selected state when cloning options
-	} else if ( nodeName === "input" || nodeName === "textarea" ) {
-		dest.defaultValue = src.defaultValue;
-	}
-}
-
-function domManip( collection, args, callback, ignored ) {
-
-	// Flatten any nested arrays
-	args = flat( args );
-
-	var fragment, first, scripts, hasScripts, node, doc,
-		i = 0,
-		l = collection.length,
-		iNoClone = l - 1,
-		value = args[ 0 ],
-		valueIsFunction = isFunction( value );
-
-	// We can't cloneNode fragments that contain checked, in WebKit
-	if ( valueIsFunction ||
-			( l > 1 && typeof value === "string" &&
-				!support.checkClone && rchecked.test( value ) ) ) {
-		return collection.each( function( index ) {
-			var self = collection.eq( index );
-			if ( valueIsFunction ) {
-				args[ 0 ] = value.call( this, index, self.html() );
-			}
-			domManip( self, args, callback, ignored );
-		} );
-	}
-
-	if ( l ) {
-		fragment = buildFragment( args, collection[ 0 ].ownerDocument, false, collection, ignored );
-		first = fragment.firstChild;
-
-		if ( fragment.childNodes.length === 1 ) {
-			fragment = first;
-		}
-
-		// Require either new content or an interest in ignored elements to invoke the callback
-		if ( first || ignored ) {
-			scripts = jQuery.map( getAll( fragment, "script" ), disableScript );
-			hasScripts = scripts.length;
-
-			// Use the original fragment for the last item
-			// instead of the first because it can end up
-			// being emptied incorrectly in certain situations (trac-8070).
-			for ( ; i < l; i++ ) {
-				node = fragment;
-
-				if ( i !== iNoClone ) {
-					node = jQuery.clone( node, true, true );
-
-					// Keep references to cloned scripts for later restoration
-					if ( hasScripts ) {
-
-						// Support: Android <=4.0 only, PhantomJS 1 only
-						// push.apply(_, arraylike) throws on ancient WebKit
-						jQuery.merge( scripts, getAll( node, "script" ) );
-					}
-				}
-
-				callback.call( collection[ i ], node, i );
-			}
-
-			if ( hasScripts ) {
-				doc = scripts[ scripts.length - 1 ].ownerDocument;
-
-				// Re-enable scripts
-				jQuery.map( scripts, restoreScript );
-
-				// Evaluate executable scripts on first document insertion
-				for ( i = 0; i < hasScripts; i++ ) {
-					node = scripts[ i ];
-					if ( rscriptType.test( node.type || "" ) &&
-						!dataPriv.access( node, "globalEval" ) &&
-						jQuery.contains( doc, node ) ) {
-
-						if ( node.src && ( node.type || "" ).toLowerCase()  !== "module" ) {
-
-							// Optional AJAX dependency, but won't run scripts if not present
-							if ( jQuery._evalUrl && !node.noModule ) {
-								jQuery._evalUrl( node.src, {
-									nonce: node.nonce || node.getAttribute( "nonce" )
-								}, doc );
-							}
-						} else {
-
-							// Unwrap a CDATA section containing script contents. This shouldn't be
-							// needed as in XML documents they're already not visible when
-							// inspecting element contents and in HTML documents they have no
-							// meaning but we're preserving that logic for backwards compatibility.
-							// This will be removed completely in 4.0. See gh-4904.
-							DOMEval( node.textContent.replace( rcleanScript, "" ), node, doc );
-						}
-					}
-				}
-			}
-		}
-	}
-
-	return collection;
 }
 
 function remove( elem, selector, keepData ) {
-	var node,
-		nodes = selector ? jQuery.filter( selector, elem ) : elem,
-		i = 0;
+	var node, i,
+		nodes = selector ? jQuery.filter( selector, elem ) : elem;
 
-	for ( ; ( node = nodes[ i ] ) != null; i++ ) {
+	for ( i = 0; i < nodes.length; i++ ) {
+		node = nodes[ i ];
 		if ( !keepData && node.nodeType === 1 ) {
 			jQuery.cleanData( getAll( node ) );
 		}
@@ -5991,7 +5560,7 @@ jQuery.extend( {
 			inPage = isAttached( elem );
 
 		// Fix IE cloning issues
-		if ( !support.noCloneChecked && ( elem.nodeType === 1 || elem.nodeType === 11 ) &&
+		if ( isIE && ( elem.nodeType === 1 || elem.nodeType === 11 ) &&
 				!jQuery.isXMLDoc( elem ) ) {
 
 			// We eschew jQuery#find here for performance reasons:
@@ -6000,7 +5569,13 @@ jQuery.extend( {
 			srcElements = getAll( elem );
 
 			for ( i = 0, l = srcElements.length; i < l; i++ ) {
-				fixInput( srcElements[ i ], destElements[ i ] );
+
+				// Support: IE <=11+
+				// IE fails to set the defaultValue to the correct value when
+				// cloning textareas.
+				if ( nodeName( destElements[ i ], "textarea" ) ) {
+					destElements[ i ].defaultValue = srcElements[ i ].defaultValue;
+				}
 			}
 		}
 
@@ -6029,11 +5604,11 @@ jQuery.extend( {
 	},
 
 	cleanData: function( elems ) {
-		var data, elem, type,
-			special = jQuery.event.special,
-			i = 0;
+		var data, elem, type, i,
+			special = jQuery.event.special;
 
-		for ( ; ( elem = elems[ i ] ) !== undefined; i++ ) {
+		for ( i = 0; i < elems.length; i++ ) {
+			elem = elems[ i ];
 			if ( acceptData( elem ) ) {
 				if ( ( data = elem[ dataPriv.expando ] ) ) {
 					if ( data.events ) {
@@ -6119,10 +5694,10 @@ jQuery.fn.extend( {
 	},
 
 	empty: function() {
-		var elem,
-			i = 0;
+		var elem, i;
 
-		for ( ; ( elem = this[ i ] ) != null; i++ ) {
+		for ( i = 0; i < this.length; i++ ) {
+			elem = this[ i ];
 			if ( elem.nodeType === 1 ) {
 
 				// Prevent memory leaks
@@ -6220,35 +5795,33 @@ jQuery.each( {
 		for ( ; i <= last; i++ ) {
 			elems = i === last ? this : this.clone( true );
 			jQuery( insert[ i ] )[ original ]( elems );
-
-			// Support: Android <=4.0 only, PhantomJS 1 only
-			// .get() because push.apply(_, arraylike) throws on ancient WebKit
-			push.apply( ret, elems.get() );
+			push.apply( ret, elems );
 		}
 
 		return this.pushStack( ret );
 	};
 } );
+
 var rnumnonpx = new RegExp( "^(" + pnum + ")(?!px)[a-z%]+$", "i" );
 
-var rcustomProp = /^--/;
+function getStyles( elem ) {
 
+	// Support: IE <=11+ (trac-14150)
+	// In IE popup's `window` is the opener window which makes `window.getComputedStyle( elem )`
+	// break. Using `elem.ownerDocument.defaultView` avoids the issue.
+	var view = elem.ownerDocument.defaultView;
 
-var getStyles = function( elem ) {
+	// `document.implementation.createHTMLDocument( "" )` has a `null` `defaultView`
+	// property; check `defaultView` truthiness to fallback to window in such a case.
+	if ( !view ) {
+		view = window;
+	}
 
-		// Support: IE <=11 only, Firefox <=30 (trac-15098, trac-14150)
-		// IE throws on elements created in popups
-		// FF meanwhile throws on frame elements through "defaultView.getComputedStyle"
-		var view = elem.ownerDocument.defaultView;
+	return view.getComputedStyle( elem );
+}
 
-		if ( !view || !view.opener ) {
-			view = window;
-		}
-
-		return view.getComputedStyle( elem );
-	};
-
-var swap = function( elem, options, callback ) {
+// A method for quickly swapping in/out CSS properties to get correct calculations.
+function swap( elem, options, callback ) {
 	var ret, name,
 		old = {};
 
@@ -6266,171 +5839,21 @@ var swap = function( elem, options, callback ) {
 	}
 
 	return ret;
-};
-
-
-var rboxStyle = new RegExp( cssExpand.join( "|" ), "i" );
-
-
-
-( function() {
-
-	// Executing both pixelPosition & boxSizingReliable tests require only one layout
-	// so they're executed at the same time to save the second computation.
-	function computeStyleTests() {
-
-		// This is a singleton, we need to execute it only once
-		if ( !div ) {
-			return;
-		}
-
-		container.style.cssText = "position:absolute;left:-11111px;width:60px;" +
-			"margin-top:1px;padding:0;border:0";
-		div.style.cssText =
-			"position:relative;display:block;box-sizing:border-box;overflow:scroll;" +
-			"margin:auto;border:1px;padding:1px;" +
-			"width:60%;top:1%";
-		documentElement.appendChild( container ).appendChild( div );
-
-		var divStyle = window.getComputedStyle( div );
-		pixelPositionVal = divStyle.top !== "1%";
-
-		// Support: Android 4.0 - 4.3 only, Firefox <=3 - 44
-		reliableMarginLeftVal = roundPixelMeasures( divStyle.marginLeft ) === 12;
-
-		// Support: Android 4.0 - 4.3 only, Safari <=9.1 - 10.1, iOS <=7.0 - 9.3
-		// Some styles come back with percentage values, even though they shouldn't
-		div.style.right = "60%";
-		pixelBoxStylesVal = roundPixelMeasures( divStyle.right ) === 36;
-
-		// Support: IE 9 - 11 only
-		// Detect misreporting of content dimensions for box-sizing:border-box elements
-		boxSizingReliableVal = roundPixelMeasures( divStyle.width ) === 36;
-
-		// Support: IE 9 only
-		// Detect overflow:scroll screwiness (gh-3699)
-		// Support: Chrome <=64
-		// Don't get tricked when zoom affects offsetWidth (gh-4029)
-		div.style.position = "absolute";
-		scrollboxSizeVal = roundPixelMeasures( div.offsetWidth / 3 ) === 12;
-
-		documentElement.removeChild( container );
-
-		// Nullify the div so it wouldn't be stored in the memory and
-		// it will also be a sign that checks already performed
-		div = null;
-	}
-
-	function roundPixelMeasures( measure ) {
-		return Math.round( parseFloat( measure ) );
-	}
-
-	var pixelPositionVal, boxSizingReliableVal, scrollboxSizeVal, pixelBoxStylesVal,
-		reliableTrDimensionsVal, reliableMarginLeftVal,
-		container = document.createElement( "div" ),
-		div = document.createElement( "div" );
-
-	// Finish early in limited (non-browser) environments
-	if ( !div.style ) {
-		return;
-	}
-
-	// Support: IE <=9 - 11 only
-	// Style of cloned element affects source element cloned (trac-8908)
-	div.style.backgroundClip = "content-box";
-	div.cloneNode( true ).style.backgroundClip = "";
-	support.clearCloneStyle = div.style.backgroundClip === "content-box";
-
-	jQuery.extend( support, {
-		boxSizingReliable: function() {
-			computeStyleTests();
-			return boxSizingReliableVal;
-		},
-		pixelBoxStyles: function() {
-			computeStyleTests();
-			return pixelBoxStylesVal;
-		},
-		pixelPosition: function() {
-			computeStyleTests();
-			return pixelPositionVal;
-		},
-		reliableMarginLeft: function() {
-			computeStyleTests();
-			return reliableMarginLeftVal;
-		},
-		scrollboxSize: function() {
-			computeStyleTests();
-			return scrollboxSizeVal;
-		},
-
-		// Support: IE 9 - 11+, Edge 15 - 18+
-		// IE/Edge misreport `getComputedStyle` of table rows with width/height
-		// set in CSS while `offset*` properties report correct values.
-		// Behavior in IE 9 is more subtle than in newer versions & it passes
-		// some versions of this test; make sure not to make it pass there!
-		//
-		// Support: Firefox 70+
-		// Only Firefox includes border widths
-		// in computed dimensions. (gh-4529)
-		reliableTrDimensions: function() {
-			var table, tr, trChild, trStyle;
-			if ( reliableTrDimensionsVal == null ) {
-				table = document.createElement( "table" );
-				tr = document.createElement( "tr" );
-				trChild = document.createElement( "div" );
-
-				table.style.cssText = "position:absolute;left:-11111px;border-collapse:separate";
-				tr.style.cssText = "box-sizing:content-box;border:1px solid";
-
-				// Support: Chrome 86+
-				// Height set through cssText does not get applied.
-				// Computed height then comes back as 0.
-				tr.style.height = "1px";
-				trChild.style.height = "9px";
-
-				// Support: Android 8 Chrome 86+
-				// In our bodyBackground.html iframe,
-				// display for all div elements is set to "inline",
-				// which causes a problem only in Android 8 Chrome 86.
-				// Ensuring the div is `display: block`
-				// gets around this issue.
-				trChild.style.display = "block";
-
-				documentElement
-					.appendChild( table )
-					.appendChild( tr )
-					.appendChild( trChild );
-
-				trStyle = window.getComputedStyle( tr );
-				reliableTrDimensionsVal = ( parseInt( trStyle.height, 10 ) +
-					parseInt( trStyle.borderTopWidth, 10 ) +
-					parseInt( trStyle.borderBottomWidth, 10 ) ) === tr.offsetHeight;
-
-				documentElement.removeChild( table );
-			}
-			return reliableTrDimensionsVal;
-		}
-	} );
-} )();
-
+}
 
 function curCSS( elem, name, computed ) {
-	var width, minWidth, maxWidth, ret,
-		isCustomProp = rcustomProp.test( name ),
-
-		// Support: Firefox 51+
-		// Retrieving style before computed somehow
-		// fixes an issue with getting wrong values
-		// on detached elements
-		style = elem.style;
+	var ret,
+		isCustomProp = rdoubleDash.test( name );
 
 	computed = computed || getStyles( elem );
 
-	// getPropertyValue is needed for:
-	//   .css('filter') (IE 9 only, trac-12537)
-	//   .css('--customProperty) (gh-3144)
+	// getPropertyValue is needed for `.css('--customProperty')` (gh-3144)
 	if ( computed ) {
 
+		// A fallback to direct property access is needed as `computed`, being
+		// the output of `getComputedStyle`, contains camelCased keys and
+		// `getPropertyValue` requires kebab-case ones.
+		//
 		// Support: IE <=9 - 11+
 		// IE only supports `"float"` in `getPropertyValue`; in computed styles
 		// it's only available as `"cssFloat"`. We no longer modify properties
@@ -6444,10 +5867,9 @@ function curCSS( elem, name, computed ) {
 
 		if ( isCustomProp && ret ) {
 
-			// Support: Firefox 105+, Chrome <=105+
+			// Support: Firefox 105 - 135+
 			// Spec requires trimming whitespace for custom properties (gh-4926).
-			// Firefox only trims leading whitespace. Chrome just collapses
-			// both leading & trailing whitespace to a single space.
+			// Firefox only trims leading whitespace.
 			//
 			// Fall back to `undefined` if empty string returned.
 			// This collapses a missing definition with property defined
@@ -6466,62 +5888,26 @@ function curCSS( elem, name, computed ) {
 		if ( ret === "" && !isAttached( elem ) ) {
 			ret = jQuery.style( elem, name );
 		}
-
-		// A tribute to the "awesome hack by Dean Edwards"
-		// Android Browser returns percentage for some values,
-		// but width seems to be reliably pixels.
-		// This is against the CSSOM draft spec:
-		// https://drafts.csswg.org/cssom/#resolved-values
-		if ( !support.pixelBoxStyles() && rnumnonpx.test( ret ) && rboxStyle.test( name ) ) {
-
-			// Remember the original values
-			width = style.width;
-			minWidth = style.minWidth;
-			maxWidth = style.maxWidth;
-
-			// Put in the new values to get a computed value out
-			style.minWidth = style.maxWidth = style.width = ret;
-			ret = computed.width;
-
-			// Revert the changed values
-			style.width = width;
-			style.minWidth = minWidth;
-			style.maxWidth = maxWidth;
-		}
 	}
 
 	return ret !== undefined ?
 
-		// Support: IE <=9 - 11 only
+		// Support: IE <=9 - 11+
 		// IE returns zIndex value as an integer.
 		ret + "" :
 		ret;
 }
 
-
-function addGetHookIf( conditionFn, hookFn ) {
-
-	// Define the hook, we'll check on the first run if it's really needed.
-	return {
-		get: function() {
-			if ( conditionFn() ) {
-
-				// Hook not needed (or it's not possible to use it due
-				// to missing dependency), remove it.
-				delete this.get;
-				return;
-			}
-
-			// Hook needed; redefine it so that the support test is not executed again.
-			return ( this.get = hookFn ).apply( this, arguments );
-		}
-	};
+// Support: XML documents
+// In XML documents, `document.createElement` creates elements in the XML
+// namespace where `.style` is `undefined`. Using `createElementNS` with
+// the XHTML namespace ensures elements have full HTML behavior.
+function createElement( tag ) {
+	return document$1.createElementNS( "http://www.w3.org/1999/xhtml", tag );
 }
 
-
 var cssPrefixes = [ "Webkit", "Moz", "ms" ],
-	emptyStyle = document.createElement( "div" ).style,
-	vendorProps = {};
+	emptyStyle = createElement( "div" ).style;
 
 // Return a vendor-prefixed property or undefined
 function vendorPropName( name ) {
@@ -6538,27 +5924,104 @@ function vendorPropName( name ) {
 	}
 }
 
-// Return a potentially-mapped jQuery.cssProps or vendor prefixed property
+// Return a potentially-mapped vendor prefixed property
 function finalPropName( name ) {
-	var final = jQuery.cssProps[ name ] || vendorProps[ name ];
-
-	if ( final ) {
-		return final;
-	}
 	if ( name in emptyStyle ) {
 		return name;
 	}
-	return vendorProps[ name ] = vendorPropName( name ) || name;
+	return vendorPropName( name ) || name;
 }
 
+var reliableTrDimensionsVal, reliableColDimensionsVal,
+	table = createElement( "table" );
 
-var
+// Executing table tests requires only one layout, so they're executed
+// at the same time to save the second computation.
+function computeTableStyleTests() {
+	if (
 
-	// Swappable if display is none or starts with table
-	// except "table", "table-cell", or "table-caption"
-	// See here for display values: https://developer.mozilla.org/en-US/docs/CSS/display
-	rdisplayswap = /^(none|table(?!-c[ea]).+)/,
-	cssShow = { position: "absolute", visibility: "hidden", display: "block" },
+		// This is a singleton, we need to execute it only once
+		!table ||
+
+		// Finish early in limited (non-browser) environments
+		!table.style
+	) {
+		return;
+	}
+
+	var trStyle,
+		col = createElement( "col" ),
+		tr = createElement( "tr" ),
+		td = createElement( "td" );
+
+	table.style.cssText = "position:absolute;left:-11111px;" +
+		"border-collapse:separate;border-spacing:0";
+	tr.style.cssText = "box-sizing:content-box;border:1px solid;height:1px";
+	td.style.cssText = "height:9px;width:9px;padding:0";
+
+	col.span = 2;
+
+	documentElement$1
+		.appendChild( table )
+		.appendChild( col )
+		.parentNode
+		.appendChild( tr )
+		.appendChild( td )
+		.parentNode
+		.appendChild( td.cloneNode( true ) );
+
+	// Don't run until window is visible
+	if ( table.offsetWidth === 0 ) {
+		documentElement$1.removeChild( table ).textContent = "";
+		return;
+	}
+
+	trStyle = window.getComputedStyle( tr );
+
+	// Support: Firefox 135+
+	// Firefox always reports computed width as if `span` was 1.
+	// Support: Safari 18.3+
+	// In Safari, computed width for columns is always 0.
+	// In both these browsers, using `offsetWidth` solves the issue.
+	// Support: IE 11+
+	// In IE, `<col>` computed width is `"auto"` unless `width` is set
+	// explicitly via CSS so measurements there remain incorrect. Because of
+	// the lack of a proper workaround, we accept this limitation, treating
+	// IE as passing the test.
+	reliableColDimensionsVal = isIE || Math.round( parseFloat(
+		window.getComputedStyle( col ).width )
+	) === 18;
+
+	// Support: IE 10 - 11+
+	// IE misreports `getComputedStyle` of table rows with width/height
+	// set in CSS while `offset*` properties report correct values.
+	// Support: Firefox 70 - 135+
+	// Only Firefox includes border widths
+	// in computed dimensions for table rows. (gh-4529)
+	reliableTrDimensionsVal = Math.round( parseFloat( trStyle.height ) +
+		parseFloat( trStyle.borderTopWidth ) +
+		parseFloat( trStyle.borderBottomWidth ) ) === tr.offsetHeight;
+
+	documentElement$1.removeChild( table );
+
+	// Nullify the table so it wouldn't be stored in the memory;
+	// it will also be a sign that checks were already performed.
+	table = null;
+}
+
+jQuery.extend( support, {
+	reliableTrDimensions: function() {
+		computeTableStyleTests();
+		return reliableTrDimensionsVal;
+	},
+
+	reliableColDimensions: function() {
+		computeTableStyleTests();
+		return reliableColDimensionsVal;
+	}
+} );
+
+var cssShow = { position: "absolute", visibility: "hidden", display: "block" },
 	cssNormalTransform = {
 		letterSpacing: "0",
 		fontWeight: "400"
@@ -6654,7 +6117,7 @@ function getWidthOrHeight( elem, dimension, extra ) {
 
 		// To avoid forcing a reflow, only fetch boxSizing if we need it (gh-4322).
 		// Fake content-box until we know it's needed to know the true value.
-		boxSizingNeeded = !support.boxSizingReliable() || extra,
+		boxSizingNeeded = isIE || extra,
 		isBorderBox = boxSizingNeeded &&
 			jQuery.css( elem, "boxSizing", false, styles ) === "border-box",
 		valueIsBorderBox = isBorderBox,
@@ -6662,7 +6125,6 @@ function getWidthOrHeight( elem, dimension, extra ) {
 		val = curCSS( elem, dimension, styles ),
 		offsetProp = "offset" + dimension[ 0 ].toUpperCase() + dimension.slice( 1 );
 
-	// Support: Firefox <=54
 	// Return a confounding non-pixel value or feign ignorance, as appropriate.
 	if ( rnumnonpx.test( val ) ) {
 		if ( !extra ) {
@@ -6672,24 +6134,22 @@ function getWidthOrHeight( elem, dimension, extra ) {
 	}
 
 
-	// Support: IE 9 - 11 only
-	// Use offsetWidth/offsetHeight for when box sizing is unreliable.
-	// In those cases, the computed value can be trusted to be border-box.
-	if ( ( !support.boxSizingReliable() && isBorderBox ||
+	if (
+		(
 
-		// Support: IE 10 - 11+, Edge 15 - 18+
-		// IE/Edge misreport `getComputedStyle` of table rows with width/height
-		// set in CSS while `offset*` properties report correct values.
-		// Interestingly, in some cases IE 9 doesn't suffer from this issue.
-		!support.reliableTrDimensions() && nodeName( elem, "tr" ) ||
+			// Fall back to offsetWidth/offsetHeight when value is "auto"
+			// This happens for inline elements with no explicit setting (gh-3571)
+			val === "auto" ||
 
-		// Fall back to offsetWidth/offsetHeight when value is "auto"
-		// This happens for inline elements with no explicit setting (gh-3571)
-		val === "auto" ||
+			// Support: IE 9 - 11+
+			// Use offsetWidth/offsetHeight for when box sizing is unreliable.
+			// In those cases, the computed value can be trusted to be border-box.
+			( isIE && isBorderBox ) ||
 
-		// Support: Android <=4.1 - 4.3 only
-		// Also use offsetWidth/offsetHeight for misreported inline dimensions (gh-3602)
-		!parseFloat( val ) && jQuery.css( elem, "display", false, styles ) === "inline" ) &&
+			( !support.reliableColDimensions() && nodeName( elem, "col" ) ) ||
+
+			( !support.reliableTrDimensions() && nodeName( elem, "tr" ) )
+		) &&
 
 		// Make sure the element is visible & connected
 		elem.getClientRects().length ) {
@@ -6727,55 +6187,7 @@ jQuery.extend( {
 
 	// Add in style property hooks for overriding the default
 	// behavior of getting and setting a style property
-	cssHooks: {
-		opacity: {
-			get: function( elem, computed ) {
-				if ( computed ) {
-
-					// We should always get a number back from opacity
-					var ret = curCSS( elem, "opacity" );
-					return ret === "" ? "1" : ret;
-				}
-			}
-		}
-	},
-
-	// Don't automatically add "px" to these possibly-unitless properties
-	cssNumber: {
-		animationIterationCount: true,
-		aspectRatio: true,
-		borderImageSlice: true,
-		columnCount: true,
-		flexGrow: true,
-		flexShrink: true,
-		fontWeight: true,
-		gridArea: true,
-		gridColumn: true,
-		gridColumnEnd: true,
-		gridColumnStart: true,
-		gridRow: true,
-		gridRowEnd: true,
-		gridRowStart: true,
-		lineHeight: true,
-		opacity: true,
-		order: true,
-		orphans: true,
-		scale: true,
-		widows: true,
-		zIndex: true,
-		zoom: true,
-
-		// SVG-related
-		fillOpacity: true,
-		floodOpacity: true,
-		stopOpacity: true,
-		strokeMiterlimit: true,
-		strokeOpacity: true
-	},
-
-	// Add in properties whose names you wish to fix before
-	// setting or getting the value
-	cssProps: {},
+	cssHooks: {},
 
 	// Get and set the style property on a DOM Node
 	style: function( elem, name, value, extra ) {
@@ -6787,8 +6199,8 @@ jQuery.extend( {
 
 		// Make sure that we're working with the right name
 		var ret, type, hooks,
-			origName = camelCase( name ),
-			isCustomProp = rcustomProp.test( name ),
+			origName = cssCamelCase( name ),
+			isCustomProp = rdoubleDash.test( name ),
 			style = elem.style;
 
 		// Make sure that we're working with the right name. We don't
@@ -6818,15 +6230,14 @@ jQuery.extend( {
 				return;
 			}
 
-			// If a number was passed in, add the unit (except for certain CSS properties)
-			// The isCustomProp check can be removed in jQuery 4.0 when we only auto-append
-			// "px" to a few hardcoded values.
-			if ( type === "number" && !isCustomProp ) {
-				value += ret && ret[ 3 ] || ( jQuery.cssNumber[ origName ] ? "" : "px" );
+			// If the value is a number, add `px` for certain CSS properties
+			if ( type === "number" ) {
+				value += ret && ret[ 3 ] || ( isAutoPx( origName ) ? "px" : "" );
 			}
 
-			// background-* props affect original clone's values
-			if ( !support.clearCloneStyle && value === "" && name.indexOf( "background" ) === 0 ) {
+			// Support: IE <=9 - 11+
+			// background-* props of a cloned element affect the source element (trac-8908)
+			if ( isIE && value === "" && name.indexOf( "background" ) === 0 ) {
 				style[ name ] = "inherit";
 			}
 
@@ -6857,8 +6268,8 @@ jQuery.extend( {
 
 	css: function( elem, name, extra, styles ) {
 		var val, num, hooks,
-			origName = camelCase( name ),
-			isCustomProp = rcustomProp.test( name );
+			origName = cssCamelCase( name ),
+			isCustomProp = rdoubleDash.test( name );
 
 		// Make sure that we're working with the right name. We don't
 		// want to modify the value if it is a CSS custom property
@@ -6900,17 +6311,9 @@ jQuery.each( [ "height", "width" ], function( _i, dimension ) {
 		get: function( elem, computed, extra ) {
 			if ( computed ) {
 
-				// Certain elements can have dimension info if we invisibly show them
-				// but it must have a current display style that would benefit
-				return rdisplayswap.test( jQuery.css( elem, "display" ) ) &&
-
-					// Support: Safari 8+
-					// Table columns in Safari have non-zero offsetWidth & zero
-					// getBoundingClientRect().width unless display is changed.
-					// Support: IE <=11 only
-					// Running getBoundingClientRect on a disconnected node
-					// in IE throws an error.
-					( !elem.getClientRects().length || !elem.getBoundingClientRect().width ) ?
+				// Elements with `display: none` can have dimension info if
+				// we invisibly show them.
+				return jQuery.css( elem, "display" ) === "none" ?
 					swap( elem, cssShow, function() {
 						return getWidthOrHeight( elem, dimension, extra );
 					} ) :
@@ -6922,14 +6325,8 @@ jQuery.each( [ "height", "width" ], function( _i, dimension ) {
 			var matches,
 				styles = getStyles( elem ),
 
-				// Only read styles.position if the test has a chance to fail
-				// to avoid forcing a reflow.
-				scrollboxSizeBuggy = !support.scrollboxSize() &&
-					styles.position === "absolute",
-
 				// To avoid forcing a reflow, only fetch boxSizing if we need it (gh-3991)
-				boxSizingNeeded = scrollboxSizeBuggy || extra,
-				isBorderBox = boxSizingNeeded &&
+				isBorderBox = extra &&
 					jQuery.css( elem, "boxSizing", false, styles ) === "border-box",
 				subtract = extra ?
 					boxModelAdjustment(
@@ -6940,17 +6337,6 @@ jQuery.each( [ "height", "width" ], function( _i, dimension ) {
 						styles
 					) :
 					0;
-
-			// Account for unreliable border-box dimensions by comparing offset* to computed and
-			// faking a content-box to get border and padding (gh-3699)
-			if ( isBorderBox && scrollboxSizeBuggy ) {
-				subtract -= Math.ceil(
-					elem[ "offset" + dimension[ 0 ].toUpperCase() + dimension.slice( 1 ) ] -
-					parseFloat( styles[ dimension ] ) -
-					boxModelAdjustment( elem, dimension, "border", false, styles ) -
-					0.5
-				);
-			}
 
 			// Convert to pixels if value adjustment is needed
 			if ( subtract && ( matches = rcssNum.exec( value ) ) &&
@@ -6964,19 +6350,6 @@ jQuery.each( [ "height", "width" ], function( _i, dimension ) {
 		}
 	};
 } );
-
-jQuery.cssHooks.marginLeft = addGetHookIf( support.reliableMarginLeft,
-	function( elem, computed ) {
-		if ( computed ) {
-			return ( parseFloat( curCSS( elem, "marginLeft" ) ) ||
-				elem.getBoundingClientRect().left -
-					swap( elem, { marginLeft: 0 }, function() {
-						return elem.getBoundingClientRect().left;
-					} )
-			) + "px";
-		}
-	}
-);
 
 // These hooks are used by animate to expand properties
 jQuery.each( {
@@ -7031,7 +6404,6 @@ jQuery.fn.extend( {
 	}
 } );
 
-
 function Tween( elem, options, prop, end, easing ) {
 	return new Tween.prototype.init( elem, options, prop, end, easing );
 }
@@ -7046,7 +6418,7 @@ Tween.prototype = {
 		this.options = options;
 		this.start = this.now = this.cur();
 		this.end = end;
-		this.unit = unit || ( jQuery.cssNumber[ prop ] ? "" : "px" );
+		this.unit = unit || ( isAutoPx( prop ) ? "px" : "" );
 	},
 	cur: function() {
 		var hooks = Tween.propHooks[ this.prop ];
@@ -7122,16 +6494,6 @@ Tween.propHooks = {
 	}
 };
 
-// Support: IE <=9 only
-// Panic based approach to setting things on disconnected nodes
-Tween.propHooks.scrollTop = Tween.propHooks.scrollLeft = {
-	set: function( tween ) {
-		if ( tween.elem.nodeType && tween.elem.parentNode ) {
-			tween.elem[ tween.prop ] = tween.now;
-		}
-	}
-};
-
 jQuery.easing = {
 	linear: function( p ) {
 		return p;
@@ -7147,9 +6509,6 @@ jQuery.fx = Tween.prototype.init;
 // Back compat <1.8 extension point
 jQuery.fx.step = {};
 
-
-
-
 var
 	fxNow, inProgress,
 	rfxtypes = /^(?:toggle|show|hide)$/,
@@ -7157,10 +6516,10 @@ var
 
 function schedule() {
 	if ( inProgress ) {
-		if ( document.hidden === false && window.requestAnimationFrame ) {
+		if ( document$1.hidden === false && window.requestAnimationFrame ) {
 			window.requestAnimationFrame( schedule );
 		} else {
-			window.setTimeout( schedule, jQuery.fx.interval );
+			window.setTimeout( schedule, 13 );
 		}
 
 		jQuery.fx.tick();
@@ -7276,10 +6635,9 @@ function defaultPrefilter( elem, props, opts ) {
 	// Restrict "overflow" and "display" styles during box animations
 	if ( isBox && elem.nodeType === 1 ) {
 
-		// Support: IE <=9 - 11, Edge 12 - 15
+		// Support: IE <=9 - 11+
 		// Record all 3 overflow attributes because IE does not infer the shorthand
-		// from identically-valued overflowX and overflowY and Edge just mirrors
-		// the overflowX value there.
+		// from identically-valued overflowX and overflowY.
 		opts.overflow = [ style.overflow, style.overflowX, style.overflowY ];
 
 		// Identify a display type, preferring old show/hide data over the CSS cascade
@@ -7340,7 +6698,7 @@ function defaultPrefilter( elem, props, opts ) {
 					hidden = dataShow.hidden;
 				}
 			} else {
-				dataShow = dataPriv.access( elem, "fxshow", { display: restoreDisplay } );
+				dataShow = dataPriv.set( elem, "fxshow", { display: restoreDisplay } );
 			}
 
 			// Store hidden/visible for toggle so `.stop().toggle()` "reverses"
@@ -7353,11 +6711,8 @@ function defaultPrefilter( elem, props, opts ) {
 				showHide( [ elem ], true );
 			}
 
-			/* eslint-disable no-loop-func */
-
+			// eslint-disable-next-line no-loop-func
 			anim.done( function() {
-
-				/* eslint-enable no-loop-func */
 
 				// The final step of a "hide" animation is actually hiding the element
 				if ( !hidden ) {
@@ -7387,7 +6742,7 @@ function propFilter( props, specialEasing ) {
 
 	// camelCase, specialEasing and expand cssHook pass
 	for ( index in props ) {
-		name = camelCase( index );
+		name = cssCamelCase( index );
 		easing = specialEasing[ name ];
 		value = props[ index ];
 		if ( Array.isArray( value ) ) {
@@ -7436,10 +6791,7 @@ function Animation( elem, properties, options ) {
 			var currentTime = fxNow || createFxNow(),
 				remaining = Math.max( 0, animation.startTime + animation.duration - currentTime ),
 
-				// Support: Android 2.3 only
-				// Archaic crash bug won't allow us to use `1 - ( 0.5 || 0 )` (trac-12497)
-				temp = remaining / animation.duration || 0,
-				percent = 1 - temp,
+				percent = 1 - ( remaining / animation.duration || 0 ),
 				index = 0,
 				length = animation.tweens.length;
 
@@ -7512,7 +6864,7 @@ function Animation( elem, properties, options ) {
 	for ( ; index < length; index++ ) {
 		result = Animation.prefilters[ index ].call( animation, elem, props, animation.opts );
 		if ( result ) {
-			if ( isFunction( result.stop ) ) {
+			if ( typeof result.stop === "function" ) {
 				jQuery._queueHooks( animation.elem, animation.opts.queue ).stop =
 					result.stop.bind( result );
 			}
@@ -7522,7 +6874,7 @@ function Animation( elem, properties, options ) {
 
 	jQuery.map( props, createTween, animation );
 
-	if ( isFunction( animation.opts.start ) ) {
+	if ( typeof animation.opts.start === "function" ) {
 		animation.opts.start.call( elem, animation );
 	}
 
@@ -7555,7 +6907,7 @@ jQuery.Animation = jQuery.extend( Animation, {
 	},
 
 	tweener: function( props, callback ) {
-		if ( isFunction( props ) ) {
+		if ( typeof props === "function" ) {
 			callback = props;
 			props = [ "*" ];
 		} else {
@@ -7586,10 +6938,10 @@ jQuery.Animation = jQuery.extend( Animation, {
 
 jQuery.speed = function( speed, easing, fn ) {
 	var opt = speed && typeof speed === "object" ? jQuery.extend( {}, speed ) : {
-		complete: fn || !fn && easing ||
-			isFunction( speed ) && speed,
+		complete: fn || easing ||
+			typeof speed === "function" && speed,
 		duration: speed,
-		easing: fn && easing || easing && !isFunction( easing ) && easing
+		easing: fn && easing || easing && typeof easing !== "function" && easing
 	};
 
 	// Go to the end state if fx are off
@@ -7616,7 +6968,7 @@ jQuery.speed = function( speed, easing, fn ) {
 	opt.old = opt.complete;
 
 	opt.complete = function() {
-		if ( isFunction( opt.old ) ) {
+		if ( typeof opt.old === "function" ) {
 			opt.old.call( this );
 		}
 
@@ -7803,7 +7155,6 @@ jQuery.fx.timer = function( timer ) {
 	jQuery.fx.start();
 };
 
-jQuery.fx.interval = 13;
 jQuery.fx.start = function() {
 	if ( inProgress ) {
 		return;
@@ -7825,7 +7176,6 @@ jQuery.fx.speeds = {
 	_default: 400
 };
 
-
 // Based off of the plugin by Clint Helfers, with permission.
 jQuery.fn.delay = function( time, type ) {
 	time = jQuery.fx ? jQuery.fx.speeds[ time ] || time : time;
@@ -7838,163 +7188,6 @@ jQuery.fn.delay = function( time, type ) {
 		};
 	} );
 };
-
-
-( function() {
-	var input = document.createElement( "input" ),
-		select = document.createElement( "select" ),
-		opt = select.appendChild( document.createElement( "option" ) );
-
-	input.type = "checkbox";
-
-	// Support: Android <=4.3 only
-	// Default value for a checkbox should be "on"
-	support.checkOn = input.value !== "";
-
-	// Support: IE <=11 only
-	// Must access selectedIndex to make default options select
-	support.optSelected = opt.selected;
-
-	// Support: IE <=11 only
-	// An input loses its value after becoming a radio
-	input = document.createElement( "input" );
-	input.value = "t";
-	input.type = "radio";
-	support.radioValue = input.value === "t";
-} )();
-
-
-var boolHook,
-	attrHandle = jQuery.expr.attrHandle;
-
-jQuery.fn.extend( {
-	attr: function( name, value ) {
-		return access( this, jQuery.attr, name, value, arguments.length > 1 );
-	},
-
-	removeAttr: function( name ) {
-		return this.each( function() {
-			jQuery.removeAttr( this, name );
-		} );
-	}
-} );
-
-jQuery.extend( {
-	attr: function( elem, name, value ) {
-		var ret, hooks,
-			nType = elem.nodeType;
-
-		// Don't get/set attributes on text, comment and attribute nodes
-		if ( nType === 3 || nType === 8 || nType === 2 ) {
-			return;
-		}
-
-		// Fallback to prop when attributes are not supported
-		if ( typeof elem.getAttribute === "undefined" ) {
-			return jQuery.prop( elem, name, value );
-		}
-
-		// Attribute hooks are determined by the lowercase version
-		// Grab necessary hook if one is defined
-		if ( nType !== 1 || !jQuery.isXMLDoc( elem ) ) {
-			hooks = jQuery.attrHooks[ name.toLowerCase() ] ||
-				( jQuery.expr.match.bool.test( name ) ? boolHook : undefined );
-		}
-
-		if ( value !== undefined ) {
-			if ( value === null ) {
-				jQuery.removeAttr( elem, name );
-				return;
-			}
-
-			if ( hooks && "set" in hooks &&
-				( ret = hooks.set( elem, value, name ) ) !== undefined ) {
-				return ret;
-			}
-
-			elem.setAttribute( name, value + "" );
-			return value;
-		}
-
-		if ( hooks && "get" in hooks && ( ret = hooks.get( elem, name ) ) !== null ) {
-			return ret;
-		}
-
-		ret = jQuery.find.attr( elem, name );
-
-		// Non-existent attributes return null, we normalize to undefined
-		return ret == null ? undefined : ret;
-	},
-
-	attrHooks: {
-		type: {
-			set: function( elem, value ) {
-				if ( !support.radioValue && value === "radio" &&
-					nodeName( elem, "input" ) ) {
-					var val = elem.value;
-					elem.setAttribute( "type", value );
-					if ( val ) {
-						elem.value = val;
-					}
-					return value;
-				}
-			}
-		}
-	},
-
-	removeAttr: function( elem, value ) {
-		var name,
-			i = 0,
-
-			// Attribute names can contain non-HTML whitespace characters
-			// https://html.spec.whatwg.org/multipage/syntax.html#attributes-2
-			attrNames = value && value.match( rnothtmlwhite );
-
-		if ( attrNames && elem.nodeType === 1 ) {
-			while ( ( name = attrNames[ i++ ] ) ) {
-				elem.removeAttribute( name );
-			}
-		}
-	}
-} );
-
-// Hooks for boolean attributes
-boolHook = {
-	set: function( elem, value, name ) {
-		if ( value === false ) {
-
-			// Remove boolean attributes when set to false
-			jQuery.removeAttr( elem, name );
-		} else {
-			elem.setAttribute( name, name );
-		}
-		return name;
-	}
-};
-
-jQuery.each( jQuery.expr.match.bool.source.match( /\w+/g ), function( _i, name ) {
-	var getter = attrHandle[ name ] || jQuery.find.attr;
-
-	attrHandle[ name ] = function( elem, name, isXML ) {
-		var ret, handle,
-			lowercaseName = name.toLowerCase();
-
-		if ( !isXML ) {
-
-			// Avoid an infinite loop by temporarily removing this function from the getter
-			handle = attrHandle[ lowercaseName ];
-			attrHandle[ lowercaseName ] = ret;
-			ret = getter( elem, name, isXML ) != null ?
-				lowercaseName :
-				null;
-			attrHandle[ lowercaseName ] = handle;
-		}
-		return ret;
-	};
-} );
-
-
-
 
 var rfocusable = /^(?:input|select|textarea|button)$/i,
 	rclickable = /^(?:a|area)$/i;
@@ -8048,11 +7241,11 @@ jQuery.extend( {
 		tabIndex: {
 			get: function( elem ) {
 
-				// Support: IE <=9 - 11 only
+				// Support: IE <=9 - 11+
 				// elem.tabIndex doesn't always return the
 				// correct value when it hasn't been explicitly set
 				// Use proper attribute retrieval (trac-12072)
-				var tabindex = jQuery.find.attr( elem, "tabindex" );
+				var tabindex = elem.getAttribute( "tabindex" );
 
 				if ( tabindex ) {
 					return parseInt( tabindex, 10 );
@@ -8060,8 +7253,10 @@ jQuery.extend( {
 
 				if (
 					rfocusable.test( elem.nodeName ) ||
-					rclickable.test( elem.nodeName ) &&
-					elem.href
+
+					// href-less anchor's `tabIndex` property value is `0` and
+					// the `tabindex` attribute value: `null`. We want `-1`.
+					rclickable.test( elem.nodeName ) && elem.href
 				) {
 					return 0;
 				}
@@ -8077,35 +7272,32 @@ jQuery.extend( {
 	}
 } );
 
-// Support: IE <=11 only
-// Accessing the selectedIndex property
-// forces the browser to respect setting selected
-// on the option
-// The getter ensures a default option is selected
-// when in an optgroup
-// eslint rule "no-unused-expressions" is disabled for this code
-// since it considers such accessions noop
-if ( !support.optSelected ) {
+// Support: IE <=11+
+// Accessing the selectedIndex property forces the browser to respect
+// setting selected on the option. The getter ensures a default option
+// is selected when in an optgroup. ESLint rule "no-unused-expressions"
+// is disabled for this code since it considers such accessions noop.
+if ( isIE ) {
 	jQuery.propHooks.selected = {
 		get: function( elem ) {
 
-			/* eslint no-unused-expressions: "off" */
-
 			var parent = elem.parentNode;
 			if ( parent && parent.parentNode ) {
+				// eslint-disable-next-line no-unused-expressions
 				parent.parentNode.selectedIndex;
 			}
 			return null;
 		},
 		set: function( elem ) {
 
-			/* eslint no-unused-expressions: "off" */
 
 			var parent = elem.parentNode;
 			if ( parent ) {
+				// eslint-disable-next-line no-unused-expressions
 				parent.selectedIndex;
 
 				if ( parent.parentNode ) {
+					// eslint-disable-next-line no-unused-expressions
 					parent.parentNode.selectedIndex;
 				}
 			}
@@ -8128,16 +7320,12 @@ jQuery.each( [
 	jQuery.propFix[ this.toLowerCase() ] = this;
 } );
 
-
-
-
-	// Strip and collapse whitespace according to HTML spec
-	// https://infra.spec.whatwg.org/#strip-and-collapse-ascii-whitespace
-	function stripAndCollapse( value ) {
-		var tokens = value.match( rnothtmlwhite ) || [];
-		return tokens.join( " " );
-	}
-
+// Strip and collapse whitespace according to HTML spec
+// https://infra.spec.whatwg.org/#strip-and-collapse-ascii-whitespace
+function stripAndCollapse( value ) {
+	var tokens = value.match( rnothtmlwhite ) || [];
+	return tokens.join( " " );
+}
 
 function getClass( elem ) {
 	return elem.getAttribute && elem.getAttribute( "class" ) || "";
@@ -8155,9 +7343,9 @@ function classesToArray( value ) {
 
 jQuery.fn.extend( {
 	addClass: function( value ) {
-		var classNames, cur, curValue, className, i, finalValue;
+		var classNames, cur, curValue, i, finalValue;
 
-		if ( isFunction( value ) ) {
+		if ( typeof value === "function" ) {
 			return this.each( function( j ) {
 				jQuery( this ).addClass( value.call( this, j, getClass( this ) ) );
 			} );
@@ -8172,9 +7360,8 @@ jQuery.fn.extend( {
 
 				if ( cur ) {
 					for ( i = 0; i < classNames.length; i++ ) {
-						className = classNames[ i ];
-						if ( cur.indexOf( " " + className + " " ) < 0 ) {
-							cur += className + " ";
+						if ( cur.indexOf( " " + classNames[ i ] + " " ) < 0 ) {
+							cur += classNames[ i ] + " ";
 						}
 					}
 
@@ -8191,9 +7378,9 @@ jQuery.fn.extend( {
 	},
 
 	removeClass: function( value ) {
-		var classNames, cur, curValue, className, i, finalValue;
+		var classNames, cur, curValue, i, finalValue;
 
-		if ( isFunction( value ) ) {
+		if ( typeof value === "function" ) {
 			return this.each( function( j ) {
 				jQuery( this ).removeClass( value.call( this, j, getClass( this ) ) );
 			} );
@@ -8214,11 +7401,10 @@ jQuery.fn.extend( {
 
 				if ( cur ) {
 					for ( i = 0; i < classNames.length; i++ ) {
-						className = classNames[ i ];
 
 						// Remove *all* instances
-						while ( cur.indexOf( " " + className + " " ) > -1 ) {
-							cur = cur.replace( " " + className + " ", " " );
+						while ( cur.indexOf( " " + classNames[ i ] + " " ) > -1 ) {
+							cur = cur.replace( " " + classNames[ i ] + " ", " " );
 						}
 					}
 
@@ -8235,11 +7421,9 @@ jQuery.fn.extend( {
 	},
 
 	toggleClass: function( value, stateVal ) {
-		var classNames, className, i, self,
-			type = typeof value,
-			isValidValue = type === "string" || Array.isArray( value );
+		var classNames, i, self;
 
-		if ( isFunction( value ) ) {
+		if ( typeof value === "function" ) {
 			return this.each( function( i ) {
 				jQuery( this ).toggleClass(
 					value.call( this, i, getClass( this ), stateVal ),
@@ -8248,61 +7432,41 @@ jQuery.fn.extend( {
 			} );
 		}
 
-		if ( typeof stateVal === "boolean" && isValidValue ) {
+		if ( typeof stateVal === "boolean" ) {
 			return stateVal ? this.addClass( value ) : this.removeClass( value );
 		}
 
 		classNames = classesToArray( value );
 
-		return this.each( function() {
-			if ( isValidValue ) {
+		if ( classNames.length ) {
+			return this.each( function() {
 
 				// Toggle individual class names
 				self = jQuery( this );
 
 				for ( i = 0; i < classNames.length; i++ ) {
-					className = classNames[ i ];
 
 					// Check each className given, space separated list
-					if ( self.hasClass( className ) ) {
-						self.removeClass( className );
+					if ( self.hasClass( classNames[ i ] ) ) {
+						self.removeClass( classNames[ i ] );
 					} else {
-						self.addClass( className );
+						self.addClass( classNames[ i ] );
 					}
 				}
+			} );
+		}
 
-			// Toggle whole class name
-			} else if ( value === undefined || type === "boolean" ) {
-				className = getClass( this );
-				if ( className ) {
-
-					// Store className if set
-					dataPriv.set( this, "__className__", className );
-				}
-
-				// If the element has a class name or if we're passed `false`,
-				// then remove the whole classname (if there was one, the above saved it).
-				// Otherwise bring back whatever was previously saved (if anything),
-				// falling back to the empty string if nothing was stored.
-				if ( this.setAttribute ) {
-					this.setAttribute( "class",
-						className || value === false ?
-							"" :
-							dataPriv.get( this, "__className__" ) || ""
-					);
-				}
-			}
-		} );
+		return this;
 	},
 
 	hasClass: function( selector ) {
-		var className, elem,
-			i = 0;
+		var className, i;
 
 		className = " " + selector + " ";
-		while ( ( elem = this[ i++ ] ) ) {
-			if ( elem.nodeType === 1 &&
-				( " " + stripAndCollapse( getClass( elem ) ) + " " ).indexOf( className ) > -1 ) {
+		for ( i = 0; i < this.length; i++ ) {
+			if ( this[ i ].nodeType === 1 &&
+				( " " + stripAndCollapse( getClass( this[ i ] ) ) + " " )
+					.indexOf( className ) > -1 ) {
 				return true;
 			}
 		}
@@ -8310,11 +7474,6 @@ jQuery.fn.extend( {
 		return false;
 	}
 } );
-
-
-
-
-var rreturn = /\r/g;
 
 jQuery.fn.extend( {
 	val: function( value ) {
@@ -8335,11 +7494,6 @@ jQuery.fn.extend( {
 
 				ret = elem.value;
 
-				// Handle most common string cases
-				if ( typeof ret === "string" ) {
-					return ret.replace( rreturn, "" );
-				}
-
 				// Handle cases where value is null/undef or number
 				return ret == null ? "" : ret;
 			}
@@ -8347,7 +7501,7 @@ jQuery.fn.extend( {
 			return;
 		}
 
-		valueIsFunction = isFunction( value );
+		valueIsFunction = typeof value === "function";
 
 		return this.each( function( i ) {
 			var val;
@@ -8387,20 +7541,6 @@ jQuery.fn.extend( {
 
 jQuery.extend( {
 	valHooks: {
-		option: {
-			get: function( elem ) {
-
-				var val = jQuery.find.attr( elem, "value" );
-				return val != null ?
-					val :
-
-					// Support: IE <=10 - 11 only
-					// option.text throws exceptions (trac-14686, trac-14858)
-					// Strip and collapse whitespace
-					// https://html.spec.whatwg.org/#strip-and-collapse-whitespace
-					stripAndCollapse( jQuery.text( elem ) );
-			}
-		},
 		select: {
 			get: function( elem ) {
 				var value, option, i,
@@ -8421,9 +7561,7 @@ jQuery.extend( {
 				for ( ; i < max; i++ ) {
 					option = options[ i ];
 
-					// Support: IE <=9 only
-					// IE8-9 doesn't update selected after form reset (trac-2551)
-					if ( ( option.selected || i === index ) &&
+					if ( option.selected &&
 
 							// Don't return options that are disabled or in a disabled optgroup
 							!option.disabled &&
@@ -8455,15 +7593,11 @@ jQuery.extend( {
 				while ( i-- ) {
 					option = options[ i ];
 
-					/* eslint-disable no-cond-assign */
-
-					if ( option.selected =
-						jQuery.inArray( jQuery.valHooks.option.get( option ), values ) > -1
-					) {
+					if ( ( option.selected =
+						jQuery.inArray( jQuery( option ).val(), values ) > -1
+					) ) {
 						optionSet = true;
 					}
-
-					/* eslint-enable no-cond-assign */
 				}
 
 				// Force browsers to behave consistently when non-matching value is set
@@ -8476,6 +7610,23 @@ jQuery.extend( {
 	}
 } );
 
+if ( isIE ) {
+	jQuery.valHooks.option = {
+		get: function( elem ) {
+
+			var val = elem.getAttribute( "value" );
+			return val != null ?
+				val :
+
+				// Support: IE <=10 - 11+
+				// option.text throws exceptions (trac-14686, trac-14858)
+				// Strip and collapse whitespace
+				// https://html.spec.whatwg.org/#strip-and-collapse-whitespace
+				stripAndCollapse( jQuery.text( elem ) );
+		}
+	};
+}
+
 // Radios and checkboxes getter/setter
 jQuery.each( [ "radio", "checkbox" ], function() {
 	jQuery.valHooks[ this ] = {
@@ -8485,51 +7636,7 @@ jQuery.each( [ "radio", "checkbox" ], function() {
 			}
 		}
 	};
-	if ( !support.checkOn ) {
-		jQuery.valHooks[ this ].get = function( elem ) {
-			return elem.getAttribute( "value" ) === null ? "on" : elem.value;
-		};
-	}
 } );
-
-
-
-
-// Return jQuery for attributes-only inclusion
-var location = window.location;
-
-var nonce = { guid: Date.now() };
-
-var rquery = ( /\?/ );
-
-
-
-// Cross-browser xml parsing
-jQuery.parseXML = function( data ) {
-	var xml, parserErrorElem;
-	if ( !data || typeof data !== "string" ) {
-		return null;
-	}
-
-	// Support: IE 9 - 11 only
-	// IE throws on parseFromString with invalid input.
-	try {
-		xml = ( new window.DOMParser() ).parseFromString( data, "text/xml" );
-	} catch ( e ) {}
-
-	parserErrorElem = xml && xml.getElementsByTagName( "parsererror" )[ 0 ];
-	if ( !xml || parserErrorElem ) {
-		jQuery.error( "Invalid XML: " + (
-			parserErrorElem ?
-				jQuery.map( parserErrorElem.childNodes, function( el ) {
-					return el.textContent;
-				} ).join( "\n" ) :
-				data
-		) );
-	}
-	return xml;
-};
-
 
 var rfocusMorph = /^(?:focusinfocus|focusoutblur)$/,
 	stopPropagationCallback = function( e ) {
@@ -8540,12 +7647,12 @@ jQuery.extend( jQuery.event, {
 
 	trigger: function( event, data, elem, onlyHandlers ) {
 
-		var i, cur, tmp, bubbleType, ontype, handle, special, lastElement,
-			eventPath = [ elem || document ],
+		var i, cur, tmp, eventPath, bubbleType, ontype, handle, special, lastElement,
 			type = hasOwn.call( event, "type" ) ? event.type : event,
 			namespaces = hasOwn.call( event, "namespace" ) ? event.namespace.split( "." ) : [];
 
-		cur = lastElement = tmp = elem = elem || document;
+		cur = lastElement = tmp = elem = elem || document$1;
+		eventPath = [ cur ];
 
 		// Don't do events on text and comment nodes
 		if ( elem.nodeType === 3 || elem.nodeType === 8 ) {
@@ -8609,16 +7716,16 @@ jQuery.extend( jQuery.event, {
 			}
 
 			// Only add window if we got to document (e.g., not plain obj or detached DOM)
-			if ( tmp === ( elem.ownerDocument || document ) ) {
+			if ( tmp === ( elem.ownerDocument || document$1 ) ) {
 				eventPath.push( tmp.defaultView || tmp.parentWindow || window );
 			}
 		}
 
 		// Fire handlers on the event path
-		i = 0;
-		while ( ( cur = eventPath[ i++ ] ) && !event.isPropagationStopped() ) {
+		for ( i = 0; i < eventPath.length && !event.isPropagationStopped(); i++ ) {
+			cur = eventPath[ i ];
 			lastElement = cur;
-			event.type = i > 1 ?
+			event.type = i ?
 				bubbleType :
 				special.bindType || type;
 
@@ -8649,7 +7756,7 @@ jQuery.extend( jQuery.event, {
 
 				// Call a native DOM method on the target with the same name as the event.
 				// Don't do default actions on window, that's where global variables be (trac-6170)
-				if ( ontype && isFunction( elem[ type ] ) && !isWindow( elem ) ) {
+				if ( ontype && typeof elem[ type ] === "function" && !isWindow( elem ) ) {
 
 					// Don't re-trigger an onFOO event when we call its FOO() method
 					tmp = elem[ ontype ];
@@ -8715,6 +7822,37 @@ jQuery.fn.extend( {
 	}
 } );
 
+var location = window.location;
+
+var nonce = { guid: Date.now() };
+
+var rquery = /\?/;
+
+// Cross-browser xml parsing
+jQuery.parseXML = function( data ) {
+	var xml, parserErrorElem;
+	if ( !data || typeof data !== "string" ) {
+		return null;
+	}
+
+	// Support: IE 9 - 11+
+	// IE throws on parseFromString with invalid input.
+	try {
+		xml = ( new window.DOMParser() ).parseFromString( data, "text/xml" );
+	} catch ( e ) {}
+
+	parserErrorElem = xml && xml.querySelector( "parsererror" );
+	if ( !xml || parserErrorElem ) {
+		jQuery.error( "Invalid XML: " + (
+			parserErrorElem ?
+				jQuery.map( parserErrorElem.childNodes, function( el ) {
+					return el.textContent;
+				} ).join( "\n" ) :
+				data
+		) );
+	}
+	return xml;
+};
 
 var
 	rbracket = /\[\]$/,
@@ -8768,7 +7906,7 @@ jQuery.param = function( a, traditional ) {
 		add = function( key, valueOrFunction ) {
 
 			// If value is a function, invoke it and use its return value
-			var value = isFunction( valueOrFunction ) ?
+			var value = typeof valueOrFunction === "function" ?
 				valueOrFunction() :
 				valueOrFunction;
 
@@ -8810,13 +7948,24 @@ jQuery.fn.extend( {
 
 			// Can add propHook for "elements" to filter or add form elements
 			var elements = jQuery.prop( this, "elements" );
-			return elements ? jQuery.makeArray( elements ) : this;
+			if ( elements ) {
+				return jQuery.makeArray( elements );
+			}
+
+			// Only ensure a submittable nodeName for individual elements.
+			// Don't run this check when running `serializeArray` on a form
+			// so that form-associated custom elements can be reported.
+			if ( rsubmittable.test( this.nodeName ) ) {
+				return this;
+			}
+
+			return [];
 		} ).filter( function() {
 			var type = this.type;
 
 			// Use .is( ":disabled" ) so that fieldset[disabled] works
 			return this.name && !jQuery( this ).is( ":disabled" ) &&
-				rsubmittable.test( this.nodeName ) && !rsubmitterTypes.test( type ) &&
+				!rsubmitterTypes.test( type ) &&
 				( this.checked || !rcheckableType.test( type ) );
 		} ).map( function( _i, elem ) {
 			var val = jQuery( this ).val();
@@ -8835,7 +7984,6 @@ jQuery.fn.extend( {
 		} ).get();
 	}
 } );
-
 
 var
 	r20 = /%20/g,
@@ -8870,7 +8018,7 @@ var
 	allTypes = "*/".concat( "*" ),
 
 	// Anchor tag for parsing the document origin
-	originAnchor = document.createElement( "a" );
+	originAnchor = createElement( "a" );
 
 originAnchor.href = location.href;
 
@@ -8885,14 +8033,14 @@ function addToPrefiltersOrTransports( structure ) {
 			dataTypeExpression = "*";
 		}
 
-		var dataType,
-			i = 0,
+		var dataType, i,
 			dataTypes = dataTypeExpression.toLowerCase().match( rnothtmlwhite ) || [];
 
-		if ( isFunction( func ) ) {
+		if ( typeof func === "function" ) {
 
 			// For each dataType in the dataTypeExpression
-			while ( ( dataType = dataTypes[ i++ ] ) ) {
+			for ( i = 0; i < dataTypes.length; i++ ) {
+				dataType = dataTypes[ i ];
 
 				// Prepend if requested
 				if ( dataType[ 0 ] === "+" ) {
@@ -8965,7 +8113,7 @@ function ajaxHandleResponses( s, jqXHR, responses ) {
 		dataTypes = s.dataTypes;
 
 	// Remove auto dataType and get content-type in the process
-	while ( dataTypes[ 0 ] === "*" ) {
+	while ( dataTypes.length && dataTypes[ 0 ] === "*" ) {
 		dataTypes.shift();
 		if ( ct === undefined ) {
 			ct = s.mimeType || jqXHR.getResponseHeader( "Content-Type" );
@@ -9281,6 +8429,12 @@ jQuery.extend( {
 						if ( !responseHeaders ) {
 							responseHeaders = {};
 							while ( ( match = rheaders.exec( responseHeadersString ) ) ) {
+
+								// Support: IE 11+
+								// `getResponseHeader( key )` in IE doesn't combine all header
+								// values for the provided key into a single result with values
+								// joined by commas as other browsers do. Instead, it returns
+								// them on separate lines.
 								responseHeaders[ match[ 1 ].toLowerCase() + " " ] =
 									( responseHeaders[ match[ 1 ].toLowerCase() + " " ] || [] )
 										.concat( match[ 2 ] );
@@ -9361,15 +8515,15 @@ jQuery.extend( {
 
 		// A cross-domain request is in order when the origin doesn't match the current origin.
 		if ( s.crossDomain == null ) {
-			urlAnchor = document.createElement( "a" );
+			urlAnchor = createElement( "a" );
 
-			// Support: IE <=8 - 11, Edge 12 - 15
+			// Support: IE <=8 - 11+
 			// IE throws exception on accessing the href property if url is malformed,
 			// e.g. http://example.com:80x/
 			try {
 				urlAnchor.href = s.url;
 
-				// Support: IE <=8 - 11 only
+				// Support: IE <=8 - 11+
 				// Anchor's host property isn't correctly set when s.url is relative
 				urlAnchor.href = urlAnchor.href;
 				s.crossDomain = originAnchor.protocol + "//" + originAnchor.host !==
@@ -9382,13 +8536,13 @@ jQuery.extend( {
 			}
 		}
 
+		// Apply prefilters
+		inspectPrefiltersOrTransports( prefilters, s, options, jqXHR );
+
 		// Convert data if not already a string
 		if ( s.data && s.processData && typeof s.data !== "string" ) {
 			s.data = jQuery.param( s.data, s.traditional );
 		}
-
-		// Apply prefilters
-		inspectPrefiltersOrTransports( prefilters, s, options, jqXHR );
 
 		// If request was aborted inside a prefilter, stop there
 		if ( completed ) {
@@ -9396,7 +8550,7 @@ jQuery.extend( {
 		}
 
 		// We can fire global events as of now if asked to
-		// Don't fire events if jQuery.event is undefined in an AMD-usage scenario (trac-15118)
+		// Don't fire events if jQuery.event is undefined in an ESM-usage scenario (trac-15118)
 		fireGlobals = jQuery.event && s.global;
 
 		// Watch for a new set of requests
@@ -9432,8 +8586,8 @@ jQuery.extend( {
 			// Add or update anti-cache param if needed
 			if ( s.cache === false ) {
 				cacheURL = cacheURL.replace( rantiCache, "$1" );
-				uncached = ( rquery.test( cacheURL ) ? "&" : "?" ) + "_=" + ( nonce.guid++ ) +
-					uncached;
+				uncached = ( rquery.test( cacheURL ) ? "&" : "?" ) + "_=" +
+					( nonce.guid++ ) + uncached;
 			}
 
 			// Put hash and anti-cache on the URL that will be requested (gh-1732)
@@ -9533,8 +8687,21 @@ jQuery.extend( {
 
 		// Callback for when everything is done
 		function done( status, nativeStatusText, responses, headers ) {
-			var isSuccess, success, error, response, modified,
-				statusText = nativeStatusText;
+			var isSuccess, success, error, response, modified, statusText,
+				responseURL;
+
+			if ( typeof status === "object" ) {
+
+				// The new, object-based API
+				nativeStatusText = status.statusText;
+				responses = status.responses;
+				headers = status.headers;
+				responseURL = status.responseURL;
+
+				status = status.status;
+			}
+
+			statusText = nativeStatusText;
 
 			// Ignore repeat invocations
 			if ( completed ) {
@@ -9621,6 +8788,7 @@ jQuery.extend( {
 			// Set data for the fake xhr object
 			jqXHR.status = status;
 			jqXHR.statusText = ( nativeStatusText || statusText ) + "";
+			jqXHR.responseURL = responseURL;
 
 			// Success/Error
 			if ( isSuccess ) {
@@ -9666,8 +8834,9 @@ jQuery.extend( {
 jQuery.each( [ "get", "post" ], function( _i, method ) {
 	jQuery[ method ] = function( url, data, callback, type ) {
 
-		// Shift arguments if data argument was omitted
-		if ( isFunction( data ) ) {
+		// Shift arguments if data argument was omitted.
+		// Handle the null callback placeholder.
+		if ( typeof data === "function" || data === null ) {
 			type = type || callback;
 			callback = data;
 			data = undefined;
@@ -9693,7 +8862,6 @@ jQuery.ajaxPrefilter( function( s ) {
 	}
 } );
 
-
 jQuery._evalUrl = function( url, options, doc ) {
 	return jQuery.ajax( {
 		url: url,
@@ -9704,6 +8872,7 @@ jQuery._evalUrl = function( url, options, doc ) {
 		cache: true,
 		async: false,
 		global: false,
+		scriptAttrs: options.crossOrigin ? { "crossOrigin": options.crossOrigin } : undefined,
 
 		// Only evaluate the response if it is successful (gh-4126)
 		// dataFilter is not invoked for failure responses, so using it instead
@@ -9717,13 +8886,12 @@ jQuery._evalUrl = function( url, options, doc ) {
 	} );
 };
 
-
 jQuery.fn.extend( {
 	wrapAll: function( html ) {
 		var wrap;
 
 		if ( this[ 0 ] ) {
-			if ( isFunction( html ) ) {
+			if ( typeof html === "function" ) {
 				html = html.call( this[ 0 ] );
 			}
 
@@ -9749,7 +8917,7 @@ jQuery.fn.extend( {
 	},
 
 	wrapInner: function( html ) {
-		if ( isFunction( html ) ) {
+		if ( typeof html === "function" ) {
 			return this.each( function( i ) {
 				jQuery( this ).wrapInner( html.call( this, i ) );
 			} );
@@ -9769,7 +8937,7 @@ jQuery.fn.extend( {
 	},
 
 	wrap: function( html ) {
-		var htmlIsFunction = isFunction( html );
+		var htmlIsFunction = typeof html === "function";
 
 		return this.each( function( i ) {
 			jQuery( this ).wrapAll( htmlIsFunction ? html.call( this, i ) : html );
@@ -9784,7 +8952,6 @@ jQuery.fn.extend( {
 	}
 } );
 
-
 jQuery.expr.pseudos.hidden = function( elem ) {
 	return !jQuery.expr.pseudos.visible( elem );
 };
@@ -9792,188 +8959,150 @@ jQuery.expr.pseudos.visible = function( elem ) {
 	return !!( elem.offsetWidth || elem.offsetHeight || elem.getClientRects().length );
 };
 
-
-
-
 jQuery.ajaxSettings.xhr = function() {
-	try {
-		return new window.XMLHttpRequest();
-	} catch ( e ) {}
+	return new window.XMLHttpRequest();
 };
 
 var xhrSuccessStatus = {
 
-		// File protocol always yields status code 0, assume 200
-		0: 200,
-
-		// Support: IE <=9 only
-		// trac-1450: sometimes IE returns 1223 when it should be 204
-		1223: 204
-	},
-	xhrSupported = jQuery.ajaxSettings.xhr();
-
-support.cors = !!xhrSupported && ( "withCredentials" in xhrSupported );
-support.ajax = xhrSupported = !!xhrSupported;
+	// File protocol always yields status code 0, assume 200
+	0: 200
+};
 
 jQuery.ajaxTransport( function( options ) {
-	var callback, errorCallback;
+	var callback;
 
-	// Cross domain only allowed if supported through XMLHttpRequest
-	if ( support.cors || xhrSupported && !options.crossDomain ) {
-		return {
-			send: function( headers, complete ) {
-				var i,
-					xhr = options.xhr();
+	return {
+		send: function( headers, complete ) {
+			var i,
+				xhr = options.xhr();
 
-				xhr.open(
-					options.type,
-					options.url,
-					options.async,
-					options.username,
-					options.password
-				);
+			xhr.open(
+				options.type,
+				options.url,
+				options.async,
+				options.username,
+				options.password
+			);
 
-				// Apply custom fields if provided
-				if ( options.xhrFields ) {
-					for ( i in options.xhrFields ) {
-						xhr[ i ] = options.xhrFields[ i ];
-					}
-				}
-
-				// Override mime type if needed
-				if ( options.mimeType && xhr.overrideMimeType ) {
-					xhr.overrideMimeType( options.mimeType );
-				}
-
-				// X-Requested-With header
-				// For cross-domain requests, seeing as conditions for a preflight are
-				// akin to a jigsaw puzzle, we simply never set it to be sure.
-				// (it can always be set on a per-request basis or even using ajaxSetup)
-				// For same-domain requests, won't change header if already provided.
-				if ( !options.crossDomain && !headers[ "X-Requested-With" ] ) {
-					headers[ "X-Requested-With" ] = "XMLHttpRequest";
-				}
-
-				// Set headers
-				for ( i in headers ) {
-					xhr.setRequestHeader( i, headers[ i ] );
-				}
-
-				// Callback
-				callback = function( type ) {
-					return function() {
-						if ( callback ) {
-							callback = errorCallback = xhr.onload =
-								xhr.onerror = xhr.onabort = xhr.ontimeout =
-									xhr.onreadystatechange = null;
-
-							if ( type === "abort" ) {
-								xhr.abort();
-							} else if ( type === "error" ) {
-
-								// Support: IE <=9 only
-								// On a manual native abort, IE9 throws
-								// errors on any property access that is not readyState
-								if ( typeof xhr.status !== "number" ) {
-									complete( 0, "error" );
-								} else {
-									complete(
-
-										// File: protocol always yields status 0; see trac-8605, trac-14207
-										xhr.status,
-										xhr.statusText
-									);
-								}
-							} else {
-								complete(
-									xhrSuccessStatus[ xhr.status ] || xhr.status,
-									xhr.statusText,
-
-									// Support: IE <=9 only
-									// IE9 has no XHR2 but throws on binary (trac-11426)
-									// For XHR2 non-text, let the caller handle it (gh-2498)
-									( xhr.responseType || "text" ) !== "text"  ||
-									typeof xhr.responseText !== "string" ?
-										{ binary: xhr.response } :
-										{ text: xhr.responseText },
-									xhr.getAllResponseHeaders()
-								);
-							}
-						}
-					};
-				};
-
-				// Listen to events
-				xhr.onload = callback();
-				errorCallback = xhr.onerror = xhr.ontimeout = callback( "error" );
-
-				// Support: IE 9 only
-				// Use onreadystatechange to replace onabort
-				// to handle uncaught aborts
-				if ( xhr.onabort !== undefined ) {
-					xhr.onabort = errorCallback;
-				} else {
-					xhr.onreadystatechange = function() {
-
-						// Check readyState before timeout as it changes
-						if ( xhr.readyState === 4 ) {
-
-							// Allow onerror to be called first,
-							// but that will not handle a native abort
-							// Also, save errorCallback to a variable
-							// as xhr.onerror cannot be accessed
-							window.setTimeout( function() {
-								if ( callback ) {
-									errorCallback();
-								}
-							} );
-						}
-					};
-				}
-
-				// Create the abort callback
-				callback = callback( "abort" );
-
-				try {
-
-					// Do send the request (this may raise an exception)
-					xhr.send( options.hasContent && options.data || null );
-				} catch ( e ) {
-
-					// trac-14683: Only rethrow if this hasn't been notified as an error yet
-					if ( callback ) {
-						throw e;
-					}
-				}
-			},
-
-			abort: function() {
-				if ( callback ) {
-					callback();
+			// Apply custom fields if provided
+			if ( options.xhrFields ) {
+				for ( i in options.xhrFields ) {
+					xhr[ i ] = options.xhrFields[ i ];
 				}
 			}
-		};
-	}
+
+			// Override mime type if needed
+			if ( options.mimeType && xhr.overrideMimeType ) {
+				xhr.overrideMimeType( options.mimeType );
+			}
+
+			// X-Requested-With header
+			// For cross-domain requests, seeing as conditions for a preflight are
+			// akin to a jigsaw puzzle, we simply never set it to be sure.
+			// (it can always be set on a per-request basis or even using ajaxSetup)
+			// For same-domain requests, won't change header if already provided.
+			if ( !options.crossDomain && !headers[ "X-Requested-With" ] ) {
+				headers[ "X-Requested-With" ] = "XMLHttpRequest";
+			}
+
+			// Set headers
+			for ( i in headers ) {
+				xhr.setRequestHeader( i, headers[ i ] );
+			}
+
+			// Callback
+			callback = function( type ) {
+				return function() {
+					if ( callback ) {
+						callback = xhr.onload = xhr.onerror = xhr.onabort = xhr.ontimeout = null;
+
+						if ( type === "abort" ) {
+							xhr.abort();
+						} else if ( type === "error" ) {
+							complete( {
+
+								// File: protocol always yields status 0; see trac-8605, trac-14207
+								status: xhr.status,
+								statusText: xhr.statusText,
+								responseURL: xhr.responseURL
+							} );
+						} else {
+							complete( {
+								status: xhrSuccessStatus[ xhr.status ] || xhr.status,
+								statusText: xhr.statusText,
+
+								// For XHR2 non-text, let the caller handle it (gh-2498)
+								responses: ( xhr.responseType || "text" ) === "text" ?
+									{ text: xhr.responseText } :
+									{ binary: xhr.response },
+
+								headers: xhr.getAllResponseHeaders(),
+								responseURL: xhr.responseURL
+							} );
+						}
+					}
+				};
+			};
+
+			// Listen to events
+			xhr.onload = callback();
+			xhr.onabort = xhr.onerror = xhr.ontimeout = callback( "error" );
+
+			// Create the abort callback
+			callback = callback( "abort" );
+
+			try {
+
+				// Do send the request (this may raise an exception)
+				xhr.send( options.hasContent && options.data || null );
+			} catch ( e ) {
+
+				// trac-14683: Only rethrow if this hasn't been notified as an error yet
+				if ( callback ) {
+					throw e;
+				}
+			}
+		},
+
+		abort: function() {
+			if ( callback ) {
+				callback();
+			}
+		}
+	};
 } );
 
+function canUseScriptTag( s ) {
 
+	// A script tag can only be used for async, cross domain or forced-by-attrs requests.
+	// Requests with headers cannot use a script tag. However, when both `scriptAttrs` &
+	// `headers` options are specified, both are impossible to satisfy together; we
+	// prefer `scriptAttrs` then.
+	// Sync requests remain handled differently to preserve strict script ordering.
+	return s.scriptAttrs || (
+		!s.headers &&
+		(
+			s.crossDomain ||
 
+			// When dealing with JSONP (`s.dataTypes` include "json" then)
+			// don't use a script tag so that error responses still may have
+			// `responseJSON` set. Continue using a script tag for JSONP requests that:
+			//   * are cross-domain as AJAX requests won't work without a CORS setup
+			//   * have `scriptAttrs` set as that's a script-only functionality
+			// Note that this means JSONP requests violate strict CSP script-src settings.
+			// A proper solution is to migrate from using JSONP to a CORS setup.
+			( s.async && jQuery.inArray( "json", s.dataTypes ) < 0 )
+		)
+	);
+}
 
-// Prevent auto-execution of scripts when no explicit dataType was provided (See gh-2432)
-jQuery.ajaxPrefilter( function( s ) {
-	if ( s.crossDomain ) {
-		s.contents.script = false;
-	}
-} );
-
-// Install script dataType
+// Install script dataType. Don't specify `contents.script` so that an explicit
+// `dataType: "script"` is required (see gh-2432, gh-4822)
 jQuery.ajaxSetup( {
 	accepts: {
 		script: "text/javascript, application/javascript, " +
 			"application/ecmascript, application/x-ecmascript"
-	},
-	contents: {
-		script: /\b(?:java|ecma)script\b/
 	},
 	converters: {
 		"text script": function( text ) {
@@ -9988,16 +9117,17 @@ jQuery.ajaxPrefilter( "script", function( s ) {
 	if ( s.cache === undefined ) {
 		s.cache = false;
 	}
-	if ( s.crossDomain ) {
+
+	// These types of requests are handled via a script tag
+	// so force their methods to GET.
+	if ( canUseScriptTag( s ) ) {
 		s.type = "GET";
 	}
 } );
 
 // Bind script tag hack transport
 jQuery.ajaxTransport( "script", function( s ) {
-
-	// This transport only deals with cross domain or forced-by-attrs requests
-	if ( s.crossDomain || s.scriptAttrs ) {
+	if ( canUseScriptTag( s ) ) {
 		var script, callback;
 		return {
 			send: function( _, complete ) {
@@ -10013,7 +9143,7 @@ jQuery.ajaxTransport( "script", function( s ) {
 					} );
 
 				// Use native DOM manipulation to avoid our domManip AJAX trickery
-				document.head.appendChild( script[ 0 ] );
+				document$1.head.appendChild( script[ 0 ] );
 			},
 			abort: function() {
 				if ( callback ) {
@@ -10023,9 +9153,6 @@ jQuery.ajaxTransport( "script", function( s ) {
 		};
 	}
 } );
-
-
-
 
 var oldCallbacks = [],
 	rjsonp = /(=)\?(?=&|$)|\?\?/;
@@ -10041,7 +9168,7 @@ jQuery.ajaxSetup( {
 } );
 
 // Detect, normalize options and install callbacks for jsonp requests
-jQuery.ajaxPrefilter( "json jsonp", function( s, originalSettings, jqXHR ) {
+jQuery.ajaxPrefilter( "jsonp", function( s, originalSettings, jqXHR ) {
 
 	var callbackName, overwritten, responseContainer,
 		jsonProp = s.jsonp !== false && ( rjsonp.test( s.url ) ?
@@ -10052,94 +9179,93 @@ jQuery.ajaxPrefilter( "json jsonp", function( s, originalSettings, jqXHR ) {
 				rjsonp.test( s.data ) && "data"
 		);
 
-	// Handle iff the expected data type is "jsonp" or we have a parameter to set
-	if ( jsonProp || s.dataTypes[ 0 ] === "jsonp" ) {
+	// Get callback name, remembering preexisting value associated with it
+	callbackName = s.jsonpCallback = typeof s.jsonpCallback === "function" ?
+		s.jsonpCallback() :
+		s.jsonpCallback;
 
-		// Get callback name, remembering preexisting value associated with it
-		callbackName = s.jsonpCallback = isFunction( s.jsonpCallback ) ?
-			s.jsonpCallback() :
-			s.jsonpCallback;
+	// Insert callback into url or form data
+	if ( jsonProp ) {
+		s[ jsonProp ] = s[ jsonProp ].replace( rjsonp, "$1" + callbackName );
+	} else if ( s.jsonp !== false ) {
+		s.url += ( rquery.test( s.url ) ? "&" : "?" ) + s.jsonp + "=" + callbackName;
+	}
 
-		// Insert callback into url or form data
-		if ( jsonProp ) {
-			s[ jsonProp ] = s[ jsonProp ].replace( rjsonp, "$1" + callbackName );
-		} else if ( s.jsonp !== false ) {
-			s.url += ( rquery.test( s.url ) ? "&" : "?" ) + s.jsonp + "=" + callbackName;
+	// Use data converter to retrieve json after script execution
+	s.converters[ "script json" ] = function() {
+		if ( !responseContainer ) {
+			jQuery.error( callbackName + " was not called" );
+		}
+		return responseContainer[ 0 ];
+	};
+
+	// Force json dataType
+	s.dataTypes[ 0 ] = "json";
+
+	// Install callback
+	overwritten = window[ callbackName ];
+	window[ callbackName ] = function() {
+		responseContainer = arguments;
+	};
+
+	// Clean-up function (fires after converters)
+	jqXHR.always( function() {
+
+		// If previous value didn't exist - remove it
+		if ( overwritten === undefined ) {
+			jQuery( window ).removeProp( callbackName );
+
+		// Otherwise restore preexisting value
+		} else {
+			window[ callbackName ] = overwritten;
 		}
 
-		// Use data converter to retrieve json after script execution
-		s.converters[ "script json" ] = function() {
-			if ( !responseContainer ) {
-				jQuery.error( callbackName + " was not called" );
-			}
-			return responseContainer[ 0 ];
-		};
+		// Save back as free
+		if ( s[ callbackName ] ) {
 
-		// Force json dataType
-		s.dataTypes[ 0 ] = "json";
+			// Make sure that re-using the options doesn't screw things around
+			s.jsonpCallback = originalSettings.jsonpCallback;
 
-		// Install callback
-		overwritten = window[ callbackName ];
-		window[ callbackName ] = function() {
-			responseContainer = arguments;
-		};
+			// Save the callback name for future use
+			oldCallbacks.push( callbackName );
+		}
 
-		// Clean-up function (fires after converters)
-		jqXHR.always( function() {
+		// Call if it was a function and we have a response
+		if ( responseContainer && typeof overwritten === "function" ) {
+			overwritten( responseContainer[ 0 ] );
+		}
 
-			// If previous value didn't exist - remove it
-			if ( overwritten === undefined ) {
-				jQuery( window ).removeProp( callbackName );
+		responseContainer = overwritten = undefined;
+	} );
 
-			// Otherwise restore preexisting value
-			} else {
-				window[ callbackName ] = overwritten;
-			}
+	// Delegate to script
+	return "script";
+} );
 
-			// Save back as free
-			if ( s[ callbackName ] ) {
+jQuery.ajaxPrefilter( function( s, origOptions ) {
 
-				// Make sure that re-using the options doesn't screw things around
-				s.jsonpCallback = originalSettings.jsonpCallback;
+	// Binary data needs to be passed to XHR as-is without stringification.
+	if ( typeof s.data !== "string" && !jQuery.isPlainObject( s.data ) &&
+			!Array.isArray( s.data ) &&
 
-				// Save the callback name for future use
-				oldCallbacks.push( callbackName );
-			}
+			// Don't disable data processing if explicitly set by the user.
+			!( "processData" in origOptions ) ) {
+		s.processData = false;
+	}
 
-			// Call if it was a function and we have a response
-			if ( responseContainer && isFunction( overwritten ) ) {
-				overwritten( responseContainer[ 0 ] );
-			}
-
-			responseContainer = overwritten = undefined;
-		} );
-
-		// Delegate to script
-		return "script";
+	// `Content-Type` for requests with `FormData` bodies needs to be set
+	// by the browser as it needs to append the `boundary` it generated.
+	if ( s.data instanceof window.FormData ) {
+		s.contentType = false;
 	}
 } );
 
-
-
-
-// Support: Safari 8 only
-// In Safari 8 documents created via document.implementation.createHTMLDocument
-// collapse sibling forms: the second one becomes a child of the first one.
-// Because of that, this security measure has to be disabled in Safari 8.
-// https://bugs.webkit.org/show_bug.cgi?id=137337
-support.createHTMLDocument = ( function() {
-	var body = document.implementation.createHTMLDocument( "" ).body;
-	body.innerHTML = "<form></form><form></form>";
-	return body.childNodes.length === 2;
-} )();
-
-
-// Argument "data" should be string of html
+// Argument "data" should be string of html or a TrustedHTML wrapper of obvious HTML
 // context (optional): If specified, the fragment will be created in this context,
 // defaults to document
 // keepScripts (optional): If true, will include scripts passed in the html string
 jQuery.parseHTML = function( data, context, keepScripts ) {
-	if ( typeof data !== "string" ) {
+	if ( typeof data !== "string" && !isObviousHtml( data + "" ) ) {
 		return [];
 	}
 	if ( typeof context === "boolean" ) {
@@ -10147,24 +9273,14 @@ jQuery.parseHTML = function( data, context, keepScripts ) {
 		context = false;
 	}
 
-	var base, parsed, scripts;
+	var parsed, scripts;
 
 	if ( !context ) {
 
 		// Stop scripts or inline event handlers from being executed immediately
-		// by using document.implementation
-		if ( support.createHTMLDocument ) {
-			context = document.implementation.createHTMLDocument( "" );
-
-			// Set the base href for the created document
-			// so any parsed elements with URLs
-			// are based on the document's URL (gh-2965)
-			base = context.createElement( "base" );
-			base.href = document.location.href;
-			context.head.appendChild( base );
-		} else {
-			context = document;
-		}
+		// by using DOMParser
+		context = ( new window.DOMParser() )
+			.parseFromString( "", "text/html" );
 	}
 
 	parsed = rsingleTag.exec( data );
@@ -10184,7 +9300,6 @@ jQuery.parseHTML = function( data, context, keepScripts ) {
 	return jQuery.merge( [], parsed.childNodes );
 };
 
-
 /**
  * Load a url into a page
  */
@@ -10199,7 +9314,7 @@ jQuery.fn.load = function( url, params, callback ) {
 	}
 
 	// If it's a function
-	if ( isFunction( params ) ) {
+	if ( typeof params === "function" ) {
 
 		// We assume that it's the callback
 		callback = params;
@@ -10248,17 +9363,11 @@ jQuery.fn.load = function( url, params, callback ) {
 	return this;
 };
 
-
-
-
 jQuery.expr.pseudos.animated = function( elem ) {
 	return jQuery.grep( jQuery.timers, function( fn ) {
 		return elem === fn.elem;
 	} ).length;
 };
-
-
-
 
 jQuery.offset = {
 	setOffset: function( elem, options, i ) {
@@ -10290,7 +9399,7 @@ jQuery.offset = {
 			curLeft = parseFloat( curCSSLeft ) || 0;
 		}
 
-		if ( isFunction( options ) ) {
+		if ( typeof options === "function" ) {
 
 			// Use jQuery.extend here to allow modification of coordinates argument (gh-1848)
 			options = options.call( elem, i, jQuery.extend( {}, curOffset ) );
@@ -10334,7 +9443,7 @@ jQuery.fn.extend( {
 		}
 
 		// Return zeros for disconnected and hidden (display: none) elements (gh-2310)
-		// Support: IE <=11 only
+		// Support: IE <=11+
 		// Running getBoundingClientRect on a
 		// disconnected node in IE throws an error
 		if ( !elem.getClientRects().length ) {
@@ -10375,12 +9484,13 @@ jQuery.fn.extend( {
 			doc = elem.ownerDocument;
 			offsetParent = elem.offsetParent || doc.documentElement;
 			while ( offsetParent &&
-				( offsetParent === doc.body || offsetParent === doc.documentElement ) &&
+				offsetParent !== doc.documentElement &&
 				jQuery.css( offsetParent, "position" ) === "static" ) {
 
-				offsetParent = offsetParent.parentNode;
+				offsetParent = offsetParent.offsetParent || doc.documentElement;
 			}
-			if ( offsetParent && offsetParent !== elem && offsetParent.nodeType === 1 ) {
+			if ( offsetParent && offsetParent !== elem && offsetParent.nodeType === 1 &&
+				jQuery.css( offsetParent, "position" ) !== "static" ) {
 
 				// Incorporate borders into its offset, since they are outside its content origin
 				parentOffset = jQuery( offsetParent ).offset();
@@ -10414,7 +9524,7 @@ jQuery.fn.extend( {
 				offsetParent = offsetParent.offsetParent;
 			}
 
-			return offsetParent || documentElement;
+			return offsetParent || documentElement$1;
 		} );
 	}
 } );
@@ -10450,28 +9560,6 @@ jQuery.each( { scrollLeft: "pageXOffset", scrollTop: "pageYOffset" }, function( 
 		}, method, val, arguments.length );
 	};
 } );
-
-// Support: Safari <=7 - 9.1, Chrome <=37 - 49
-// Add the top/left cssHooks using jQuery.fn.position
-// Webkit bug: https://bugs.webkit.org/show_bug.cgi?id=29084
-// Blink bug: https://bugs.chromium.org/p/chromium/issues/detail?id=589347
-// getComputedStyle returns percent when specified for top/left/bottom/right;
-// rather than make the css module depend on the offset module, just check for it here
-jQuery.each( [ "top", "left" ], function( _i, prop ) {
-	jQuery.cssHooks[ prop ] = addGetHookIf( support.pixelPosition,
-		function( elem, computed ) {
-			if ( computed ) {
-				computed = curCSS( elem, prop );
-
-				// If curCSS returns percentage, fallback to offset
-				return rnumnonpx.test( computed ) ?
-					jQuery( elem ).position()[ prop ] + "px" :
-					computed;
-			}
-		}
-	);
-} );
-
 
 // Create innerHeight, innerWidth, height, width, outerHeight and outerWidth methods
 jQuery.each( { Height: "height", Width: "width" }, function( name, type ) {
@@ -10522,7 +9610,6 @@ jQuery.each( { Height: "height", Width: "width" }, function( name, type ) {
 	} );
 } );
 
-
 jQuery.each( [
 	"ajaxStart",
 	"ajaxStop",
@@ -10535,9 +9622,6 @@ jQuery.each( [
 		return this.on( type, fn );
 	};
 } );
-
-
-
 
 jQuery.fn.extend( {
 
@@ -10581,15 +9665,6 @@ jQuery.each(
 	}
 );
 
-
-
-
-// Support: Android <=4.0 only
-// Make sure we trim BOM and NBSP
-// Require that the "whitespace run" starts from a non-whitespace
-// to avoid O(N^2) behavior when the engine would try matching "\s+$" at each space position.
-var rtrim = /^[\s\uFEFF\xA0]+|([^\s\uFEFF\xA0])[\s\uFEFF\xA0]+$/g;
-
 // Bind a function to a context, optionally partially applying any
 // arguments.
 // jQuery.proxy is deprecated to promote standards (specifically Function#bind)
@@ -10605,7 +9680,7 @@ jQuery.proxy = function( fn, context ) {
 
 	// Quick check to determine if target is callable, in the spec
 	// this throws a TypeError, but we will just return undefined.
-	if ( !isFunction( fn ) ) {
+	if ( typeof fn !== "function" ) {
 		return undefined;
 	}
 
@@ -10628,37 +9703,8 @@ jQuery.holdReady = function( hold ) {
 		jQuery.ready( true );
 	}
 };
-jQuery.isArray = Array.isArray;
-jQuery.parseJSON = JSON.parse;
-jQuery.nodeName = nodeName;
-jQuery.isFunction = isFunction;
-jQuery.isWindow = isWindow;
-jQuery.camelCase = camelCase;
-jQuery.type = toType;
 
-jQuery.now = Date.now;
-
-jQuery.isNumeric = function( obj ) {
-
-	// As of jQuery 3.0, isNumeric is limited to
-	// strings and numbers (primitives or objects)
-	// that can be coerced to finite numbers (gh-2662)
-	var type = jQuery.type( obj );
-	return ( type === "number" || type === "string" ) &&
-
-		// parseFloat NaNs numeric-cast false positives ("")
-		// ...but misinterprets leading-number strings, particularly hex literals ("0x...")
-		// subtraction forces infinities to NaN
-		!isNaN( obj - parseFloat( obj ) );
-};
-
-jQuery.trim = function( text ) {
-	return text == null ?
-		"" :
-		( text + "" ).replace( rtrim, "$1" );
-};
-
-
+jQuery.expr[ ":" ] = jQuery.expr.filters = jQuery.expr.pseudos;
 
 // Register as a named AMD module, since jQuery can be concatenated with other
 // files that may use define, but not via a proper concatenation script that
@@ -10678,9 +9724,6 @@ if ( typeof define === "function" && define.amd ) {
 		return jQuery;
 	} );
 }
-
-
-
 
 var
 
@@ -10703,18 +9746,15 @@ jQuery.noConflict = function( deep ) {
 };
 
 // Expose jQuery and $ identifiers, even in AMD
-// (trac-7102#comment:10, https://github.com/jquery/jquery/pull/557)
+// (trac-7102#comment:10, gh-557)
 // and CommonJS for browser emulators (trac-13566)
 if ( typeof noGlobal === "undefined" ) {
 	window.jQuery = window.$ = jQuery;
 }
 
-
-
-
 return jQuery;
-} );
 
+} );
 /*!
  * jQuery Validation Plugin v1.19.5
  *
@@ -12375,8 +11415,7 @@ if ( $.ajaxPrefilter ) {
 	};
 }
 return $;
-}));
-/*!
+}));/*!
  * jQuery Validation Plugin v1.19.5
  *
  * https://jqueryvalidation.org/
@@ -13887,8 +12926,7 @@ $.validator.addMethod( "ziprange", function( value, element ) {
 	return this.optional( element ) || /^90[2-5]\d\{2\}-\d{4}$/.test( value );
 }, "Your ZIP-code must be in the range 902xx-xxxx to 905xx-xxxx." );
 return $;
-}));
-(function ($) {
+}));(function ($) {
   /**
    * Copyright 2012, Digital Fusion
    * Licensed under the MIT license.
@@ -13975,7 +13013,6 @@ return $;
     }
   };
 })(jQuery);
-
 /*!
   * Bootstrap v5.3.8 (https://getbootstrap.com/)
   * Copyright 2011-2025 The Bootstrap Authors (https://github.com/twbs/bootstrap/graphs/contributors)
@@ -20288,7 +19325,6 @@ return $;
 
 }));
 //# sourceMappingURL=bootstrap.bundle.js.map
-
 /*! =======================================================
                       VERSION  10.6.2              
 ========================================================= */
@@ -22741,10971 +21777,6 @@ var windowIsDefined =
 
   return Slider;
 });
-
-/*!
- * LABELAUTY jQuery Plugin
- *
- * @file: jquery-labelauty.js
- * @author: Francisco Neves (@fntneves)
- * @site: www.francisconeves.com
- * @license: MIT License
- */
-
-// Edited by Jonathan Pyle, 2018-2019
-
-(function ($) {
-  $.fn.labelauty = function (options) {
-    /*
-     * Our default settings
-     * Hope you don't need to change anything, with these settings
-     */
-    var settings = $.extend(
-      {
-        // Development Mode
-        // This will activate console debug messages
-        development: false,
-
-        // Trigger Class
-        // This class will be used to apply styles
-        class: "labelauty",
-
-        // Use icon?
-        // If false, then only a text label represents the input
-        icon: true,
-
-        // Use text label ?
-        // If false, then only an icon represents the input
-        label: true,
-
-        // Separator between labels' messages
-        // If you use this separator for anything, choose a new one
-        separator: "|",
-
-        // Default Checked Message
-        // This message will be visible when input is checked
-        checked_label: "Checked",
-
-        // Default UnChecked Message
-        // This message will be visible when input is unchecked
-        unchecked_label: "Unchecked",
-
-        // Force random ID's
-        // Replace original ID's with random ID's,
-        force_random_id: false,
-
-        // Minimum Label Width
-        // This value will be used to apply a minimum width to the text labels
-        minimum_width: false,
-
-        // Use the greatest width between two text labels ?
-        // If this has a true value, then label width will be the greatest between labels
-        same_width: false,
-      },
-      options,
-    );
-
-    /*
-     * Let's create the core function
-     * It will try to cover all settings and mistakes of using
-     */
-    return this.each(function () {
-      var $object = $(this);
-      var selected = $object.is(":checked");
-      var type = $object.attr("type");
-      var use_icons = true;
-      var use_labels = true;
-      var labels;
-      var labels_object;
-      var color;
-      var classes;
-      var input_id;
-
-      //Get the aria label from the input element
-      var aria_label = $object.attr("aria-label");
-
-      // Hide the object form screen readers
-      $object.attr("aria-hidden", true);
-
-      // Test if object is a check input
-      // Don't mess me up, come on
-      if ($object.is(":checkbox") === false && $object.is(":radio") === false)
-        return this;
-
-      classes = $object
-        .attr("class")
-        .split(/\s+/)
-        .filter(function (value, index, arr) {
-          return value != "da-to-labelauty";
-        });
-      // Add "labelauty" class to all checkboxes
-      // So you can apply some custom styles
-      $object.addClass(settings.class);
-
-      // Get the value of "data-labelauty" attribute
-      // Then, we have the labels for each case (or not, as we will see)
-      labels = $object.attr("data-labelauty");
-      color = $object.attr("data-color");
-
-      use_labels = settings.label;
-      use_icons = settings.icon;
-
-      // It's time to check if it's going to the right way
-      // Null values, more labels than expected or no labels will be handled here
-      if (use_labels === true) {
-        if (labels == null || labels.length === 0) {
-          // If attribute has no label and we want to use, then use the default labels
-          labels_object = [settings.unchecked_label, settings.checked_label];
-        } else {
-          // Ok, ok, it's time to split Checked and Unchecked labels
-          // We split, by the "settings.separator" option
-          labels_object = labels.split(settings.separator);
-
-          // Now, let's check if exist _only_ two labels
-          // If there's more than two, then we do not use labels :(
-          // Else, do some additional tests
-          if (labels_object.length > 2) {
-            use_labels = false;
-            debug(
-              settings.development,
-              "There's more than two labels. LABELAUTY will not use labels.",
-            );
-          } else {
-            // If there's just one label (no split by "settings.separator"), it will be used for both cases
-            // Here, we have the possibility of use the same label for both cases
-            if (labels_object.length === 1)
-              debug(
-                settings.development,
-                "There's just one label. LABELAUTY will use this one for both cases.",
-              );
-          }
-        }
-      }
-
-      /*
-       * Let's begin the beauty
-       */
-
-      // Start hiding ugly checkboxes
-      // Obviously, we don't need native checkboxes :O
-      $object.css({ display: "none" });
-
-      // We don't need more data-labelauty attributes!
-      // Ok, ok, it's just for beauty improvement
-      $object.removeAttr("data-labelauty");
-
-      // Now, grab checkbox ID Attribute for "label" tag use
-      // If there's no ID Attribute, then generate a new one
-      input_id = $object.attr("id");
-
-      if (
-        settings.force_random_id ||
-        input_id == null ||
-        input_id.trim() === ""
-      ) {
-        var input_id_number = 1 + Math.floor(Math.random() * 1024000);
-        input_id = "labelauty-" + input_id_number;
-
-        // Is there any element with this random ID ?
-        // If exists, then increment until get an unused ID
-        while ($(input_id).length !== 0) {
-          input_id_number++;
-          input_id = "labelauty-" + input_id_number;
-          debug(
-            settings.development,
-            "Holy crap, between 1024 thousand numbers, one raised a conflict. Trying again.",
-          );
-        }
-
-        $object.attr("id", input_id);
-      }
-
-      // Now, add necessary tags to make this work
-      // Here, we're going to test some control variables and act properly
-
-      var element = jQuery(
-        create(
-          input_id,
-          aria_label,
-          selected,
-          type,
-          labels_object,
-          use_labels,
-          use_icons,
-        ),
-      );
-
-      for (var idx = 0; idx < classes.length; idx++) {
-        $(element).addClass(classes[idx]);
-      }
-      if ($object.is(":checked")) {
-        $(element).addClass("btn-" + color);
-        $(element).removeClass(
-          "btn-light bg-secondary-subtle text-light-emphasis",
-        );
-        $(element).attr("aria-checked", true);
-      } else {
-        $(element).removeClass("btn-" + color);
-        $(element).addClass(
-          "btn-light bg-secondary-subtle text-light-emphasis",
-        );
-        $(element).attr("aria-checked", false);
-      }
-      var the_name = $object.attr("name");
-      if (type == "radio") {
-        $object.on("change", function () {
-          $object
-            .parents(".da-fieldset")
-            .first()
-            .find(".da-has-error")
-            .remove();
-          var anyChecked = false;
-          $('input.labelauty[name="' + the_name + '"]:enabled').each(
-            function () {
-              if ($(this).is(":checked")) {
-                $(this)
-                  .next()
-                  .addClass("btn-" + color);
-                $(this)
-                  .next()
-                  .removeClass(
-                    "btn-light bg-secondary-subtle text-light-emphasis",
-                  );
-                $(this).next().attr("aria-checked", true);
-                anyChecked = true;
-              } else {
-                $(this)
-                  .next()
-                  .removeClass("btn-" + color);
-                $(this)
-                  .next()
-                  .addClass(
-                    "btn-light bg-secondary-subtle text-light-emphasis",
-                  );
-                $(this).next().attr("aria-checked", false);
-              }
-            },
-          );
-          if (anyChecked) {
-            $('input.labelauty[name="' + the_name + '"]:enabled').each(
-              function () {
-                if ($(this).is(":checked")) {
-                  $(this).next().attr("tabindex", 0);
-                } else {
-                  $(this).next().attr("tabindex", -1);
-                }
-              },
-            );
-          }
-        });
-      } else {
-        $object.on("change", function () {
-          $object
-            .parents(".da-fieldset")
-            .first()
-            .find(".da-has-error")
-            .remove();
-          if ($(this).is(":checked")) {
-            $(this)
-              .next()
-              .addClass("btn-" + color);
-            $(this)
-              .next()
-              .removeClass("btn-light bg-secondary-subtle text-light-emphasis");
-            $(this).next().attr("aria-checked", true);
-          } else {
-            $(this)
-              .next()
-              .removeClass("btn-" + color);
-            $(this)
-              .next()
-              .addClass("btn-light bg-secondary-subtle text-light-emphasis");
-            $(this).next().attr("aria-checked", false);
-          }
-        });
-      }
-
-      element.keydown(function (event) {
-        $object.parents(".da-fieldset").first().find(".da-has-error").remove();
-        var theCode = event.which || event.keyCode;
-        if ($object.closest(".dachoicewithhelp").length > 0) {
-          if (theCode === 40) {
-            event.preventDefault();
-            var nextElement = $object
-              .closest(".dachoicewithhelp")
-              .next("div")
-              .find("label");
-            if (nextElement.length) {
-              nextElement.focus();
-              nextElement.click();
-            }
-            return false;
-          }
-          if (theCode === 38) {
-            event.preventDefault();
-            var prevElement = $object
-              .closest(".dachoicewithhelp")
-              .prev("div")
-              .find("label");
-            if (prevElement.length) {
-              prevElement.focus();
-              prevElement.click();
-            }
-            return false;
-          }
-        } else {
-          if (theCode === 40) {
-            event.preventDefault();
-            var nextElement = $object.next("label").next("input").next("label");
-            if (nextElement.length) {
-              nextElement.focus();
-              nextElement.click();
-            }
-            return false;
-          }
-          if (theCode === 38) {
-            event.preventDefault();
-            var prevElement = $object.prev("label");
-            if (prevElement.length) {
-              prevElement.focus();
-              prevElement.click();
-            }
-            return false;
-          }
-        }
-        if (theCode === 32 || theCode === 13) {
-          event.preventDefault();
-          if ($object.is(":checked")) {
-            $(this).addClass("btn-" + color);
-            $(this).removeClass(
-              "btn-light bg-secondary-subtle text-light-emphasis",
-            );
-            $object.prop("checked", false);
-            $(this).attr("aria-checked", true);
-          } else {
-            $(this).addClass("btn-" + color);
-            $(this).removeClass(
-              "btn-light bg-secondary-subtle text-light-emphasis",
-            );
-            $object.prop("checked", true);
-            $(this).attr("aria-checked", false);
-          }
-          $object.trigger("change");
-        }
-      });
-
-      $object.after(element);
-
-      // Now, add "min-width" to label
-      // Let's say the truth, a fixed width is more beautiful than a variable width
-      if (settings.minimum_width !== false)
-        $object
-          .next("label[for='" + input_id + "']")
-          .css({ "min-width": settings.minimum_width });
-
-      // Now, add "min-width" to label
-      // Let's say the truth, a fixed width is more beautiful than a variable width
-      if (settings.same_width != false && settings.label == true) {
-        var label_object = $object.next("label[for='" + input_id + "']");
-        var unchecked_width = getRealWidth(
-          label_object.find("span.labelauty-unchecked"),
-        );
-        var checked_width = getRealWidth(
-          label_object.find("span.labelauty-checked"),
-        );
-
-        if (unchecked_width > checked_width)
-          label_object.find("span.labelauty-checked").width(unchecked_width);
-        else label_object.find("span.labelauty-unchecked").width(checked_width);
-      }
-    });
-  };
-
-  /*
-   * Tricky code to work with hidden elements, like tabs.
-   * Note: This code is based on jquery.actual plugin.
-   * https://github.com/dreamerslab/jquery.actual
-   */
-  function getRealWidth(element) {
-    var width = 0;
-    var $target = element;
-    var css_class = "hiddenelement";
-
-    $target = $target.clone().attr("class", css_class).appendTo("body");
-    width = $target.width(true);
-    $target.remove();
-
-    return width;
-  }
-
-  function debug(debug, message) {
-    if (debug && window.console && window.console.log)
-      window.console.log("jQuery-LABELAUTY: " + message);
-  }
-
-  function decode_html(text) {
-    text = text.replace(/&amp;/g, "&");
-    text = text.replace(/&lt;/g, "<");
-    text = text.replace(/&gt;/g, ">");
-    text = text.replace(/&quot;/g, '"');
-    return text;
-  }
-  function create(
-    input_id,
-    aria_label,
-    selected,
-    type,
-    messages_object,
-    label,
-    icon,
-  ) {
-    var block;
-    var unchecked_message;
-    var checked_message;
-    var aria = "";
-
-    if (messages_object == null) unchecked_message = checked_message = "";
-    else {
-      unchecked_message = messages_object[0];
-
-      // If checked message is null, then put the same text of unchecked message
-      if (messages_object[1] == null) checked_message = unchecked_message;
-      else checked_message = messages_object[1];
-    }
-    var uncheck_icon;
-    if (type == "checkbox") {
-      uncheck_icon = '<i class="fa-regular fa-square fa-fw"></i>';
-    } else {
-      uncheck_icon = '<i class="fa-regular fa-circle fa-fw"></i>';
-    }
-    var check_icon;
-    if (type == "checkbox") {
-      check_icon = '<i class="fa-solid fa-check fa-fw"></i>';
-    } else {
-      check_icon = '<i class="fa-solid fa-check-circle fa-fw"></i>';
-    }
-
-    if (aria_label == null) aria = "";
-    else
-      aria =
-        'tabindex="0" role="' +
-        type +
-        '" aria-checked="' +
-        selected +
-        '" aria-label="' +
-        aria_label +
-        '"';
-
-    if (label == true && icon == true) {
-      block =
-        '<label class="text-start btn btn-light bg-secondary-subtle text-light-emphasis dalabelauty" for="' +
-        input_id +
-        '" ' +
-        aria +
-        ">" +
-        '<span class="labelauty-unchecked-image text-body-secondary">' +
-        uncheck_icon +
-        "</span>" +
-        '<span class="labelauty-unchecked">' +
-        decode_html(unchecked_message) +
-        "</span>" +
-        '<span class="labelauty-checked-image">' +
-        check_icon +
-        "</span>" +
-        '<span class="labelauty-checked">' +
-        decode_html(checked_message) +
-        "</span>" +
-        "</label>";
-    } else if (label == true) {
-      block =
-        '<label class="text-start btn btn-light bg-secondary-subtle text-light-emphasis dalabelauty" for="' +
-        input_id +
-        '" ' +
-        aria +
-        ">" +
-        '<span class="labelauty-unchecked">' +
-        decode_html(unchecked_message) +
-        "</span>" +
-        '<span class="labelauty-checked">' +
-        decode_html(checked_message) +
-        "</span>" +
-        "</label>";
-    } else {
-      block =
-        '<label class="text-start btn btn-light bg-secondary-subtle text-light-emphasis dalabelauty" for="' +
-        input_id +
-        '" ' +
-        aria +
-        ">" +
-        '<span class="labelauty-unchecked-image text-body-secondary">' +
-        uncheck_icon +
-        "</span>" +
-        '<span class="labelauty-checked-image">' +
-        check_icon +
-        "</span>" +
-        "</label>";
-    }
-
-    return block;
-  }
-})(window.jQuery);
-
-/* piexifjs
-
-The MIT License (MIT)
-
-Copyright (c) 2014, 2015 hMatoba(https://github.com/hMatoba)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-*/
-
-(function () {
-    "use strict";
-    var that = {};
-    that.version = "1.03";
-
-    that.remove = function (jpeg) {
-        var b64 = false;
-        if (jpeg.slice(0, 2) == "\xff\xd8") {
-        } else if (jpeg.slice(0, 23) == "data:image/jpeg;base64," || jpeg.slice(0, 22) == "data:image/jpg;base64,") {
-            jpeg = atob(jpeg.split(",")[1]);
-            b64 = true;
-        } else {
-            throw ("Given data is not jpeg.");
-        }
-        
-        var segments = splitIntoSegments(jpeg);
-        if (segments[1].slice(0, 2) == "\xff\xe1" && 
-               segments[1].slice(4, 10) == "Exif\x00\x00") {
-            segments = [segments[0]].concat(segments.slice(2));
-        } else if (segments[2].slice(0, 2) == "\xff\xe1" &&
-                   segments[2].slice(4, 10) == "Exif\x00\x00") {
-            segments = segments.slice(0, 2).concat(segments.slice(3));
-        } else {
-            throw("Exif not found.");
-        }
-        
-        var new_data = segments.join("");
-        if (b64) {
-            new_data = "data:image/jpeg;base64," + btoa(new_data);
-        }
-
-        return new_data;
-    };
-
-
-    that.insert = function (exif, jpeg) {
-        var b64 = false;
-        if (exif.slice(0, 6) != "\x45\x78\x69\x66\x00\x00") {
-            throw ("Given data is not exif.");
-        }
-        if (jpeg.slice(0, 2) == "\xff\xd8") {
-        } else if (jpeg.slice(0, 23) == "data:image/jpeg;base64," || jpeg.slice(0, 22) == "data:image/jpg;base64,") {
-            jpeg = atob(jpeg.split(",")[1]);
-            b64 = true;
-        } else {
-            throw ("Given data is not jpeg.");
-        }
-
-        var exifStr = "\xff\xe1" + pack(">H", [exif.length + 2]) + exif;
-        var segments = splitIntoSegments(jpeg);
-        var new_data = mergeSegments(segments, exifStr);
-        if (b64) {
-            new_data = "data:image/jpeg;base64," + btoa(new_data);
-        }
-
-        return new_data;
-    };
-
-
-    that.load = function (data) {
-        var input_data;
-        if (typeof (data) == "string") {
-            if (data.slice(0, 2) == "\xff\xd8") {
-                input_data = data;
-            } else if (data.slice(0, 23) == "data:image/jpeg;base64," || data.slice(0, 22) == "data:image/jpg;base64,") {
-                input_data = atob(data.split(",")[1]);
-            } else if (data.slice(0, 4) == "Exif") {
-                input_data = data.slice(6);
-            } else {
-                throw ("'load' gots invalid file data.");
-            }
-        } else {
-            throw ("'load' gots invalid type argument.");
-        }
-
-        var exifDict = {};
-        var exif_dict = {
-            "0th": {},
-            "Exif": {},
-            "GPS": {},
-            "Interop": {},
-            "1st": {},
-            "thumbnail": null
-        };
-        var exifReader = new ExifReader(input_data);
-        if (exifReader.tiftag === null) {
-            return exif_dict;
-        }
-
-        if (exifReader.tiftag.slice(0, 2) == "\x49\x49") {
-            exifReader.endian_mark = "<";
-        } else {
-            exifReader.endian_mark = ">";
-        }
-
-        var pointer = unpack(exifReader.endian_mark + "L",
-            exifReader.tiftag.slice(4, 8))[0];
-        exif_dict["0th"] = exifReader.get_ifd(pointer, "0th");
-
-        var first_ifd_pointer = exif_dict["0th"]["first_ifd_pointer"];
-        delete exif_dict["0th"]["first_ifd_pointer"];
-
-        if (34665 in exif_dict["0th"]) {
-            pointer = exif_dict["0th"][34665];
-            exif_dict["Exif"] = exifReader.get_ifd(pointer, "Exif");
-        }
-        if (34853 in exif_dict["0th"]) {
-            pointer = exif_dict["0th"][34853];
-            exif_dict["GPS"] = exifReader.get_ifd(pointer, "GPS");
-        }
-        if (40965 in exif_dict["Exif"]) {
-            pointer = exif_dict["Exif"][40965];
-            exif_dict["Interop"] = exifReader.get_ifd(pointer, "Interop");
-        }
-        if (first_ifd_pointer != "\x00\x00\x00\x00") {
-            pointer = unpack(exifReader.endian_mark + "L",
-                first_ifd_pointer)[0];
-            exif_dict["1st"] = exifReader.get_ifd(pointer, "1st");
-            if ((513 in exif_dict["1st"]) && (514 in exif_dict["1st"])) {
-                var end = exif_dict["1st"][513] + exif_dict["1st"][514];
-                var thumb = exifReader.tiftag.slice(exif_dict["1st"][513], end);
-                exif_dict["thumbnail"] = thumb;
-            }
-        }
-
-        return exif_dict;
-    };
-
-
-    that.dump = function (exif_dict_original) {
-        var TIFF_HEADER_LENGTH = 8;
-
-        var exif_dict = copy(exif_dict_original);
-        var header = "Exif\x00\x00\x4d\x4d\x00\x2a\x00\x00\x00\x08";
-        var exif_is = false;
-        var gps_is = false;
-        var interop_is = false;
-        var first_is = false;
-
-        var zeroth_ifd,
-            exif_ifd,
-            interop_ifd,
-            gps_ifd,
-            first_ifd;
-        
-        if ("0th" in exif_dict) {
-            zeroth_ifd = exif_dict["0th"];
-        } else {
-            zeroth_ifd = {};
-        }
-        
-        if ((("Exif" in exif_dict) && (Object.keys(exif_dict["Exif"]).length)) ||
-            (("Interop" in exif_dict) && (Object.keys(exif_dict["Interop"]).length))) {
-            zeroth_ifd[34665] = 1;
-            exif_is = true;
-            exif_ifd = exif_dict["Exif"];
-            if (("Interop" in exif_dict) && Object.keys(exif_dict["Interop"]).length) {
-                exif_ifd[40965] = 1;
-                interop_is = true;
-                interop_ifd = exif_dict["Interop"];
-            } else if (Object.keys(exif_ifd).indexOf(that.ExifIFD.InteroperabilityTag.toString()) > -1) {
-                delete exif_ifd[40965];
-            }
-        } else if (Object.keys(zeroth_ifd).indexOf(that.ImageIFD.ExifTag.toString()) > -1) {
-            delete zeroth_ifd[34665];
-        }
-
-        if (("GPS" in exif_dict) && (Object.keys(exif_dict["GPS"]).length)) {
-            zeroth_ifd[that.ImageIFD.GPSTag] = 1;
-            gps_is = true;
-            gps_ifd = exif_dict["GPS"];
-        } else if (Object.keys(zeroth_ifd).indexOf(that.ImageIFD.GPSTag.toString()) > -1) {
-            delete zeroth_ifd[that.ImageIFD.GPSTag];
-        }
-        
-        if (("1st" in exif_dict) &&
-            ("thumbnail" in exif_dict) &&
-            (exif_dict["thumbnail"] != null)) {
-            first_is = true;
-            exif_dict["1st"][513] = 1;
-            exif_dict["1st"][514] = 1;
-            first_ifd = exif_dict["1st"];
-        }
-        
-        var zeroth_set = _dict_to_bytes(zeroth_ifd, "0th", 0);
-        var zeroth_length = (zeroth_set[0].length + exif_is * 12 + gps_is * 12 + 4 +
-            zeroth_set[1].length);
-
-        var exif_set,
-            exif_bytes = "",
-            exif_length = 0,
-            gps_set,
-            gps_bytes = "",
-            gps_length = 0,
-            interop_set,
-            interop_bytes = "",
-            interop_length = 0,
-            first_set,
-            first_bytes = "",
-            thumbnail;
-        if (exif_is) {
-            exif_set = _dict_to_bytes(exif_ifd, "Exif", zeroth_length);
-            exif_length = exif_set[0].length + interop_is * 12 + exif_set[1].length;
-        }
-        if (gps_is) {
-            gps_set = _dict_to_bytes(gps_ifd, "GPS", zeroth_length + exif_length);
-            gps_bytes = gps_set.join("");
-            gps_length = gps_bytes.length;
-        }
-        if (interop_is) {
-            var offset = zeroth_length + exif_length + gps_length;
-            interop_set = _dict_to_bytes(interop_ifd, "Interop", offset);
-            interop_bytes = interop_set.join("");
-            interop_length = interop_bytes.length;
-        }
-        if (first_is) {
-            var offset = zeroth_length + exif_length + gps_length + interop_length;
-            first_set = _dict_to_bytes(first_ifd, "1st", offset);
-            thumbnail = _get_thumbnail(exif_dict["thumbnail"]);
-            if (thumbnail.length > 64000) {
-                throw ("Given thumbnail is too large. max 64kB");
-            }
-        }
-
-        var exif_pointer = "",
-            gps_pointer = "",
-            interop_pointer = "",
-            first_ifd_pointer = "\x00\x00\x00\x00";
-        if (exif_is) {
-            var pointer_value = TIFF_HEADER_LENGTH + zeroth_length;
-            var pointer_str = pack(">L", [pointer_value]);
-            var key = 34665;
-            var key_str = pack(">H", [key]);
-            var type_str = pack(">H", [TYPES["Long"]]);
-            var length_str = pack(">L", [1]);
-            exif_pointer = key_str + type_str + length_str + pointer_str;
-        }
-        if (gps_is) {
-            var pointer_value = TIFF_HEADER_LENGTH + zeroth_length + exif_length;
-            var pointer_str = pack(">L", [pointer_value]);
-            var key = 34853;
-            var key_str = pack(">H", [key]);
-            var type_str = pack(">H", [TYPES["Long"]]);
-            var length_str = pack(">L", [1]);
-            gps_pointer = key_str + type_str + length_str + pointer_str;
-        }
-        if (interop_is) {
-            var pointer_value = (TIFF_HEADER_LENGTH +
-                zeroth_length + exif_length + gps_length);
-            var pointer_str = pack(">L", [pointer_value]);
-            var key = 40965;
-            var key_str = pack(">H", [key]);
-            var type_str = pack(">H", [TYPES["Long"]]);
-            var length_str = pack(">L", [1]);
-            interop_pointer = key_str + type_str + length_str + pointer_str;
-        }
-        if (first_is) {
-            var pointer_value = (TIFF_HEADER_LENGTH + zeroth_length +
-                exif_length + gps_length + interop_length);
-            first_ifd_pointer = pack(">L", [pointer_value]);
-            var thumbnail_pointer = (pointer_value + first_set[0].length + 24 +
-                4 + first_set[1].length);
-            var thumbnail_p_bytes = ("\x02\x01\x00\x04\x00\x00\x00\x01" +
-                pack(">L", [thumbnail_pointer]));
-            var thumbnail_length_bytes = ("\x02\x02\x00\x04\x00\x00\x00\x01" +
-                pack(">L", [thumbnail.length]));
-            first_bytes = (first_set[0] + thumbnail_p_bytes +
-                thumbnail_length_bytes + "\x00\x00\x00\x00" +
-                first_set[1] + thumbnail);
-        }
-
-        var zeroth_bytes = (zeroth_set[0] + exif_pointer + gps_pointer +
-            first_ifd_pointer + zeroth_set[1]);
-        if (exif_is) {
-            exif_bytes = exif_set[0] + interop_pointer + exif_set[1];
-        }
-
-        return (header + zeroth_bytes + exif_bytes + gps_bytes +
-            interop_bytes + first_bytes);
-    };
-
-
-    function copy(obj) {
-        return JSON.parse(JSON.stringify(obj));
-    }
-
-
-    function _get_thumbnail(jpeg) {
-        var segments = splitIntoSegments(jpeg);
-        while (("\xff\xe0" <= segments[1].slice(0, 2)) && (segments[1].slice(0, 2) <= "\xff\xef")) {
-            segments = [segments[0]].concat(segments.slice(2));
-        }
-        return segments.join("");
-    }
-
-
-    function _pack_byte(array) {
-        return pack(">" + nStr("B", array.length), array);
-    }
-
-
-    function _pack_short(array) {
-        return pack(">" + nStr("H", array.length), array);
-    }
-
-
-    function _pack_long(array) {
-        return pack(">" + nStr("L", array.length), array);
-    }
-
-
-    function _value_to_bytes(raw_value, value_type, offset) {
-        var four_bytes_over = "";
-        var value_str = "";
-        var length,
-            new_value,
-            num,
-            den;
-
-        if (value_type == "Byte") {
-            length = raw_value.length;
-            if (length <= 4) {
-                value_str = (_pack_byte(raw_value) +
-                    nStr("\x00", 4 - length));
-            } else {
-                value_str = pack(">L", [offset]);
-                four_bytes_over = _pack_byte(raw_value);
-            }
-        } else if (value_type == "Short") {
-            length = raw_value.length;
-            if (length <= 2) {
-                value_str = (_pack_short(raw_value) +
-                    nStr("\x00\x00", 2 - length));
-            } else {
-                value_str = pack(">L", [offset]);
-                four_bytes_over = _pack_short(raw_value);
-            }
-        } else if (value_type == "Long") {
-            length = raw_value.length;
-            if (length <= 1) {
-                value_str = _pack_long(raw_value);
-            } else {
-                value_str = pack(">L", [offset]);
-                four_bytes_over = _pack_long(raw_value);
-            }
-        } else if (value_type == "Ascii") {
-            new_value = raw_value + "\x00";
-            length = new_value.length;
-            if (length > 4) {
-                value_str = pack(">L", [offset]);
-                four_bytes_over = new_value;
-            } else {
-                value_str = new_value + nStr("\x00", 4 - length);
-            }
-        } else if (value_type == "Rational") {
-            if (typeof (raw_value[0]) == "number") {
-                length = 1;
-                num = raw_value[0];
-                den = raw_value[1];
-                new_value = pack(">L", [num]) + pack(">L", [den]);
-            } else {
-                length = raw_value.length;
-                new_value = "";
-                for (var n = 0; n < length; n++) {
-                    num = raw_value[n][0];
-                    den = raw_value[n][1];
-                    new_value += (pack(">L", [num]) +
-                        pack(">L", [den]));
-                }
-            }
-            value_str = pack(">L", [offset]);
-            four_bytes_over = new_value;
-        } else if (value_type == "SRational") {
-            if (typeof (raw_value[0]) == "number") {
-                length = 1;
-                num = raw_value[0];
-                den = raw_value[1];
-                new_value = pack(">l", [num]) + pack(">l", [den]);
-            } else {
-                length = raw_value.length;
-                new_value = "";
-                for (var n = 0; n < length; n++) {
-                    num = raw_value[n][0];
-                    den = raw_value[n][1];
-                    new_value += (pack(">l", [num]) +
-                        pack(">l", [den]));
-                }
-            }
-            value_str = pack(">L", [offset]);
-            four_bytes_over = new_value;
-        } else if (value_type == "Undefined") {
-            length = raw_value.length;
-            if (length > 4) {
-                value_str = pack(">L", [offset]);
-                four_bytes_over = raw_value;
-            } else {
-                value_str = raw_value + nStr("\x00", 4 - length);
-            }
-        }
-
-        var length_str = pack(">L", [length]);
-
-        return [length_str, value_str, four_bytes_over];
-    }
-
-    function _dict_to_bytes(ifd_dict, ifd, ifd_offset) {
-        var TIFF_HEADER_LENGTH = 8;
-        var tag_count = Object.keys(ifd_dict).length;
-        var entry_header = pack(">H", [tag_count]);
-        var entries_length;
-        if (["0th", "1st"].indexOf(ifd) > -1) {
-            entries_length = 2 + tag_count * 12 + 4;
-        } else {
-            entries_length = 2 + tag_count * 12;
-        }
-        var entries = "";
-        var values = "";
-        var key;
-
-        for (var key in ifd_dict) {
-            if (typeof (key) == "string") {
-                key = parseInt(key);
-            }
-            if ((ifd == "0th") && ([34665, 34853].indexOf(key) > -1)) {
-                continue;
-            } else if ((ifd == "Exif") && (key == 40965)) {
-                continue;
-            } else if ((ifd == "1st") && ([513, 514].indexOf(key) > -1)) {
-                continue;
-            }
-
-            var raw_value = ifd_dict[key];
-            var key_str = pack(">H", [key]);
-            var value_type = TAGS[ifd][key]["type"];
-            var type_str = pack(">H", [TYPES[value_type]]);
-
-            if (typeof (raw_value) == "number") {
-                raw_value = [raw_value];
-            }
-            var offset = TIFF_HEADER_LENGTH + entries_length + ifd_offset + values.length;
-            var b = _value_to_bytes(raw_value, value_type, offset);
-            var length_str = b[0];
-            var value_str = b[1];
-            var four_bytes_over = b[2];
-
-            entries += key_str + type_str + length_str + value_str;
-            values += four_bytes_over;
-        }
-
-        return [entry_header + entries, values];
-    }
-
-
-
-    function ExifReader(data) {
-        var segments,
-            app1;
-        if (data.slice(0, 2) == "\xff\xd8") { // JPEG
-            segments = splitIntoSegments(data);
-            app1 = getExifSeg(segments);
-            if (app1) {
-                this.tiftag = app1.slice(10);
-            } else {
-                this.tiftag = null;
-            }
-        } else if (["\x49\x49", "\x4d\x4d"].indexOf(data.slice(0, 2)) > -1) { // TIFF
-            this.tiftag = data;
-        } else if (data.slice(0, 4) == "Exif") { // Exif
-            this.tiftag = data.slice(6);
-        } else {
-            throw ("Given file is neither JPEG nor TIFF.");
-        }
-    }
-
-    ExifReader.prototype = {
-        get_ifd: function (pointer, ifd_name) {
-            var ifd_dict = {};
-            var tag_count = unpack(this.endian_mark + "H",
-                this.tiftag.slice(pointer, pointer + 2))[0];
-            var offset = pointer + 2;
-            var t;
-            if (["0th", "1st"].indexOf(ifd_name) > -1) {
-                t = "Image";
-            } else {
-                t = ifd_name;
-            }
-
-            for (var x = 0; x < tag_count; x++) {
-                pointer = offset + 12 * x;
-                var tag = unpack(this.endian_mark + "H",
-                    this.tiftag.slice(pointer, pointer + 2))[0];
-                var value_type = unpack(this.endian_mark + "H",
-                    this.tiftag.slice(pointer + 2, pointer + 4))[0];
-                var value_num = unpack(this.endian_mark + "L",
-                    this.tiftag.slice(pointer + 4, pointer + 8))[0];
-                var value = this.tiftag.slice(pointer + 8, pointer + 12);
-
-                var v_set = [value_type, value_num, value];
-                if (tag in TAGS[t]) {
-                    ifd_dict[tag] = this.convert_value(v_set);
-                }
-            }
-
-            if (ifd_name == "0th") {
-                pointer = offset + 12 * tag_count;
-                ifd_dict["first_ifd_pointer"] = this.tiftag.slice(pointer, pointer + 4);
-            }
-
-            return ifd_dict;
-        },
-
-        convert_value: function (val) {
-            var data = null;
-            var t = val[0];
-            var length = val[1];
-            var value = val[2];
-            var pointer;
-
-            if (t == 1) { // BYTE
-                if (length > 4) {
-                    pointer = unpack(this.endian_mark + "L", value)[0];
-                    data = unpack(this.endian_mark + nStr("B", length),
-                        this.tiftag.slice(pointer, pointer + length));
-                } else {
-                    data = unpack(this.endian_mark + nStr("B", length), value.slice(0, length));
-                }
-            } else if (t == 2) { // ASCII
-                if (length > 4) {
-                    pointer = unpack(this.endian_mark + "L", value)[0];
-                    data = this.tiftag.slice(pointer, pointer + length - 1);
-                } else {
-                    data = value.slice(0, length - 1);
-                }
-            } else if (t == 3) { // SHORT
-                if (length > 2) {
-                    pointer = unpack(this.endian_mark + "L", value)[0];
-                    data = unpack(this.endian_mark + nStr("H", length),
-                        this.tiftag.slice(pointer, pointer + length * 2));
-                } else {
-                    data = unpack(this.endian_mark + nStr("H", length),
-                        value.slice(0, length * 2));
-                }
-            } else if (t == 4) { // LONG
-                if (length > 1) {
-                    pointer = unpack(this.endian_mark + "L", value)[0];
-                    data = unpack(this.endian_mark + nStr("L", length),
-                        this.tiftag.slice(pointer, pointer + length * 4));
-                } else {
-                    data = unpack(this.endian_mark + nStr("L", length),
-                        value);
-                }
-            } else if (t == 5) { // RATIONAL
-                pointer = unpack(this.endian_mark + "L", value)[0];
-                if (length > 1) {
-                    data = [];
-                    for (var x = 0; x < length; x++) {
-                        data.push([unpack(this.endian_mark + "L",
-                                this.tiftag.slice(pointer + x * 8, pointer + 4 + x * 8))[0],
-                                   unpack(this.endian_mark + "L",
-                                this.tiftag.slice(pointer + 4 + x * 8, pointer + 8 + x * 8))[0]
-                                   ]);
-                    }
-                } else {
-                    data = [unpack(this.endian_mark + "L",
-                            this.tiftag.slice(pointer, pointer + 4))[0],
-                            unpack(this.endian_mark + "L",
-                            this.tiftag.slice(pointer + 4, pointer + 8))[0]
-                            ];
-                }
-            } else if (t == 7) { // UNDEFINED BYTES
-                if (length > 4) {
-                    pointer = unpack(this.endian_mark + "L", value)[0];
-                    data = this.tiftag.slice(pointer, pointer + length);
-                } else {
-                    data = value.slice(0, length);
-                }
-            } else if (t == 10) { // SRATIONAL
-                pointer = unpack(this.endian_mark + "L", value)[0];
-                if (length > 1) {
-                    data = [];
-                    for (var x = 0; x < length; x++) {
-                        data.push([unpack(this.endian_mark + "l",
-                                this.tiftag.slice(pointer + x * 8, pointer + 4 + x * 8))[0],
-                                   unpack(this.endian_mark + "l",
-                                this.tiftag.slice(pointer + 4 + x * 8, pointer + 8 + x * 8))[0]
-                                  ]);
-                    }
-                } else {
-                    data = [unpack(this.endian_mark + "l",
-                            this.tiftag.slice(pointer, pointer + 4))[0],
-                            unpack(this.endian_mark + "l",
-                            this.tiftag.slice(pointer + 4, pointer + 8))[0]
-                           ];
-                }
-            } else {
-                throw ("Exif might be wrong. Got incorrect value " +
-                    "type to decode. type:" + t);
-            }
-
-            if ((data instanceof Array) && (data.length == 1)) {
-                return data[0];
-            } else {
-                return data;
-            }
-        },
-    };
-
-
-    if (typeof window !== "undefined" && typeof window.btoa === "function") {
-        var btoa = window.btoa;
-    }
-    if (typeof btoa === "undefined") {
-        var btoa = function (input) {        var output = "";
-            var chr1, chr2, chr3, enc1, enc2, enc3, enc4;
-            var i = 0;
-            var keyStr = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
-
-            while (i < input.length) {
-
-                chr1 = input.charCodeAt(i++);
-                chr2 = input.charCodeAt(i++);
-                chr3 = input.charCodeAt(i++);
-
-                enc1 = chr1 >> 2;
-                enc2 = ((chr1 & 3) << 4) | (chr2 >> 4);
-                enc3 = ((chr2 & 15) << 2) | (chr3 >> 6);
-                enc4 = chr3 & 63;
-
-                if (isNaN(chr2)) {
-                    enc3 = enc4 = 64;
-                } else if (isNaN(chr3)) {
-                    enc4 = 64;
-                }
-
-                output = output +
-                keyStr.charAt(enc1) + keyStr.charAt(enc2) +
-                keyStr.charAt(enc3) + keyStr.charAt(enc4);
-
-            }
-
-            return output;
-        };
-    }
-    
-    
-    if (typeof window !== "undefined" && typeof window.atob === "function") {
-        var atob = window.atob;
-    }
-    if (typeof atob === "undefined") {
-        var atob = function (input) {
-            var output = "";
-            var chr1, chr2, chr3;
-            var enc1, enc2, enc3, enc4;
-            var i = 0;
-            var keyStr = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
-
-            input = input.replace(/[^A-Za-z0-9\+\/\=]/g, "");
-
-            while (i < input.length) {
-
-                enc1 = keyStr.indexOf(input.charAt(i++));
-                enc2 = keyStr.indexOf(input.charAt(i++));
-                enc3 = keyStr.indexOf(input.charAt(i++));
-                enc4 = keyStr.indexOf(input.charAt(i++));
-
-                chr1 = (enc1 << 2) | (enc2 >> 4);
-                chr2 = ((enc2 & 15) << 4) | (enc3 >> 2);
-                chr3 = ((enc3 & 3) << 6) | enc4;
-
-                output = output + String.fromCharCode(chr1);
-
-                if (enc3 != 64) {
-                    output = output + String.fromCharCode(chr2);
-                }
-                if (enc4 != 64) {
-                    output = output + String.fromCharCode(chr3);
-                }
-
-            }
-
-            return output;
-        };
-    }
-
-
-    function getImageSize(imageArray) {
-        var segments = slice2Segments(imageArray);
-        var seg,
-            width,
-            height,
-            SOF = [192, 193, 194, 195, 197, 198, 199, 201, 202, 203, 205, 206, 207];
-
-        for (var x = 0; x < segments.length; x++) {
-            seg = segments[x];
-            if (SOF.indexOf(seg[1]) >= 0) {
-                height = seg[5] * 256 + seg[6];
-                width = seg[7] * 256 + seg[8];
-                break;
-            }
-        }
-        return [width, height];
-    }
-
-
-    function pack(mark, array) {
-        if (!(array instanceof Array)) {
-            throw ("'pack' error. Got invalid type argument.");
-        }
-        if ((mark.length - 1) != array.length) {
-            throw ("'pack' error. " + (mark.length - 1) + " marks, " + array.length + " elements.");
-        }
-
-        var littleEndian;
-        if (mark[0] == "<") {
-            littleEndian = true;
-        } else if (mark[0] == ">") {
-            littleEndian = false;
-        } else {
-            throw ("");
-        }
-        var packed = "";
-        var p = 1;
-        var val = null;
-        var c = null;
-        var valStr = null;
-
-        while (c = mark[p]) {
-            if (c.toLowerCase() == "b") {
-                val = array[p - 1];
-                if ((c == "b") && (val < 0)) {
-                    val += 0x100;
-                }
-                if ((val > 0xff) || (val < 0)) {
-                    throw ("'pack' error.");
-                } else {
-                    valStr = String.fromCharCode(val);
-                }
-            } else if (c == "H") {
-                val = array[p - 1];
-                if ((val > 0xffff) || (val < 0)) {
-                    throw ("'pack' error.");
-                } else {
-                    valStr = String.fromCharCode(Math.floor((val % 0x10000) / 0x100)) +
-                        String.fromCharCode(val % 0x100);
-                    if (littleEndian) {
-                        valStr = valStr.split("").reverse().join("");
-                    }
-                }
-            } else if (c.toLowerCase() == "l") {
-                val = array[p - 1];
-                if ((c == "l") && (val < 0)) {
-                    val += 0x100000000;
-                }
-                if ((val > 0xffffffff) || (val < 0)) {
-                    throw ("'pack' error.");
-                } else {
-                    valStr = String.fromCharCode(Math.floor(val / 0x1000000)) +
-                        String.fromCharCode(Math.floor((val % 0x1000000) / 0x10000)) +
-                        String.fromCharCode(Math.floor((val % 0x10000) / 0x100)) +
-                        String.fromCharCode(val % 0x100);
-                    if (littleEndian) {
-                        valStr = valStr.split("").reverse().join("");
-                    }
-                }
-            } else {
-                throw ("'pack' error.");
-            }
-
-            packed += valStr;
-            p += 1;
-        }
-
-        return packed;
-    }
-
-    function unpack(mark, str) {
-        if (typeof (str) != "string") {
-            throw ("'unpack' error. Got invalid type argument.");
-        }
-        var l = 0;
-        for (var markPointer = 1; markPointer < mark.length; markPointer++) {
-            if (mark[markPointer].toLowerCase() == "b") {
-                l += 1;
-            } else if (mark[markPointer].toLowerCase() == "h") {
-                l += 2;
-            } else if (mark[markPointer].toLowerCase() == "l") {
-                l += 4;
-            } else {
-                throw ("'unpack' error. Got invalid mark.");
-            }
-        }
-
-        if (l != str.length) {
-            throw ("'unpack' error. Mismatch between symbol and string length. " + l + ":" + str.length);
-        }
-
-        var littleEndian;
-        if (mark[0] == "<") {
-            littleEndian = true;
-        } else if (mark[0] == ">") {
-            littleEndian = false;
-        } else {
-            throw ("'unpack' error.");
-        }
-        var unpacked = [];
-        var strPointer = 0;
-        var p = 1;
-        var val = null;
-        var c = null;
-        var length = null;
-        var sliced = "";
-
-        while (c = mark[p]) {
-            if (c.toLowerCase() == "b") {
-                length = 1;
-                sliced = str.slice(strPointer, strPointer + length);
-                val = sliced.charCodeAt(0);
-                if ((c == "b") && (val >= 0x80)) {
-                    val -= 0x100;
-                }
-            } else if (c == "H") {
-                length = 2;
-                sliced = str.slice(strPointer, strPointer + length);
-                if (littleEndian) {
-                    sliced = sliced.split("").reverse().join("");
-                }
-                val = sliced.charCodeAt(0) * 0x100 +
-                    sliced.charCodeAt(1);
-            } else if (c.toLowerCase() == "l") {
-                length = 4;
-                sliced = str.slice(strPointer, strPointer + length);
-                if (littleEndian) {
-                    sliced = sliced.split("").reverse().join("");
-                }
-                val = sliced.charCodeAt(0) * 0x1000000 +
-                    sliced.charCodeAt(1) * 0x10000 +
-                    sliced.charCodeAt(2) * 0x100 +
-                    sliced.charCodeAt(3);
-                if ((c == "l") && (val >= 0x80000000)) {
-                    val -= 0x100000000;
-                }
-            } else {
-                throw ("'unpack' error. " + c);
-            }
-
-            unpacked.push(val);
-            strPointer += length;
-            p += 1;
-        }
-
-        return unpacked;
-    }
-
-    function nStr(ch, num) {
-        var str = "";
-        for (var i = 0; i < num; i++) {
-            str += ch;
-        }
-        return str;
-    }
-
-    function splitIntoSegments(data) {
-        if (data.slice(0, 2) != "\xff\xd8") {
-            throw ("Given data isn't JPEG.");
-        }
-
-        var head = 2;
-        var segments = ["\xff\xd8"];
-        while (true) {
-            if (data.slice(head, head + 2) == "\xff\xda") {
-                segments.push(data.slice(head));
-                break;
-            } else {
-                var length = unpack(">H", data.slice(head + 2, head + 4))[0];
-                var endPoint = head + length + 2;
-                segments.push(data.slice(head, endPoint));
-                head = endPoint;
-            }
-
-            if (head >= data.length) {
-                throw ("Wrong JPEG data.");
-            }
-        }
-        return segments;
-    }
-
-
-    function getExifSeg(segments) {
-        var seg;
-        for (var i = 0; i < segments.length; i++) {
-            seg = segments[i];
-            if (seg.slice(0, 2) == "\xff\xe1" &&
-                   seg.slice(4, 10) == "Exif\x00\x00") {
-                return seg;
-            }
-        }
-        return null;
-    }
-
-
-    function mergeSegments(segments, exif) {
-        
-        if (segments[1].slice(0, 2) == "\xff\xe0" &&
-            (segments[2].slice(0, 2) == "\xff\xe1" &&
-             segments[2].slice(4, 10) == "Exif\x00\x00")) {
-            if (exif) {
-                segments[2] = exif;
-                segments = ["\xff\xd8"].concat(segments.slice(2));
-            } else if (exif == null) {
-                segments = segments.slice(0, 2).concat(segments.slice(3));
-            } else {
-                segments = segments.slice(0).concat(segments.slice(2));
-            }
-        } else if (segments[1].slice(0, 2) == "\xff\xe0") {
-            if (exif) {
-                segments[1] = exif;
-            }
-        } else if (segments[1].slice(0, 2) == "\xff\xe1" &&
-                   segments[1].slice(4, 10) == "Exif\x00\x00") {
-            if (exif) {
-                segments[1] = exif;
-            } else if (exif == null) {
-                segments = segments.slice(0).concat(segments.slice(2));
-            }
-        } else {
-            if (exif) {
-                segments = [segments[0], exif].concat(segments.slice(1));
-            }
-        }
-        
-        return segments.join("");
-    }
-
-
-    function toHex(str) {
-        var hexStr = "";
-        for (var i = 0; i < str.length; i++) {
-            var h = str.charCodeAt(i);
-            var hex = ((h < 10) ? "0" : "") + h.toString(16);
-            hexStr += hex + " ";
-        }
-        return hexStr;
-    }
-
-
-    var TYPES = {
-        "Byte": 1,
-        "Ascii": 2,
-        "Short": 3,
-        "Long": 4,
-        "Rational": 5,
-        "Undefined": 7,
-        "SLong": 9,
-        "SRational": 10
-    };
-
-
-    var TAGS = {
-        'Image': {
-            11: {
-                'name': 'ProcessingSoftware',
-                'type': 'Ascii'
-            },
-            254: {
-                'name': 'NewSubfileType',
-                'type': 'Long'
-            },
-            255: {
-                'name': 'SubfileType',
-                'type': 'Short'
-            },
-            256: {
-                'name': 'ImageWidth',
-                'type': 'Long'
-            },
-            257: {
-                'name': 'ImageLength',
-                'type': 'Long'
-            },
-            258: {
-                'name': 'BitsPerSample',
-                'type': 'Short'
-            },
-            259: {
-                'name': 'Compression',
-                'type': 'Short'
-            },
-            262: {
-                'name': 'PhotometricInterpretation',
-                'type': 'Short'
-            },
-            263: {
-                'name': 'Threshholding',
-                'type': 'Short'
-            },
-            264: {
-                'name': 'CellWidth',
-                'type': 'Short'
-            },
-            265: {
-                'name': 'CellLength',
-                'type': 'Short'
-            },
-            266: {
-                'name': 'FillOrder',
-                'type': 'Short'
-            },
-            269: {
-                'name': 'DocumentName',
-                'type': 'Ascii'
-            },
-            270: {
-                'name': 'ImageDescription',
-                'type': 'Ascii'
-            },
-            271: {
-                'name': 'Make',
-                'type': 'Ascii'
-            },
-            272: {
-                'name': 'Model',
-                'type': 'Ascii'
-            },
-            273: {
-                'name': 'StripOffsets',
-                'type': 'Long'
-            },
-            274: {
-                'name': 'Orientation',
-                'type': 'Short'
-            },
-            277: {
-                'name': 'SamplesPerPixel',
-                'type': 'Short'
-            },
-            278: {
-                'name': 'RowsPerStrip',
-                'type': 'Long'
-            },
-            279: {
-                'name': 'StripByteCounts',
-                'type': 'Long'
-            },
-            282: {
-                'name': 'XResolution',
-                'type': 'Rational'
-            },
-            283: {
-                'name': 'YResolution',
-                'type': 'Rational'
-            },
-            284: {
-                'name': 'PlanarConfiguration',
-                'type': 'Short'
-            },
-            290: {
-                'name': 'GrayResponseUnit',
-                'type': 'Short'
-            },
-            291: {
-                'name': 'GrayResponseCurve',
-                'type': 'Short'
-            },
-            292: {
-                'name': 'T4Options',
-                'type': 'Long'
-            },
-            293: {
-                'name': 'T6Options',
-                'type': 'Long'
-            },
-            296: {
-                'name': 'ResolutionUnit',
-                'type': 'Short'
-            },
-            301: {
-                'name': 'TransferFunction',
-                'type': 'Short'
-            },
-            305: {
-                'name': 'Software',
-                'type': 'Ascii'
-            },
-            306: {
-                'name': 'DateTime',
-                'type': 'Ascii'
-            },
-            315: {
-                'name': 'Artist',
-                'type': 'Ascii'
-            },
-            316: {
-                'name': 'HostComputer',
-                'type': 'Ascii'
-            },
-            317: {
-                'name': 'Predictor',
-                'type': 'Short'
-            },
-            318: {
-                'name': 'WhitePoint',
-                'type': 'Rational'
-            },
-            319: {
-                'name': 'PrimaryChromaticities',
-                'type': 'Rational'
-            },
-            320: {
-                'name': 'ColorMap',
-                'type': 'Short'
-            },
-            321: {
-                'name': 'HalftoneHints',
-                'type': 'Short'
-            },
-            322: {
-                'name': 'TileWidth',
-                'type': 'Short'
-            },
-            323: {
-                'name': 'TileLength',
-                'type': 'Short'
-            },
-            324: {
-                'name': 'TileOffsets',
-                'type': 'Short'
-            },
-            325: {
-                'name': 'TileByteCounts',
-                'type': 'Short'
-            },
-            330: {
-                'name': 'SubIFDs',
-                'type': 'Long'
-            },
-            332: {
-                'name': 'InkSet',
-                'type': 'Short'
-            },
-            333: {
-                'name': 'InkNames',
-                'type': 'Ascii'
-            },
-            334: {
-                'name': 'NumberOfInks',
-                'type': 'Short'
-            },
-            336: {
-                'name': 'DotRange',
-                'type': 'Byte'
-            },
-            337: {
-                'name': 'TargetPrinter',
-                'type': 'Ascii'
-            },
-            338: {
-                'name': 'ExtraSamples',
-                'type': 'Short'
-            },
-            339: {
-                'name': 'SampleFormat',
-                'type': 'Short'
-            },
-            340: {
-                'name': 'SMinSampleValue',
-                'type': 'Short'
-            },
-            341: {
-                'name': 'SMaxSampleValue',
-                'type': 'Short'
-            },
-            342: {
-                'name': 'TransferRange',
-                'type': 'Short'
-            },
-            343: {
-                'name': 'ClipPath',
-                'type': 'Byte'
-            },
-            344: {
-                'name': 'XClipPathUnits',
-                'type': 'Long'
-            },
-            345: {
-                'name': 'YClipPathUnits',
-                'type': 'Long'
-            },
-            346: {
-                'name': 'Indexed',
-                'type': 'Short'
-            },
-            347: {
-                'name': 'JPEGTables',
-                'type': 'Undefined'
-            },
-            351: {
-                'name': 'OPIProxy',
-                'type': 'Short'
-            },
-            512: {
-                'name': 'JPEGProc',
-                'type': 'Long'
-            },
-            513: {
-                'name': 'JPEGInterchangeFormat',
-                'type': 'Long'
-            },
-            514: {
-                'name': 'JPEGInterchangeFormatLength',
-                'type': 'Long'
-            },
-            515: {
-                'name': 'JPEGRestartInterval',
-                'type': 'Short'
-            },
-            517: {
-                'name': 'JPEGLosslessPredictors',
-                'type': 'Short'
-            },
-            518: {
-                'name': 'JPEGPointTransforms',
-                'type': 'Short'
-            },
-            519: {
-                'name': 'JPEGQTables',
-                'type': 'Long'
-            },
-            520: {
-                'name': 'JPEGDCTables',
-                'type': 'Long'
-            },
-            521: {
-                'name': 'JPEGACTables',
-                'type': 'Long'
-            },
-            529: {
-                'name': 'YCbCrCoefficients',
-                'type': 'Rational'
-            },
-            530: {
-                'name': 'YCbCrSubSampling',
-                'type': 'Short'
-            },
-            531: {
-                'name': 'YCbCrPositioning',
-                'type': 'Short'
-            },
-            532: {
-                'name': 'ReferenceBlackWhite',
-                'type': 'Rational'
-            },
-            700: {
-                'name': 'XMLPacket',
-                'type': 'Byte'
-            },
-            18246: {
-                'name': 'Rating',
-                'type': 'Short'
-            },
-            18249: {
-                'name': 'RatingPercent',
-                'type': 'Short'
-            },
-            32781: {
-                'name': 'ImageID',
-                'type': 'Ascii'
-            },
-            33421: {
-                'name': 'CFARepeatPatternDim',
-                'type': 'Short'
-            },
-            33422: {
-                'name': 'CFAPattern',
-                'type': 'Byte'
-            },
-            33423: {
-                'name': 'BatteryLevel',
-                'type': 'Rational'
-            },
-            33432: {
-                'name': 'Copyright',
-                'type': 'Ascii'
-            },
-            33434: {
-                'name': 'ExposureTime',
-                'type': 'Rational'
-            },
-            34377: {
-                'name': 'ImageResources',
-                'type': 'Byte'
-            },
-            34665: {
-                'name': 'ExifTag',
-                'type': 'Long'
-            },
-            34675: {
-                'name': 'InterColorProfile',
-                'type': 'Undefined'
-            },
-            34853: {
-                'name': 'GPSTag',
-                'type': 'Long'
-            },
-            34857: {
-                'name': 'Interlace',
-                'type': 'Short'
-            },
-            34858: {
-                'name': 'TimeZoneOffset',
-                'type': 'Long'
-            },
-            34859: {
-                'name': 'SelfTimerMode',
-                'type': 'Short'
-            },
-            37387: {
-                'name': 'FlashEnergy',
-                'type': 'Rational'
-            },
-            37388: {
-                'name': 'SpatialFrequencyResponse',
-                'type': 'Undefined'
-            },
-            37389: {
-                'name': 'Noise',
-                'type': 'Undefined'
-            },
-            37390: {
-                'name': 'FocalPlaneXResolution',
-                'type': 'Rational'
-            },
-            37391: {
-                'name': 'FocalPlaneYResolution',
-                'type': 'Rational'
-            },
-            37392: {
-                'name': 'FocalPlaneResolutionUnit',
-                'type': 'Short'
-            },
-            37393: {
-                'name': 'ImageNumber',
-                'type': 'Long'
-            },
-            37394: {
-                'name': 'SecurityClassification',
-                'type': 'Ascii'
-            },
-            37395: {
-                'name': 'ImageHistory',
-                'type': 'Ascii'
-            },
-            37397: {
-                'name': 'ExposureIndex',
-                'type': 'Rational'
-            },
-            37398: {
-                'name': 'TIFFEPStandardID',
-                'type': 'Byte'
-            },
-            37399: {
-                'name': 'SensingMethod',
-                'type': 'Short'
-            },
-            40091: {
-                'name': 'XPTitle',
-                'type': 'Byte'
-            },
-            40092: {
-                'name': 'XPComment',
-                'type': 'Byte'
-            },
-            40093: {
-                'name': 'XPAuthor',
-                'type': 'Byte'
-            },
-            40094: {
-                'name': 'XPKeywords',
-                'type': 'Byte'
-            },
-            40095: {
-                'name': 'XPSubject',
-                'type': 'Byte'
-            },
-            50341: {
-                'name': 'PrintImageMatching',
-                'type': 'Undefined'
-            },
-            50706: {
-                'name': 'DNGVersion',
-                'type': 'Byte'
-            },
-            50707: {
-                'name': 'DNGBackwardVersion',
-                'type': 'Byte'
-            },
-            50708: {
-                'name': 'UniqueCameraModel',
-                'type': 'Ascii'
-            },
-            50709: {
-                'name': 'LocalizedCameraModel',
-                'type': 'Byte'
-            },
-            50710: {
-                'name': 'CFAPlaneColor',
-                'type': 'Byte'
-            },
-            50711: {
-                'name': 'CFALayout',
-                'type': 'Short'
-            },
-            50712: {
-                'name': 'LinearizationTable',
-                'type': 'Short'
-            },
-            50713: {
-                'name': 'BlackLevelRepeatDim',
-                'type': 'Short'
-            },
-            50714: {
-                'name': 'BlackLevel',
-                'type': 'Rational'
-            },
-            50715: {
-                'name': 'BlackLevelDeltaH',
-                'type': 'SRational'
-            },
-            50716: {
-                'name': 'BlackLevelDeltaV',
-                'type': 'SRational'
-            },
-            50717: {
-                'name': 'WhiteLevel',
-                'type': 'Short'
-            },
-            50718: {
-                'name': 'DefaultScale',
-                'type': 'Rational'
-            },
-            50719: {
-                'name': 'DefaultCropOrigin',
-                'type': 'Short'
-            },
-            50720: {
-                'name': 'DefaultCropSize',
-                'type': 'Short'
-            },
-            50721: {
-                'name': 'ColorMatrix1',
-                'type': 'SRational'
-            },
-            50722: {
-                'name': 'ColorMatrix2',
-                'type': 'SRational'
-            },
-            50723: {
-                'name': 'CameraCalibration1',
-                'type': 'SRational'
-            },
-            50724: {
-                'name': 'CameraCalibration2',
-                'type': 'SRational'
-            },
-            50725: {
-                'name': 'ReductionMatrix1',
-                'type': 'SRational'
-            },
-            50726: {
-                'name': 'ReductionMatrix2',
-                'type': 'SRational'
-            },
-            50727: {
-                'name': 'AnalogBalance',
-                'type': 'Rational'
-            },
-            50728: {
-                'name': 'AsShotNeutral',
-                'type': 'Short'
-            },
-            50729: {
-                'name': 'AsShotWhiteXY',
-                'type': 'Rational'
-            },
-            50730: {
-                'name': 'BaselineExposure',
-                'type': 'SRational'
-            },
-            50731: {
-                'name': 'BaselineNoise',
-                'type': 'Rational'
-            },
-            50732: {
-                'name': 'BaselineSharpness',
-                'type': 'Rational'
-            },
-            50733: {
-                'name': 'BayerGreenSplit',
-                'type': 'Long'
-            },
-            50734: {
-                'name': 'LinearResponseLimit',
-                'type': 'Rational'
-            },
-            50735: {
-                'name': 'CameraSerialNumber',
-                'type': 'Ascii'
-            },
-            50736: {
-                'name': 'LensInfo',
-                'type': 'Rational'
-            },
-            50737: {
-                'name': 'ChromaBlurRadius',
-                'type': 'Rational'
-            },
-            50738: {
-                'name': 'AntiAliasStrength',
-                'type': 'Rational'
-            },
-            50739: {
-                'name': 'ShadowScale',
-                'type': 'SRational'
-            },
-            50740: {
-                'name': 'DNGPrivateData',
-                'type': 'Byte'
-            },
-            50741: {
-                'name': 'MakerNoteSafety',
-                'type': 'Short'
-            },
-            50778: {
-                'name': 'CalibrationIlluminant1',
-                'type': 'Short'
-            },
-            50779: {
-                'name': 'CalibrationIlluminant2',
-                'type': 'Short'
-            },
-            50780: {
-                'name': 'BestQualityScale',
-                'type': 'Rational'
-            },
-            50781: {
-                'name': 'RawDataUniqueID',
-                'type': 'Byte'
-            },
-            50827: {
-                'name': 'OriginalRawFileName',
-                'type': 'Byte'
-            },
-            50828: {
-                'name': 'OriginalRawFileData',
-                'type': 'Undefined'
-            },
-            50829: {
-                'name': 'ActiveArea',
-                'type': 'Short'
-            },
-            50830: {
-                'name': 'MaskedAreas',
-                'type': 'Short'
-            },
-            50831: {
-                'name': 'AsShotICCProfile',
-                'type': 'Undefined'
-            },
-            50832: {
-                'name': 'AsShotPreProfileMatrix',
-                'type': 'SRational'
-            },
-            50833: {
-                'name': 'CurrentICCProfile',
-                'type': 'Undefined'
-            },
-            50834: {
-                'name': 'CurrentPreProfileMatrix',
-                'type': 'SRational'
-            },
-            50879: {
-                'name': 'ColorimetricReference',
-                'type': 'Short'
-            },
-            50931: {
-                'name': 'CameraCalibrationSignature',
-                'type': 'Byte'
-            },
-            50932: {
-                'name': 'ProfileCalibrationSignature',
-                'type': 'Byte'
-            },
-            50934: {
-                'name': 'AsShotProfileName',
-                'type': 'Byte'
-            },
-            50935: {
-                'name': 'NoiseReductionApplied',
-                'type': 'Rational'
-            },
-            50936: {
-                'name': 'ProfileName',
-                'type': 'Byte'
-            },
-            50937: {
-                'name': 'ProfileHueSatMapDims',
-                'type': 'Long'
-            },
-            50938: {
-                'name': 'ProfileHueSatMapData1',
-                'type': 'Float'
-            },
-            50939: {
-                'name': 'ProfileHueSatMapData2',
-                'type': 'Float'
-            },
-            50940: {
-                'name': 'ProfileToneCurve',
-                'type': 'Float'
-            },
-            50941: {
-                'name': 'ProfileEmbedPolicy',
-                'type': 'Long'
-            },
-            50942: {
-                'name': 'ProfileCopyright',
-                'type': 'Byte'
-            },
-            50964: {
-                'name': 'ForwardMatrix1',
-                'type': 'SRational'
-            },
-            50965: {
-                'name': 'ForwardMatrix2',
-                'type': 'SRational'
-            },
-            50966: {
-                'name': 'PreviewApplicationName',
-                'type': 'Byte'
-            },
-            50967: {
-                'name': 'PreviewApplicationVersion',
-                'type': 'Byte'
-            },
-            50968: {
-                'name': 'PreviewSettingsName',
-                'type': 'Byte'
-            },
-            50969: {
-                'name': 'PreviewSettingsDigest',
-                'type': 'Byte'
-            },
-            50970: {
-                'name': 'PreviewColorSpace',
-                'type': 'Long'
-            },
-            50971: {
-                'name': 'PreviewDateTime',
-                'type': 'Ascii'
-            },
-            50972: {
-                'name': 'RawImageDigest',
-                'type': 'Undefined'
-            },
-            50973: {
-                'name': 'OriginalRawFileDigest',
-                'type': 'Undefined'
-            },
-            50974: {
-                'name': 'SubTileBlockSize',
-                'type': 'Long'
-            },
-            50975: {
-                'name': 'RowInterleaveFactor',
-                'type': 'Long'
-            },
-            50981: {
-                'name': 'ProfileLookTableDims',
-                'type': 'Long'
-            },
-            50982: {
-                'name': 'ProfileLookTableData',
-                'type': 'Float'
-            },
-            51008: {
-                'name': 'OpcodeList1',
-                'type': 'Undefined'
-            },
-            51009: {
-                'name': 'OpcodeList2',
-                'type': 'Undefined'
-            },
-            51022: {
-                'name': 'OpcodeList3',
-                'type': 'Undefined'
-            }
-        },
-        'Exif': {
-            33434: {
-                'name': 'ExposureTime',
-                'type': 'Rational'
-            },
-            33437: {
-                'name': 'FNumber',
-                'type': 'Rational'
-            },
-            34850: {
-                'name': 'ExposureProgram',
-                'type': 'Short'
-            },
-            34852: {
-                'name': 'SpectralSensitivity',
-                'type': 'Ascii'
-            },
-            34855: {
-                'name': 'ISOSpeedRatings',
-                'type': 'Short'
-            },
-            34856: {
-                'name': 'OECF',
-                'type': 'Undefined'
-            },
-            34864: {
-                'name': 'SensitivityType',
-                'type': 'Short'
-            },
-            34865: {
-                'name': 'StandardOutputSensitivity',
-                'type': 'Long'
-            },
-            34866: {
-                'name': 'RecommendedExposureIndex',
-                'type': 'Long'
-            },
-            34867: {
-                'name': 'ISOSpeed',
-                'type': 'Long'
-            },
-            34868: {
-                'name': 'ISOSpeedLatitudeyyy',
-                'type': 'Long'
-            },
-            34869: {
-                'name': 'ISOSpeedLatitudezzz',
-                'type': 'Long'
-            },
-            36864: {
-                'name': 'ExifVersion',
-                'type': 'Undefined'
-            },
-            36867: {
-                'name': 'DateTimeOriginal',
-                'type': 'Ascii'
-            },
-            36868: {
-                'name': 'DateTimeDigitized',
-                'type': 'Ascii'
-            },
-            37121: {
-                'name': 'ComponentsConfiguration',
-                'type': 'Undefined'
-            },
-            37122: {
-                'name': 'CompressedBitsPerPixel',
-                'type': 'Rational'
-            },
-            37377: {
-                'name': 'ShutterSpeedValue',
-                'type': 'SRational'
-            },
-            37378: {
-                'name': 'ApertureValue',
-                'type': 'Rational'
-            },
-            37379: {
-                'name': 'BrightnessValue',
-                'type': 'SRational'
-            },
-            37380: {
-                'name': 'ExposureBiasValue',
-                'type': 'SRational'
-            },
-            37381: {
-                'name': 'MaxApertureValue',
-                'type': 'Rational'
-            },
-            37382: {
-                'name': 'SubjectDistance',
-                'type': 'Rational'
-            },
-            37383: {
-                'name': 'MeteringMode',
-                'type': 'Short'
-            },
-            37384: {
-                'name': 'LightSource',
-                'type': 'Short'
-            },
-            37385: {
-                'name': 'Flash',
-                'type': 'Short'
-            },
-            37386: {
-                'name': 'FocalLength',
-                'type': 'Rational'
-            },
-            37396: {
-                'name': 'SubjectArea',
-                'type': 'Short'
-            },
-            37500: {
-                'name': 'MakerNote',
-                'type': 'Undefined'
-            },
-            37510: {
-                'name': 'UserComment',
-                'type': 'Ascii'
-            },
-            37520: {
-                'name': 'SubSecTime',
-                'type': 'Ascii'
-            },
-            37521: {
-                'name': 'SubSecTimeOriginal',
-                'type': 'Ascii'
-            },
-            37522: {
-                'name': 'SubSecTimeDigitized',
-                'type': 'Ascii'
-            },
-            40960: {
-                'name': 'FlashpixVersion',
-                'type': 'Undefined'
-            },
-            40961: {
-                'name': 'ColorSpace',
-                'type': 'Short'
-            },
-            40962: {
-                'name': 'PixelXDimension',
-                'type': 'Long'
-            },
-            40963: {
-                'name': 'PixelYDimension',
-                'type': 'Long'
-            },
-            40964: {
-                'name': 'RelatedSoundFile',
-                'type': 'Ascii'
-            },
-            40965: {
-                'name': 'InteroperabilityTag',
-                'type': 'Long'
-            },
-            41483: {
-                'name': 'FlashEnergy',
-                'type': 'Rational'
-            },
-            41484: {
-                'name': 'SpatialFrequencyResponse',
-                'type': 'Undefined'
-            },
-            41486: {
-                'name': 'FocalPlaneXResolution',
-                'type': 'Rational'
-            },
-            41487: {
-                'name': 'FocalPlaneYResolution',
-                'type': 'Rational'
-            },
-            41488: {
-                'name': 'FocalPlaneResolutionUnit',
-                'type': 'Short'
-            },
-            41492: {
-                'name': 'SubjectLocation',
-                'type': 'Short'
-            },
-            41493: {
-                'name': 'ExposureIndex',
-                'type': 'Rational'
-            },
-            41495: {
-                'name': 'SensingMethod',
-                'type': 'Short'
-            },
-            41728: {
-                'name': 'FileSource',
-                'type': 'Undefined'
-            },
-            41729: {
-                'name': 'SceneType',
-                'type': 'Undefined'
-            },
-            41730: {
-                'name': 'CFAPattern',
-                'type': 'Undefined'
-            },
-            41985: {
-                'name': 'CustomRendered',
-                'type': 'Short'
-            },
-            41986: {
-                'name': 'ExposureMode',
-                'type': 'Short'
-            },
-            41987: {
-                'name': 'WhiteBalance',
-                'type': 'Short'
-            },
-            41988: {
-                'name': 'DigitalZoomRatio',
-                'type': 'Rational'
-            },
-            41989: {
-                'name': 'FocalLengthIn35mmFilm',
-                'type': 'Short'
-            },
-            41990: {
-                'name': 'SceneCaptureType',
-                'type': 'Short'
-            },
-            41991: {
-                'name': 'GainControl',
-                'type': 'Short'
-            },
-            41992: {
-                'name': 'Contrast',
-                'type': 'Short'
-            },
-            41993: {
-                'name': 'Saturation',
-                'type': 'Short'
-            },
-            41994: {
-                'name': 'Sharpness',
-                'type': 'Short'
-            },
-            41995: {
-                'name': 'DeviceSettingDescription',
-                'type': 'Undefined'
-            },
-            41996: {
-                'name': 'SubjectDistanceRange',
-                'type': 'Short'
-            },
-            42016: {
-                'name': 'ImageUniqueID',
-                'type': 'Ascii'
-            },
-            42032: {
-                'name': 'CameraOwnerName',
-                'type': 'Ascii'
-            },
-            42033: {
-                'name': 'BodySerialNumber',
-                'type': 'Ascii'
-            },
-            42034: {
-                'name': 'LensSpecification',
-                'type': 'Rational'
-            },
-            42035: {
-                'name': 'LensMake',
-                'type': 'Ascii'
-            },
-            42036: {
-                'name': 'LensModel',
-                'type': 'Ascii'
-            },
-            42037: {
-                'name': 'LensSerialNumber',
-                'type': 'Ascii'
-            },
-            42240: {
-                'name': 'Gamma',
-                'type': 'Rational'
-            }
-        },
-        'GPS': {
-            0: {
-                'name': 'GPSVersionID',
-                'type': 'Byte'
-            },
-            1: {
-                'name': 'GPSLatitudeRef',
-                'type': 'Ascii'
-            },
-            2: {
-                'name': 'GPSLatitude',
-                'type': 'Rational'
-            },
-            3: {
-                'name': 'GPSLongitudeRef',
-                'type': 'Ascii'
-            },
-            4: {
-                'name': 'GPSLongitude',
-                'type': 'Rational'
-            },
-            5: {
-                'name': 'GPSAltitudeRef',
-                'type': 'Byte'
-            },
-            6: {
-                'name': 'GPSAltitude',
-                'type': 'Rational'
-            },
-            7: {
-                'name': 'GPSTimeStamp',
-                'type': 'Rational'
-            },
-            8: {
-                'name': 'GPSSatellites',
-                'type': 'Ascii'
-            },
-            9: {
-                'name': 'GPSStatus',
-                'type': 'Ascii'
-            },
-            10: {
-                'name': 'GPSMeasureMode',
-                'type': 'Ascii'
-            },
-            11: {
-                'name': 'GPSDOP',
-                'type': 'Rational'
-            },
-            12: {
-                'name': 'GPSSpeedRef',
-                'type': 'Ascii'
-            },
-            13: {
-                'name': 'GPSSpeed',
-                'type': 'Rational'
-            },
-            14: {
-                'name': 'GPSTrackRef',
-                'type': 'Ascii'
-            },
-            15: {
-                'name': 'GPSTrack',
-                'type': 'Rational'
-            },
-            16: {
-                'name': 'GPSImgDirectionRef',
-                'type': 'Ascii'
-            },
-            17: {
-                'name': 'GPSImgDirection',
-                'type': 'Rational'
-            },
-            18: {
-                'name': 'GPSMapDatum',
-                'type': 'Ascii'
-            },
-            19: {
-                'name': 'GPSDestLatitudeRef',
-                'type': 'Ascii'
-            },
-            20: {
-                'name': 'GPSDestLatitude',
-                'type': 'Rational'
-            },
-            21: {
-                'name': 'GPSDestLongitudeRef',
-                'type': 'Ascii'
-            },
-            22: {
-                'name': 'GPSDestLongitude',
-                'type': 'Rational'
-            },
-            23: {
-                'name': 'GPSDestBearingRef',
-                'type': 'Ascii'
-            },
-            24: {
-                'name': 'GPSDestBearing',
-                'type': 'Rational'
-            },
-            25: {
-                'name': 'GPSDestDistanceRef',
-                'type': 'Ascii'
-            },
-            26: {
-                'name': 'GPSDestDistance',
-                'type': 'Rational'
-            },
-            27: {
-                'name': 'GPSProcessingMethod',
-                'type': 'Undefined'
-            },
-            28: {
-                'name': 'GPSAreaInformation',
-                'type': 'Undefined'
-            },
-            29: {
-                'name': 'GPSDateStamp',
-                'type': 'Ascii'
-            },
-            30: {
-                'name': 'GPSDifferential',
-                'type': 'Short'
-            },
-            31: {
-                'name': 'GPSHPositioningError',
-                'type': 'Rational'
-            }
-        },
-        'Interop': {
-            1: {
-                'name': 'InteroperabilityIndex',
-                'type': 'Ascii'
-            }
-        },
-    };
-    TAGS["0th"] = TAGS["Image"];
-    TAGS["1st"] = TAGS["Image"];
-    that.TAGS = TAGS;
-
-    
-    that.ImageIFD = {
-        ProcessingSoftware:11,
-        NewSubfileType:254,
-        SubfileType:255,
-        ImageWidth:256,
-        ImageLength:257,
-        BitsPerSample:258,
-        Compression:259,
-        PhotometricInterpretation:262,
-        Threshholding:263,
-        CellWidth:264,
-        CellLength:265,
-        FillOrder:266,
-        DocumentName:269,
-        ImageDescription:270,
-        Make:271,
-        Model:272,
-        StripOffsets:273,
-        Orientation:274,
-        SamplesPerPixel:277,
-        RowsPerStrip:278,
-        StripByteCounts:279,
-        XResolution:282,
-        YResolution:283,
-        PlanarConfiguration:284,
-        GrayResponseUnit:290,
-        GrayResponseCurve:291,
-        T4Options:292,
-        T6Options:293,
-        ResolutionUnit:296,
-        TransferFunction:301,
-        Software:305,
-        DateTime:306,
-        Artist:315,
-        HostComputer:316,
-        Predictor:317,
-        WhitePoint:318,
-        PrimaryChromaticities:319,
-        ColorMap:320,
-        HalftoneHints:321,
-        TileWidth:322,
-        TileLength:323,
-        TileOffsets:324,
-        TileByteCounts:325,
-        SubIFDs:330,
-        InkSet:332,
-        InkNames:333,
-        NumberOfInks:334,
-        DotRange:336,
-        TargetPrinter:337,
-        ExtraSamples:338,
-        SampleFormat:339,
-        SMinSampleValue:340,
-        SMaxSampleValue:341,
-        TransferRange:342,
-        ClipPath:343,
-        XClipPathUnits:344,
-        YClipPathUnits:345,
-        Indexed:346,
-        JPEGTables:347,
-        OPIProxy:351,
-        JPEGProc:512,
-        JPEGInterchangeFormat:513,
-        JPEGInterchangeFormatLength:514,
-        JPEGRestartInterval:515,
-        JPEGLosslessPredictors:517,
-        JPEGPointTransforms:518,
-        JPEGQTables:519,
-        JPEGDCTables:520,
-        JPEGACTables:521,
-        YCbCrCoefficients:529,
-        YCbCrSubSampling:530,
-        YCbCrPositioning:531,
-        ReferenceBlackWhite:532,
-        XMLPacket:700,
-        Rating:18246,
-        RatingPercent:18249,
-        ImageID:32781,
-        CFARepeatPatternDim:33421,
-        CFAPattern:33422,
-        BatteryLevel:33423,
-        Copyright:33432,
-        ExposureTime:33434,
-        ImageResources:34377,
-        ExifTag:34665,
-        InterColorProfile:34675,
-        GPSTag:34853,
-        Interlace:34857,
-        TimeZoneOffset:34858,
-        SelfTimerMode:34859,
-        FlashEnergy:37387,
-        SpatialFrequencyResponse:37388,
-        Noise:37389,
-        FocalPlaneXResolution:37390,
-        FocalPlaneYResolution:37391,
-        FocalPlaneResolutionUnit:37392,
-        ImageNumber:37393,
-        SecurityClassification:37394,
-        ImageHistory:37395,
-        ExposureIndex:37397,
-        TIFFEPStandardID:37398,
-        SensingMethod:37399,
-        XPTitle:40091,
-        XPComment:40092,
-        XPAuthor:40093,
-        XPKeywords:40094,
-        XPSubject:40095,
-        PrintImageMatching:50341,
-        DNGVersion:50706,
-        DNGBackwardVersion:50707,
-        UniqueCameraModel:50708,
-        LocalizedCameraModel:50709,
-        CFAPlaneColor:50710,
-        CFALayout:50711,
-        LinearizationTable:50712,
-        BlackLevelRepeatDim:50713,
-        BlackLevel:50714,
-        BlackLevelDeltaH:50715,
-        BlackLevelDeltaV:50716,
-        WhiteLevel:50717,
-        DefaultScale:50718,
-        DefaultCropOrigin:50719,
-        DefaultCropSize:50720,
-        ColorMatrix1:50721,
-        ColorMatrix2:50722,
-        CameraCalibration1:50723,
-        CameraCalibration2:50724,
-        ReductionMatrix1:50725,
-        ReductionMatrix2:50726,
-        AnalogBalance:50727,
-        AsShotNeutral:50728,
-        AsShotWhiteXY:50729,
-        BaselineExposure:50730,
-        BaselineNoise:50731,
-        BaselineSharpness:50732,
-        BayerGreenSplit:50733,
-        LinearResponseLimit:50734,
-        CameraSerialNumber:50735,
-        LensInfo:50736,
-        ChromaBlurRadius:50737,
-        AntiAliasStrength:50738,
-        ShadowScale:50739,
-        DNGPrivateData:50740,
-        MakerNoteSafety:50741,
-        CalibrationIlluminant1:50778,
-        CalibrationIlluminant2:50779,
-        BestQualityScale:50780,
-        RawDataUniqueID:50781,
-        OriginalRawFileName:50827,
-        OriginalRawFileData:50828,
-        ActiveArea:50829,
-        MaskedAreas:50830,
-        AsShotICCProfile:50831,
-        AsShotPreProfileMatrix:50832,
-        CurrentICCProfile:50833,
-        CurrentPreProfileMatrix:50834,
-        ColorimetricReference:50879,
-        CameraCalibrationSignature:50931,
-        ProfileCalibrationSignature:50932,
-        AsShotProfileName:50934,
-        NoiseReductionApplied:50935,
-        ProfileName:50936,
-        ProfileHueSatMapDims:50937,
-        ProfileHueSatMapData1:50938,
-        ProfileHueSatMapData2:50939,
-        ProfileToneCurve:50940,
-        ProfileEmbedPolicy:50941,
-        ProfileCopyright:50942,
-        ForwardMatrix1:50964,
-        ForwardMatrix2:50965,
-        PreviewApplicationName:50966,
-        PreviewApplicationVersion:50967,
-        PreviewSettingsName:50968,
-        PreviewSettingsDigest:50969,
-        PreviewColorSpace:50970,
-        PreviewDateTime:50971,
-        RawImageDigest:50972,
-        OriginalRawFileDigest:50973,
-        SubTileBlockSize:50974,
-        RowInterleaveFactor:50975,
-        ProfileLookTableDims:50981,
-        ProfileLookTableData:50982,
-        OpcodeList1:51008,
-        OpcodeList2:51009,
-        OpcodeList3:51022,
-        NoiseProfile:51041,
-    };
-
-    
-    that.ExifIFD = {
-        ExposureTime:33434,
-        FNumber:33437,
-        ExposureProgram:34850,
-        SpectralSensitivity:34852,
-        ISOSpeedRatings:34855,
-        OECF:34856,
-        SensitivityType:34864,
-        StandardOutputSensitivity:34865,
-        RecommendedExposureIndex:34866,
-        ISOSpeed:34867,
-        ISOSpeedLatitudeyyy:34868,
-        ISOSpeedLatitudezzz:34869,
-        ExifVersion:36864,
-        DateTimeOriginal:36867,
-        DateTimeDigitized:36868,
-        ComponentsConfiguration:37121,
-        CompressedBitsPerPixel:37122,
-        ShutterSpeedValue:37377,
-        ApertureValue:37378,
-        BrightnessValue:37379,
-        ExposureBiasValue:37380,
-        MaxApertureValue:37381,
-        SubjectDistance:37382,
-        MeteringMode:37383,
-        LightSource:37384,
-        Flash:37385,
-        FocalLength:37386,
-        SubjectArea:37396,
-        MakerNote:37500,
-        UserComment:37510,
-        SubSecTime:37520,
-        SubSecTimeOriginal:37521,
-        SubSecTimeDigitized:37522,
-        FlashpixVersion:40960,
-        ColorSpace:40961,
-        PixelXDimension:40962,
-        PixelYDimension:40963,
-        RelatedSoundFile:40964,
-        InteroperabilityTag:40965,
-        FlashEnergy:41483,
-        SpatialFrequencyResponse:41484,
-        FocalPlaneXResolution:41486,
-        FocalPlaneYResolution:41487,
-        FocalPlaneResolutionUnit:41488,
-        SubjectLocation:41492,
-        ExposureIndex:41493,
-        SensingMethod:41495,
-        FileSource:41728,
-        SceneType:41729,
-        CFAPattern:41730,
-        CustomRendered:41985,
-        ExposureMode:41986,
-        WhiteBalance:41987,
-        DigitalZoomRatio:41988,
-        FocalLengthIn35mmFilm:41989,
-        SceneCaptureType:41990,
-        GainControl:41991,
-        Contrast:41992,
-        Saturation:41993,
-        Sharpness:41994,
-        DeviceSettingDescription:41995,
-        SubjectDistanceRange:41996,
-        ImageUniqueID:42016,
-        CameraOwnerName:42032,
-        BodySerialNumber:42033,
-        LensSpecification:42034,
-        LensMake:42035,
-        LensModel:42036,
-        LensSerialNumber:42037,
-        Gamma:42240,
-    };
-
-
-    that.GPSIFD = {
-        GPSVersionID:0,
-        GPSLatitudeRef:1,
-        GPSLatitude:2,
-        GPSLongitudeRef:3,
-        GPSLongitude:4,
-        GPSAltitudeRef:5,
-        GPSAltitude:6,
-        GPSTimeStamp:7,
-        GPSSatellites:8,
-        GPSStatus:9,
-        GPSMeasureMode:10,
-        GPSDOP:11,
-        GPSSpeedRef:12,
-        GPSSpeed:13,
-        GPSTrackRef:14,
-        GPSTrack:15,
-        GPSImgDirectionRef:16,
-        GPSImgDirection:17,
-        GPSMapDatum:18,
-        GPSDestLatitudeRef:19,
-        GPSDestLatitude:20,
-        GPSDestLongitudeRef:21,
-        GPSDestLongitude:22,
-        GPSDestBearingRef:23,
-        GPSDestBearing:24,
-        GPSDestDistanceRef:25,
-        GPSDestDistance:26,
-        GPSProcessingMethod:27,
-        GPSAreaInformation:28,
-        GPSDateStamp:29,
-        GPSDifferential:30,
-        GPSHPositioningError:31,
-    };
-
-
-    that.InteropIFD = {
-        InteroperabilityIndex:1,
-    };
-
-    that.GPSHelper = {
-        degToDmsRational:function (degFloat) {
-            var minFloat = degFloat % 1 * 60;
-            var secFloat = minFloat % 1 * 60;
-            var deg = Math.floor(degFloat);
-            var min = Math.floor(minFloat);
-            var sec = Math.round(secFloat * 100);
-
-            return [[deg, 1], [min, 1], [sec, 100]];
-        }
-    };
-    
-    
-    if (typeof exports !== 'undefined') {
-        if (typeof module !== 'undefined' && module.exports) {
-            exports = module.exports = that;
-        }
-        exports.piexif = that;
-    } else {
-        window.piexif = that;
-    }
-
-})();
-
-/*!
- * bootstrap-fileinput v5.1.3
- * http://plugins.krajee.com/file-input
- *
- * Author: Kartik Visweswaran
- * Copyright: 2014 - 2020, Kartik Visweswaran, Krajee.com
- *
- * Licensed under the BSD-3-Clause
- * https://github.com/kartik-v/bootstrap-fileinput/blob/master/LICENSE.md
- */
-(function (factory) {
-  "use strict";
-  if (typeof define === "function" && define.amd) {
-    define(["jquery"], factory);
-  } else {
-    if (typeof module === "object" && module.exports) {
-      //noinspection NpmUsedModulesInstalled
-      module.exports = factory(require("jquery"));
-    } else {
-      factory(window.jQuery);
-    }
-  }
-})(function ($) {
-  "use strict";
-
-  $.fn.fileinputLocales = {};
-  $.fn.fileinputThemes = {};
-
-  String.prototype.setTokens = function (replacePairs) {
-    var str = this.toString(),
-      key,
-      re;
-    for (key in replacePairs) {
-      if (replacePairs.hasOwnProperty(key)) {
-        re = new RegExp("{" + key + "}", "g");
-        str = str.replace(re, replacePairs[key]);
-      }
-    }
-    return str;
-  };
-
-  if (!Array.prototype.flatMap) {
-    // polyfill flatMap
-    Array.prototype.flatMap = function (lambda) {
-      return [].concat(this.map(lambda));
-    };
-  }
-
-  var $h, FileInput;
-
-  // fileinput helper object for all global variables and internal helper methods
-  $h = {
-    FRAMES: ".kv-preview-thumb",
-    SORT_CSS: "file-sortable",
-    INIT_FLAG: "init-",
-    OBJECT_PARAMS:
-      '<param name="controller" value="true" />\n' +
-      '<param name="allowFullScreen" value="true" />\n' +
-      '<param name="allowScriptAccess" value="always" />\n' +
-      '<param name="autoPlay" value="false" />\n' +
-      '<param name="autoStart" value="false" />\n' +
-      '<param name="quality" value="high" />\n',
-    DEFAULT_PREVIEW:
-      '<div class="file-preview-other">\n' +
-      '<span class="{previewFileIconClass}">{previewFileIcon}</span>\n' +
-      "</div>",
-    MODAL_ID: "kvFileinputModal",
-    MODAL_EVENTS: ["show", "shown", "hide", "hidden", "loaded"],
-    logMessages: {
-      ajaxError: "{status}: {error}. Error Details: {text}.",
-      badDroppedFiles: "Error scanning dropped files!",
-      badExifParser: "Error loading the piexif.js library. {details}",
-      badInputType:
-        'The input "type" must be set to "file" for initializing the "bootstrap-fileinput" plugin.',
-      exifWarning:
-        'To avoid this warning, either set "autoOrientImage" to "false" OR ensure you have loaded ' +
-        'the "piexif.js" library correctly on your page before the "fileinput.js" script.',
-      invalidChunkSize:
-        'Invalid upload chunk size: "{chunkSize}". Resumable uploads are disabled.',
-      invalidThumb: 'Invalid thumb frame with id: "{id}".',
-      noResumableSupport:
-        "The browser does not support resumable or chunk uploads.",
-      noUploadUrl:
-        'The "uploadUrl" is not set. Ajax uploads and resumable uploads have been disabled.',
-      retryStatus:
-        "Retrying upload for chunk # {chunk} for {filename}... retry # {retry}.",
-      chunkQueueError:
-        "Could not push task to ajax pool for chunk index # {index}.",
-      resumableMaxRetriesReached:
-        "Maximum resumable ajax retries ({n}) reached.",
-      resumableRetryError:
-        "Could not retry the resumable request (try # {n})... aborting.",
-      resumableAborting: "Aborting / cancelling the resumable request.",
-    },
-    objUrl: window.URL || window.webkitURL,
-    now: function () {
-      return new Date().getTime();
-    },
-    round: function (num) {
-      num = parseFloat(num);
-      return isNaN(num) ? 0 : Math.floor(Math.round(num));
-    },
-    getArray: function (obj) {
-      var i,
-        arr = [],
-        len = (obj && obj.length) || 0;
-      for (i = 0; i < len; i++) {
-        arr.push(obj[i]);
-      }
-      return arr;
-    },
-    getFileRelativePath: function (file) {
-      /** @namespace file.relativePath */
-      /** @namespace file.webkitRelativePath */
-      return String(
-        file.newPath ||
-          file.relativePath ||
-          file.webkitRelativePath ||
-          $h.getFileName(file) ||
-          null
-      );
-    },
-    getFileId: function (file, generateFileId) {
-      var relativePath = $h.getFileRelativePath(file);
-      if (typeof generateFileId === "function") {
-        return generateFileId(file);
-      }
-      if (!file) {
-        return null;
-      }
-      if (!relativePath) {
-        return null;
-      }
-      return (
-        file.size + "_" + encodeURIComponent(relativePath).replace(/%/g, "_")
-      );
-    },
-    getFrameSelector: function (id, selector) {
-      selector = selector || "";
-      return '[id="' + id + '"]' + selector;
-    },
-    getZoomSelector: function (id, selector) {
-      return $h.getFrameSelector("zoom-" + id, selector);
-    },
-    getFrameElement: function ($element, id, selector) {
-      return $element.find($h.getFrameSelector(id, selector));
-    },
-    getZoomElement: function ($element, id, selector) {
-      return $element.find($h.getZoomSelector(id, selector));
-    },
-    getElapsed: function (seconds) {
-      var delta = seconds,
-        out = "",
-        result = {},
-        structure = {
-          year: 31536000,
-          month: 2592000,
-          week: 604800, // uncomment row to ignore
-          day: 86400, // feel free to add your own row
-          hour: 3600,
-          minute: 60,
-          second: 1,
-        };
-      $h.getObjectKeys(structure).forEach(function (key) {
-        result[key] = Math.floor(delta / structure[key]);
-        delta -= result[key] * structure[key];
-      });
-      $.each(result, function (key, value) {
-        if (value > 0) {
-          out += (out ? " " : "") + value + key.substring(0, 1);
-        }
-      });
-      return out;
-    },
-    debounce: function (func, delay) {
-      var inDebounce;
-      return function () {
-        var args = arguments,
-          context = this;
-        clearTimeout(inDebounce);
-        inDebounce = setTimeout(function () {
-          func.apply(context, args);
-        }, delay);
-      };
-    },
-    stopEvent: function (e) {
-      e.stopPropagation();
-      e.preventDefault();
-    },
-    getFileName: function (file) {
-      /** @namespace file.fileName */
-      return file ? file.fileName || file.name || "" : ""; // some confusion in different versions of Firefox
-    },
-    createObjectURL: function (data) {
-      if ($h.objUrl && $h.objUrl.createObjectURL && data) {
-        return $h.objUrl.createObjectURL(data);
-      }
-      return "";
-    },
-    revokeObjectURL: function (data) {
-      if ($h.objUrl && $h.objUrl.revokeObjectURL && data) {
-        $h.objUrl.revokeObjectURL(data);
-      }
-    },
-    compare: function (input, str, exact) {
-      return input !== undefined && (exact ? input === str : input.match(str));
-    },
-    isIE: function (ver) {
-      var div, status;
-      // check for IE versions < 11
-      if (navigator.appName !== "Microsoft Internet Explorer") {
-        return false;
-      }
-      if (ver === 10) {
-        return new RegExp("msie\\s" + ver, "i").test(navigator.userAgent);
-      }
-      div = document.createElement("div");
-      div.innerHTML = "<!--[if IE " + ver + "]> <i></i> <![endif]-->";
-      status = div.getElementsByTagName("i").length;
-      document.body.appendChild(div);
-      div.parentNode.removeChild(div);
-      return status;
-    },
-    canOrientImage: function ($el) {
-      var $img = $(document.createElement("img"))
-          .css({ width: "1px", height: "1px" })
-          .insertAfter($el),
-        flag = $img.css("image-orientation");
-      $img.remove();
-      return !!flag;
-    },
-    canAssignFilesToInput: function () {
-      var input = document.createElement("input");
-      try {
-        input.type = "file";
-        input.files = null;
-        return true;
-      } catch (err) {
-        return false;
-      }
-    },
-    getDragDropFolders: function (items) {
-      var i,
-        item,
-        len = items ? items.length : 0,
-        folders = 0;
-      if (len > 0 && items[0].webkitGetAsEntry()) {
-        for (i = 0; i < len; i++) {
-          item = items[i].webkitGetAsEntry();
-          if (item && item.isDirectory) {
-            folders++;
-          }
-        }
-      }
-      return folders;
-    },
-    initModal: function ($modal) {
-      var $body = $("body");
-      if ($body.length) {
-        $modal.appendTo($body);
-      }
-    },
-    isFunction: function (v) {
-      return typeof v === "function";
-    },
-    isEmpty: function (value, trim) {
-      return (
-        value === undefined ||
-        value === null ||
-        (!$h.isFunction(value) &&
-          (value.length === 0 || (trim && $.trim(value) === "")))
-      );
-    },
-    isArray: function (a) {
-      return (
-        Array.isArray(a) ||
-        Object.prototype.toString.call(a) === "[object Array]"
-      );
-    },
-    ifSet: function (needle, haystack, def) {
-      def = def || "";
-      return haystack && typeof haystack === "object" && needle in haystack
-        ? haystack[needle]
-        : def;
-    },
-    cleanArray: function (arr) {
-      if (!(arr instanceof Array)) {
-        arr = [];
-      }
-      return arr.filter(function (e) {
-        return e !== undefined && e !== null;
-      });
-    },
-    spliceArray: function (arr, index, reverseOrder) {
-      var i,
-        j = 0,
-        out = [],
-        newArr;
-      if (!(arr instanceof Array)) {
-        return [];
-      }
-      newArr = $.extend(true, [], arr);
-      if (reverseOrder) {
-        newArr.reverse();
-      }
-      for (i = 0; i < newArr.length; i++) {
-        if (i !== index) {
-          out[j] = newArr[i];
-          j++;
-        }
-      }
-      if (reverseOrder) {
-        out.reverse();
-      }
-      return out;
-    },
-    getNum: function (num, def) {
-      def = def || 0;
-      if (typeof num === "number") {
-        return num;
-      }
-      if (typeof num === "string") {
-        num = parseFloat(num);
-      }
-      return isNaN(num) ? def : num;
-    },
-    hasFileAPISupport: function () {
-      return !!(window.File && window.FileReader);
-    },
-    hasDragDropSupport: function () {
-      var div = document.createElement("div");
-      /** @namespace div.draggable */
-      /** @namespace div.ondragstart */
-      /** @namespace div.ondrop */
-      return (
-        !$h.isIE(9) &&
-        (div.draggable !== undefined ||
-          (div.ondragstart !== undefined && div.ondrop !== undefined))
-      );
-    },
-    hasFileUploadSupport: function () {
-      return $h.hasFileAPISupport() && window.FormData;
-    },
-    hasBlobSupport: function () {
-      try {
-        return !!window.Blob && Boolean(new Blob());
-      } catch (e) {
-        return false;
-      }
-    },
-    hasArrayBufferViewSupport: function () {
-      try {
-        return new Blob([new Uint8Array(100)]).size === 100;
-      } catch (e) {
-        return false;
-      }
-    },
-    hasResumableUploadSupport: function () {
-      /** @namespace Blob.prototype.webkitSlice */
-      /** @namespace Blob.prototype.mozSlice */
-      return (
-        $h.hasFileUploadSupport() &&
-        $h.hasBlobSupport() &&
-        $h.hasArrayBufferViewSupport() &&
-        (!!Blob.prototype.webkitSlice ||
-          !!Blob.prototype.mozSlice ||
-          !!Blob.prototype.slice ||
-          false)
-      );
-    },
-    dataURI2Blob: function (dataURI) {
-      var BlobBuilder =
-          window.BlobBuilder ||
-          window.WebKitBlobBuilder ||
-          window.MozBlobBuilder ||
-          window.MSBlobBuilder,
-        canBlob = $h.hasBlobSupport(),
-        byteStr,
-        arrayBuffer,
-        intArray,
-        i,
-        mimeStr,
-        bb,
-        canProceed =
-          (canBlob || BlobBuilder) &&
-          window.atob &&
-          window.ArrayBuffer &&
-          window.Uint8Array;
-      if (!canProceed) {
-        return null;
-      }
-      if (dataURI.split(",")[0].indexOf("base64") >= 0) {
-        byteStr = atob(dataURI.split(",")[1]);
-      } else {
-        byteStr = decodeURIComponent(dataURI.split(",")[1]);
-      }
-      arrayBuffer = new ArrayBuffer(byteStr.length);
-      intArray = new Uint8Array(arrayBuffer);
-      for (i = 0; i < byteStr.length; i += 1) {
-        intArray[i] = byteStr.charCodeAt(i);
-      }
-      mimeStr = dataURI.split(",")[0].split(":")[1].split(";")[0];
-      if (canBlob) {
-        return new Blob(
-          [$h.hasArrayBufferViewSupport() ? intArray : arrayBuffer],
-          { type: mimeStr }
-        );
-      }
-      bb = new BlobBuilder();
-      bb.append(arrayBuffer);
-      return bb.getBlob(mimeStr);
-    },
-    arrayBuffer2String: function (buffer) {
-      if (window.TextDecoder) {
-        return new TextDecoder("utf-8").decode(buffer);
-      }
-      var array = Array.prototype.slice.apply(new Uint8Array(buffer)),
-        out = "",
-        i = 0,
-        len,
-        c,
-        char2,
-        char3;
-      len = array.length;
-      while (i < len) {
-        c = array[i++];
-        switch (
-          c >> 4 // jshint ignore:line
-        ) {
-          case 0:
-          case 1:
-          case 2:
-          case 3:
-          case 4:
-          case 5:
-          case 6:
-          case 7:
-            // 0xxxxxxx
-            out += String.fromCharCode(c);
-            break;
-          case 12:
-          case 13:
-            // 110x xxxx   10xx xxxx
-            char2 = array[i++];
-            out += String.fromCharCode(((c & 0x1f) << 6) | (char2 & 0x3f)); // jshint ignore:line
-            break;
-          case 14:
-            // 1110 xxxx  10xx xxxx  10xx xxxx
-            char2 = array[i++];
-            char3 = array[i++];
-            out += String.fromCharCode(
-              ((c & 0x0f) << 12) | // jshint ignore:line
-                ((char2 & 0x3f) << 6) | // jshint ignore:line
-                ((char3 & 0x3f) << 0)
-            ); // jshint ignore:line
-            break;
-        }
-      }
-      return out;
-    },
-    isHtml: function (str) {
-      var a = document.createElement("div");
-      a.innerHTML = str;
-      for (var c = a.childNodes, i = c.length; i--; ) {
-        if (c[i].nodeType === 1) {
-          return true;
-        }
-      }
-      return false;
-    },
-    isSvg: function (str) {
-      return (
-        str.match(/^\s*<\?xml/i) &&
-        (str.match(/<!DOCTYPE svg/i) || str.match(/<svg/i))
-      );
-    },
-    getMimeType: function (signature, contents, type) {
-      switch (signature) {
-        case "ffd8ffe0":
-        case "ffd8ffe1":
-        case "ffd8ffe2":
-          return "image/jpeg";
-        case "89504e47":
-          return "image/png";
-        case "47494638":
-          return "image/gif";
-        case "49492a00":
-          return "image/tiff";
-        case "52494646":
-          return "image/webp";
-        case "66747970":
-          return "video/3gp";
-        case "4f676753":
-          return "video/ogg";
-        case "1a45dfa3":
-          return "video/mkv";
-        case "000001ba":
-        case "000001b3":
-          return "video/mpeg";
-        case "3026b275":
-          return "video/wmv";
-        case "25504446":
-          return "application/pdf";
-        case "25215053":
-          return "application/ps";
-        case "504b0304":
-        case "504b0506":
-        case "504b0508":
-          return "application/zip";
-        case "377abcaf":
-          return "application/7z";
-        case "75737461":
-          return "application/tar";
-        case "7801730d":
-          return "application/dmg";
-        default:
-          switch (signature.substring(0, 6)) {
-            case "435753":
-              return "application/x-shockwave-flash";
-            case "494433":
-              return "audio/mp3";
-            case "425a68":
-              return "application/bzip";
-            default:
-              switch (signature.substring(0, 4)) {
-                case "424d":
-                  return "image/bmp";
-                case "fffb":
-                  return "audio/mp3";
-                case "4d5a":
-                  return "application/exe";
-                case "1f9d":
-                case "1fa0":
-                  return "application/zip";
-                case "1f8b":
-                  return "application/gzip";
-                default:
-                  return contents && !contents.match(/[^\u0000-\u007f]/)
-                    ? "application/text-plain"
-                    : type;
-              }
-          }
-      }
-    },
-    addCss: function ($el, css) {
-      $el.removeClass(css).addClass(css);
-    },
-    getElement: function (options, param, value) {
-      return $h.isEmpty(options) || $h.isEmpty(options[param])
-        ? value
-        : $(options[param]);
-    },
-    createElement: function (str, tag) {
-      tag = tag || "div";
-      return $($.parseHTML("<" + tag + ">" + str + "</" + tag + ">"));
-    },
-    uniqId: function () {
-      return (
-        new Date().getTime() + Math.floor(Math.random() * Math.pow(10, 15))
-      ).toString(36);
-    },
-    cspBuffer: {
-      CSP_ATTRIB: "data-csp-01928735", // a randomly named temporary attribute to store the CSP elem id
-      domElementsStyles: {},
-      stash: function (htmlString) {
-        var self = this,
-          outerDom = $.parseHTML("<div>" + htmlString + "</div>"),
-          $el = $(outerDom);
-        $el.find("[style]").each(function (key, elem) {
-          var $elem = $(elem),
-            styleString = $elem.attr("style"),
-            id = $h.uniqId(),
-            styles = {};
-          if (styleString && styleString.length) {
-            if (styleString.indexOf(";") === -1) {
-              styleString += ";";
-            }
-            styleString
-              .slice(0, styleString.length - 1)
-              .split(";")
-              .map(function (str) {
-                str = str.split(":");
-                if (str[0]) {
-                  styles[str[0]] = str[1] ? str[1] : "";
-                }
-              });
-            self.domElementsStyles[id] = styles;
-            $elem.removeAttr("style").attr(self.CSP_ATTRIB, id);
-          }
-        });
-        $el.filter("*").removeAttr("style"); // make sure all style attr are removed
-        var values = Object.values
-          ? Object.values(outerDom)
-          : Object.keys(outerDom).map(function (itm) {
-              return outerDom[itm];
-            });
-        return values
-          .flatMap(function (elem) {
-            return elem.innerHTML;
-          })
-          .join("");
-      },
-      apply: function (domElement) {
-        var self = this,
-          $el = $(domElement);
-        $el.find("[" + self.CSP_ATTRIB + "]").each(function (key, elem) {
-          var $elem = $(elem),
-            id = $elem.attr(self.CSP_ATTRIB),
-            styles = self.domElementsStyles[id];
-          if (styles) {
-            $elem.css(styles);
-          }
-          $elem.removeAttr(self.CSP_ATTRIB);
-        });
-        self.domElementsStyles = {};
-      },
-    },
-    setHtml: function ($elem, htmlString) {
-      var buf = $h.cspBuffer;
-      $elem.html(buf.stash(htmlString));
-      buf.apply($elem);
-      return $elem;
-    },
-    htmlEncode: function (str, undefVal) {
-      if (str === undefined) {
-        return undefVal || null;
-      }
-      return str
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&apos;");
-    },
-    replaceTags: function (str, tags) {
-      var out = str;
-      if (!tags) {
-        return out;
-      }
-      $.each(tags, function (key, value) {
-        if (typeof value === "function") {
-          value = value();
-        }
-        out = out.split(key).join(value);
-      });
-      return out;
-    },
-    cleanMemory: function ($thumb) {
-      var data = $thumb.is("img")
-        ? $thumb.attr("src")
-        : $thumb.find("source").attr("src");
-      $h.revokeObjectURL(data);
-    },
-    findFileName: function (filePath) {
-      var sepIndex = filePath.lastIndexOf("/");
-      if (sepIndex === -1) {
-        sepIndex = filePath.lastIndexOf("\\");
-      }
-      return filePath.split(filePath.substring(sepIndex, sepIndex + 1)).pop();
-    },
-    checkFullScreen: function () {
-      return (
-        document.fullscreenElement ||
-        document.mozFullScreenElement ||
-        document.webkitFullscreenElement ||
-        document.msFullscreenElement
-      );
-    },
-    toggleFullScreen: function (maximize) {
-      var doc = document,
-        de = doc.documentElement,
-        isFullScreen = $h.checkFullScreen();
-      if (de && maximize && !isFullScreen) {
-        if (de.requestFullscreen) {
-          de.requestFullscreen();
-        } else {
-          if (de.msRequestFullscreen) {
-            de.msRequestFullscreen();
-          } else {
-            if (de.mozRequestFullScreen) {
-              de.mozRequestFullScreen();
-            } else {
-              if (de.webkitRequestFullscreen) {
-                de.webkitRequestFullscreen(Element.ALLOW_KEYBOARD_INPUT);
-              }
-            }
-          }
-        }
-      } else {
-        if (isFullScreen) {
-          if (doc.exitFullscreen) {
-            doc.exitFullscreen();
-          } else {
-            if (doc.msExitFullscreen) {
-              doc.msExitFullscreen();
-            } else {
-              if (doc.mozCancelFullScreen) {
-                doc.mozCancelFullScreen();
-              } else {
-                if (doc.webkitExitFullscreen) {
-                  doc.webkitExitFullscreen();
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    moveArray: function (arr, oldIndex, newIndex, reverseOrder) {
-      var newArr = $.extend(true, [], arr);
-      if (reverseOrder) {
-        newArr.reverse();
-      }
-      if (newIndex >= newArr.length) {
-        var k = newIndex - newArr.length;
-        while (k-- + 1) {
-          newArr.push(undefined);
-        }
-      }
-      newArr.splice(newIndex, 0, newArr.splice(oldIndex, 1)[0]);
-      if (reverseOrder) {
-        newArr.reverse();
-      }
-      return newArr;
-    },
-    closeButton: function (css) {
-      css = css ? "btn-close " + css : "btn-close";
-      return (
-        '<button type="button" class="' + css + '" aria-label="Close"></button>'
-      );
-    },
-    getRotation: function (value) {
-      switch (value) {
-        case 2:
-          return "rotateY(180deg)";
-        case 3:
-          return "rotate(180deg)";
-        case 4:
-          return "rotate(180deg) rotateY(180deg)";
-        case 5:
-          return "rotate(270deg) rotateY(180deg)";
-        case 6:
-          return "rotate(90deg)";
-        case 7:
-          return "rotate(90deg) rotateY(180deg)";
-        case 8:
-          return "rotate(270deg)";
-        default:
-          return "";
-      }
-    },
-    setTransform: function (el, val) {
-      if (!el) {
-        return;
-      }
-      el.style.transform = val;
-      el.style.webkitTransform = val;
-      el.style["-moz-transform"] = val;
-      el.style["-ms-transform"] = val;
-      el.style["-o-transform"] = val;
-    },
-    getObjectKeys: function (obj) {
-      var keys = [];
-      if (obj) {
-        $.each(obj, function (key) {
-          keys.push(key);
-        });
-      }
-      return keys;
-    },
-    getObjectSize: function (obj) {
-      return $h.getObjectKeys(obj).length;
-    },
-    /**
-     * Small dependency injection for the task manager
-     * https://gist.github.com/fearphage/4341799
-     */
-    whenAll: function (array) {
-      var s = [].slice,
-        resolveValues =
-          arguments.length === 1 && $h.isArray(array)
-            ? array
-            : s.call(arguments),
-        deferred = $.Deferred(),
-        i,
-        failed = 0,
-        value,
-        length = resolveValues.length,
-        remaining = length,
-        rejectContexts,
-        rejectValues,
-        resolveContexts,
-        updateFunc;
-      rejectContexts = rejectValues = resolveContexts = Array(length);
-      updateFunc = function (index, contexts, values) {
-        return function () {
-          if (values !== resolveValues) {
-            failed++;
-          }
-          deferred.notifyWith(
-            (contexts[index] = this),
-            (values[index] = s.call(arguments))
-          );
-          if (!--remaining) {
-            deferred[(!failed ? "resolve" : "reject") + "With"](
-              contexts,
-              values
-            );
-          }
-        };
-      };
-      for (i = 0; i < length; i++) {
-        if ((value = resolveValues[i]) && $.isFunction(value.promise)) {
-          value
-            .promise()
-            .done(updateFunc(i, resolveContexts, resolveValues))
-            .fail(updateFunc(i, rejectContexts, rejectValues));
-        } else {
-          deferred.notifyWith(this, value);
-          --remaining;
-        }
-      }
-      if (!remaining) {
-        deferred.resolveWith(resolveContexts, resolveValues);
-      }
-      return deferred.promise();
-    },
-  };
-  FileInput = function (element, options) {
-    var self = this;
-    self.$element = $(element);
-    self.$parent = self.$element.parent();
-    if (!self._validate()) {
-      return;
-    }
-    self.isPreviewable = $h.hasFileAPISupport();
-    self.isIE9 = $h.isIE(9);
-    self.isIE10 = $h.isIE(10);
-    if (self.isPreviewable || self.isIE9) {
-      self._init(options);
-      self._listen();
-    }
-    self.$element.removeClass("file-loading");
-  };
-
-  FileInput.prototype = {
-    constructor: FileInput,
-    _cleanup: function () {
-      var self = this;
-      self.reader = null;
-      self.clearFileStack();
-      self.fileBatchCompleted = true;
-      self.isError = false;
-      self.isDuplicateError = false;
-      self.isPersistentError = false;
-      self.cancelling = false;
-      self.paused = false;
-      self.lastProgress = 0;
-      self._initAjax();
-    },
-    _isAborted: function () {
-      var self = this;
-      return self.cancelling || self.paused;
-    },
-    _initAjax: function () {
-      var self = this,
-        tm = (self.taskManager = {
-          pool: {},
-          addPool: function (id) {
-            return (tm.pool[id] = new tm.TasksPool(id));
-          },
-          getPool: function (id) {
-            return tm.pool[id];
-          },
-          addTask: function (id, logic) {
-            // add standalone task directly from task manager
-            return new tm.Task(id, logic);
-          },
-          TasksPool: function (id) {
-            var tp = this;
-            tp.id = id;
-            tp.cancelled = false;
-            tp.cancelledDeferrer = $.Deferred();
-            tp.tasks = {};
-            tp.addTask = function (id, logic) {
-              return (tp.tasks[id] = new tm.Task(id, logic));
-            };
-            tp.size = function () {
-              return $h.getObjectSize(tp.tasks);
-            };
-            tp.run = function (maxThreads) {
-              var i = 0,
-                failed = false,
-                task,
-                tasksList = $h.getObjectKeys(tp.tasks).map(function (key) {
-                  return tp.tasks[key];
-                }),
-                tasksDone = [],
-                deferred = $.Deferred(),
-                enqueue,
-                callback;
-
-              if (tp.cancelled) {
-                tp.cancelledDeferrer.resolve();
-                return deferred.reject();
-              }
-              // if run all at once
-              if (!maxThreads) {
-                var tasksDeferredList = $h
-                  .getObjectKeys(tp.tasks)
-                  .map(function (key) {
-                    return tp.tasks[key].deferred;
-                  });
-                // when all are done
-                $h.whenAll(tasksDeferredList)
-                  .done(function () {
-                    var argv = $h.getArray(arguments);
-                    if (!tp.cancelled) {
-                      deferred.resolve.apply(null, argv);
-                      tp.cancelledDeferrer.reject();
-                    } else {
-                      deferred.reject.apply(null, argv);
-                      tp.cancelledDeferrer.resolve();
-                    }
-                  })
-                  .fail(function () {
-                    var argv = $h.getArray(arguments);
-                    deferred.reject.apply(null, argv);
-                    if (!tp.cancelled) {
-                      tp.cancelledDeferrer.reject();
-                    } else {
-                      tp.cancelledDeferrer.resolve();
-                    }
-                  });
-                // run all tasks
-                $.each(tp.tasks, function (id) {
-                  task = tp.tasks[id];
-                  task.run();
-                });
-                return deferred;
-              }
-              enqueue = function (task) {
-                $.when(task.deferred)
-                  .fail(function () {
-                    failed = true;
-                    callback.apply(null, arguments);
-                  })
-                  .always(callback);
-              };
-              callback = function () {
-                var argv = $h.getArray(arguments);
-                // notify a task just ended
-                deferred.notify(argv);
-                tasksDone.push(argv);
-                if (tp.cancelled) {
-                  deferred.reject.apply(null, tasksDone);
-                  tp.cancelledDeferrer.resolve();
-                  return;
-                }
-                if (tasksDone.length === tp.size()) {
-                  if (failed) {
-                    deferred.reject.apply(null, tasksDone);
-                  } else {
-                    deferred.resolve.apply(null, tasksDone);
-                  }
-                }
-                // if there are any tasks remaining
-                if (tasksList.length) {
-                  task = tasksList.shift();
-                  enqueue(task);
-                  task.run();
-                }
-              };
-              // run the first "maxThreads" tasks
-              while (tasksList.length && i++ < maxThreads) {
-                task = tasksList.shift();
-                enqueue(task);
-                task.run();
-              }
-              return deferred;
-            };
-            tp.cancel = function () {
-              tp.cancelled = true;
-              return tp.cancelledDeferrer;
-            };
-          },
-          Task: function (id, logic) {
-            var tk = this;
-            tk.id = id;
-            tk.deferred = $.Deferred();
-            tk.logic = logic;
-            tk.context = null;
-            tk.run = function () {
-              var argv = $h.getArray(arguments);
-              argv.unshift(tk.deferred); // add deferrer as first argument
-              logic.apply(tk.context, argv); // run task
-              return tk.deferred; // return deferrer
-            };
-            tk.runWithContext = function (context) {
-              tk.context = context;
-              return tk.run();
-            };
-          },
-        });
-      self.ajaxQueue = [];
-      self.ajaxRequests = [];
-      self.ajaxAborted = false;
-    },
-    _init: function (options, refreshMode) {
-      var self = this,
-        f,
-        $el = self.$element,
-        $cont,
-        t,
-        tmp;
-      self.options = options;
-      self.canOrientImage = $h.canOrientImage($el);
-      $.each(options, function (key, value) {
-        switch (key) {
-          case "minFileCount":
-          case "maxFileCount":
-          case "maxTotalFileCount":
-          case "minFileSize":
-          case "maxFileSize":
-          case "maxFilePreviewSize":
-          case "resizeImageQuality":
-          case "resizeIfSizeMoreThan":
-          case "progressUploadThreshold":
-          case "initialPreviewCount":
-          case "zoomModalHeight":
-          case "minImageHeight":
-          case "maxImageHeight":
-          case "minImageWidth":
-          case "maxImageWidth":
-            self[key] = $h.getNum(value);
-            break;
-          default:
-            self[key] = value;
-            break;
-        }
-      });
-      if (
-        self.maxTotalFileCount > 0 &&
-        self.maxTotalFileCount < self.maxFileCount
-      ) {
-        self.maxTotalFileCount = self.maxFileCount;
-      }
-      if (self.rtl) {
-        // swap buttons for rtl
-        tmp = self.previewZoomButtonIcons.prev;
-        self.previewZoomButtonIcons.prev = self.previewZoomButtonIcons.next;
-        self.previewZoomButtonIcons.next = tmp;
-      }
-      // validate chunk threads to not exceed maxAjaxThreads
-      if (
-        !isNaN(self.maxAjaxThreads) &&
-        self.maxAjaxThreads < self.resumableUploadOptions.maxThreads
-      ) {
-        self.resumableUploadOptions.maxThreads = self.maxAjaxThreads;
-      }
-      self._initFileManager();
-      if (typeof self.autoOrientImage === "function") {
-        self.autoOrientImage = self.autoOrientImage();
-      }
-      if (typeof self.autoOrientImageInitial === "function") {
-        self.autoOrientImageInitial = self.autoOrientImageInitial();
-      }
-      if (!refreshMode) {
-        self._cleanup();
-      }
-      self.duplicateErrors = [];
-      self.$form = $el.closest("form");
-      self._initTemplateDefaults();
-      self.uploadFileAttr = !$h.isEmpty($el.attr("name"))
-        ? $el.attr("name")
-        : "file_data";
-      t = self._getLayoutTemplate("progress");
-      self.progressTemplate = t.replace("{class}", self.progressClass);
-      self.progressInfoTemplate = t.replace("{class}", self.progressInfoClass);
-      self.progressPauseTemplate = t.replace(
-        "{class}",
-        self.progressPauseClass
-      );
-      self.progressCompleteTemplate = t.replace(
-        "{class}",
-        self.progressCompleteClass
-      );
-      self.progressErrorTemplate = t.replace(
-        "{class}",
-        self.progressErrorClass
-      );
-      self.isDisabled = $el.attr("disabled") || $el.attr("readonly");
-      if (self.isDisabled) {
-        $el.attr("disabled", true);
-      }
-      self.isClickable =
-        self.browseOnZoneClick &&
-        self.showPreview &&
-        (self.dropZoneEnabled || !$h.isEmpty(self.defaultPreviewContent));
-      self.isAjaxUpload =
-        $h.hasFileUploadSupport() && !$h.isEmpty(self.uploadUrl);
-      self.dropZoneEnabled = $h.hasDragDropSupport() && self.dropZoneEnabled;
-      if (!self.isAjaxUpload) {
-        self.dropZoneEnabled =
-          self.dropZoneEnabled && $h.canAssignFilesToInput();
-      }
-      self.slug =
-        typeof options.slugCallback === "function"
-          ? options.slugCallback
-          : self._slugDefault;
-      self.mainTemplate = self.showCaption
-        ? self._getLayoutTemplate("main1")
-        : self._getLayoutTemplate("main2");
-      self.captionTemplate = self._getLayoutTemplate("caption");
-      self.previewGenericTemplate = self._getPreviewTemplate("generic");
-      if (
-        !self.imageCanvas &&
-        self.resizeImage &&
-        (self.maxImageWidth || self.maxImageHeight)
-      ) {
-        self.imageCanvas = document.createElement("canvas");
-        self.imageCanvasContext = self.imageCanvas.getContext("2d");
-      }
-      if ($h.isEmpty($el.attr("id"))) {
-        $el.attr("id", $h.uniqId());
-      }
-      self.namespace = ".fileinput_" + $el.attr("id").replace(/-/g, "_");
-      if (self.$container === undefined) {
-        self.$container = self._createContainer();
-      } else {
-        self._refreshContainer();
-      }
-      $cont = self.$container;
-      self.$dropZone = $cont.find(".file-drop-zone");
-      self.$progress = $cont.find(".kv-upload-progress");
-      self.$btnUpload = $cont.find(".fileinput-upload");
-      self.$captionContainer = $h.getElement(
-        options,
-        "elCaptionContainer",
-        $cont.find(".file-caption")
-      );
-      self.$caption = $h.getElement(
-        options,
-        "elCaptionText",
-        $cont.find(".file-caption-name")
-      );
-      self.$captionLabel = $h.getElement(
-        options,
-        "elCaptionLabelText",
-        $cont.find(".file-caption-label")
-      );
-      if (!$h.isEmpty(self.msgPlaceholder)) {
-        f = $el.attr("multiple") ? self.filePlural : self.fileSingle;
-        self.$caption.attr(
-          "placeholder",
-          self.msgPlaceholder.replace("{files}", f)
-        );
-      }
-      self.$caption.attr("id", "fileinput-" + $el.attr("id"));
-      var origLabel = document.querySelector(
-        'label[for="' + $el.attr("id") + '"]'
-      );
-      if (origLabel !== null) {
-        self.$captionLabel.html(origLabel.innerHTML);
-      }
-      self.$captionLabel.attr("for", "fileinput-" + $el.attr("id"));
-      self.$captionIcon = self.$captionContainer.find(".file-caption-icon");
-      self.$previewContainer = $h.getElement(
-        options,
-        "elPreviewContainer",
-        $cont.find(".file-preview")
-      );
-      self.$preview = $h.getElement(
-        options,
-        "elPreviewImage",
-        $cont.find(".file-preview-thumbnails")
-      );
-      self.$previewStatus = $h.getElement(
-        options,
-        "elPreviewStatus",
-        $cont.find(".file-preview-status")
-      );
-      self.$errorContainer = $h.getElement(
-        options,
-        "elErrorContainer",
-        self.$previewContainer.find(".kv-fileinput-error")
-      );
-      self._validateDisabled();
-      if (!$h.isEmpty(self.msgErrorClass)) {
-        $h.addCss(self.$errorContainer, self.msgErrorClass);
-      }
-      if (!refreshMode) {
-        self._resetErrors();
-        self.$errorContainer.hide();
-        self.previewInitId = "thumb-" + $el.attr("id");
-        self._initPreviewCache();
-        self._initPreview(true);
-        self._initPreviewActions();
-        if (self.$parent.hasClass("file-loading")) {
-          self.$container.insertBefore(self.$parent);
-          self.$parent.remove();
-        }
-      } else {
-        if (!self._errorsExist()) {
-          self.$errorContainer.hide();
-        }
-      }
-      self._setFileDropZoneTitle();
-      if ($el.attr("disabled")) {
-        self.disable();
-      }
-      self._initZoom();
-      if (self.hideThumbnailContent) {
-        $h.addCss(self.$preview, "hide-content");
-      }
-    },
-    _initFileManager: function () {
-      var self = this;
-      self.uploadStartTime = $h.now();
-      self.fileManager = {
-        stack: {},
-        filesProcessed: [],
-        errors: [],
-        loadedImages: {},
-        totalImages: 0,
-        totalFiles: null,
-        totalSize: null,
-        uploadedSize: 0,
-        stats: {},
-        initStats: function (id) {
-          var data = { started: $h.now() };
-          if (id) {
-            self.fileManager.stats[id] = data;
-          } else {
-            self.fileManager.stats = data;
-          }
-        },
-        getUploadStats: function (id, loaded, total) {
-          var fm = self.fileManager,
-            started = id
-              ? (fm.stats[id] && fm.stats[id].started) || $h.now()
-              : self.uploadStartTime;
-          var elapsed = ($h.now() - started) / 1000,
-            speeds = [
-              "B/s",
-              "KB/s",
-              "MB/s",
-              "GB/s",
-              "TB/s",
-              "PB/s",
-              "EB/s",
-              "ZB/s",
-              "YB/s",
-            ],
-            bps = elapsed ? loaded / elapsed : 0,
-            bitrate = self._getSize(bps, speeds),
-            pendingBytes = total - loaded,
-            out = {
-              fileId: id,
-              started: started,
-              elapsed: elapsed,
-              loaded: loaded,
-              total: total,
-              bps: bps,
-              bitrate: bitrate,
-              pendingBytes: pendingBytes,
-            };
-          if (id) {
-            fm.stats[id] = out;
-          } else {
-            fm.stats = out;
-          }
-          return out;
-        },
-        exists: function (id) {
-          return $.inArray(id, self.fileManager.getIdList()) !== -1;
-        },
-        count: function () {
-          return self.fileManager.getIdList().length;
-        },
-        total: function () {
-          var fm = self.fileManager;
-          if (!fm.totalFiles) {
-            fm.totalFiles = fm.count();
-          }
-          return fm.totalFiles;
-        },
-        getTotalSize: function () {
-          var fm = self.fileManager;
-          if (fm.totalSize) {
-            return fm.totalSize;
-          }
-          fm.totalSize = 0;
-          $.each(self.fileManager.stack, function (id, f) {
-            var size = parseFloat(f.size);
-            fm.totalSize += isNaN(size) ? 0 : size;
-          });
-          return fm.totalSize;
-        },
-        add: function (file, id) {
-          if (!id) {
-            id = self.fileManager.getId(file);
-          }
-          if (!id) {
-            return;
-          }
-          self.fileManager.stack[id] = {
-            file: file,
-            name: $h.getFileName(file),
-            relativePath: $h.getFileRelativePath(file),
-            size: file.size,
-            nameFmt: self._getFileName(file, ""),
-            sizeFmt: self._getSize(file.size),
-          };
-        },
-        remove: function ($thumb) {
-          var id = $thumb.attr("data-fileid");
-          if (id) {
-            self.fileManager.removeFile(id);
-          }
-        },
-        removeFile: function (id) {
-          delete self.fileManager.stack[id];
-          delete self.fileManager.loadedImages[id];
-        },
-        move: function (idFrom, idTo) {
-          var result = {},
-            stack = self.fileManager.stack;
-          if ((!idFrom && !idTo) || idFrom === idTo) {
-            return;
-          }
-          $.each(stack, function (k, v) {
-            if (k !== idFrom) {
-              result[k] = v;
-            }
-            if (k === idTo) {
-              result[idFrom] = stack[idFrom];
-            }
-          });
-          self.fileManager.stack = result;
-        },
-        list: function () {
-          var files = [];
-          $.each(self.fileManager.stack, function (k, v) {
-            if (v && v.file) {
-              files.push(v.file);
-            }
-          });
-          return files;
-        },
-        isPending: function (id) {
-          return (
-            $.inArray(id, self.fileManager.filesProcessed) === -1 &&
-            self.fileManager.exists(id)
-          );
-        },
-        isProcessed: function () {
-          var filesProcessed = true,
-            fm = self.fileManager;
-          $.each(fm.stack, function (id) {
-            if (fm.isPending(id)) {
-              filesProcessed = false;
-            }
-          });
-          return filesProcessed;
-        },
-        clear: function () {
-          var fm = self.fileManager;
-          self.isDuplicateError = false;
-          self.isPersistentError = false;
-          fm.totalFiles = null;
-          fm.totalSize = null;
-          fm.uploadedSize = 0;
-          fm.stack = {};
-          fm.errors = [];
-          fm.filesProcessed = [];
-          fm.stats = {};
-          fm.clearImages();
-        },
-        clearImages: function () {
-          self.fileManager.loadedImages = {};
-          self.fileManager.totalImages = 0;
-        },
-        addImage: function (id, config) {
-          self.fileManager.loadedImages[id] = config;
-        },
-        removeImage: function (id) {
-          delete self.fileManager.loadedImages[id];
-        },
-        getImageIdList: function () {
-          return $h.getObjectKeys(self.fileManager.loadedImages);
-        },
-        getImageCount: function () {
-          return self.fileManager.getImageIdList().length;
-        },
-        getId: function (file) {
-          return self._getFileId(file);
-        },
-        getIndex: function (id) {
-          return self.fileManager.getIdList().indexOf(id);
-        },
-        getThumb: function (id) {
-          var $thumb = null;
-          self._getThumbs().each(function () {
-            var $t = $(this);
-            if ($t.attr("data-fileid") === id) {
-              $thumb = $t;
-            }
-          });
-          return $thumb;
-        },
-        getThumbIndex: function ($thumb) {
-          var id = $thumb.attr("data-fileid");
-          return self.fileManager.getIndex(id);
-        },
-        getIdList: function () {
-          return $h.getObjectKeys(self.fileManager.stack);
-        },
-        getFile: function (id) {
-          return self.fileManager.stack[id] || null;
-        },
-        getFileName: function (id, fmt) {
-          var file = self.fileManager.getFile(id);
-          if (!file) {
-            return "";
-          }
-          return fmt ? file.nameFmt || "" : file.name || "";
-        },
-        getFirstFile: function () {
-          var ids = self.fileManager.getIdList(),
-            id = ids && ids.length ? ids[0] : null;
-          return self.fileManager.getFile(id);
-        },
-        setFile: function (id, file) {
-          if (self.fileManager.getFile(id)) {
-            self.fileManager.stack[id].file = file;
-          } else {
-            self.fileManager.add(file, id);
-          }
-        },
-        setProcessed: function (id) {
-          self.fileManager.filesProcessed.push(id);
-        },
-        getProgress: function () {
-          var total = self.fileManager.total(),
-            filesProcessed = self.fileManager.filesProcessed.length;
-          if (!total) {
-            return 0;
-          }
-          return Math.ceil((filesProcessed / total) * 100);
-        },
-        setProgress: function (id, pct) {
-          var f = self.fileManager.getFile(id);
-          if (!isNaN(pct) && f) {
-            f.progress = pct;
-          }
-        },
-      };
-    },
-    _setUploadData: function (fd, config) {
-      var self = this;
-      $.each(config, function (key, value) {
-        var param = self.uploadParamNames[key] || key;
-        if ($h.isArray(value)) {
-          fd.append(param, value[0], value[1]);
-        } else {
-          fd.append(param, value);
-        }
-      });
-    },
-    _initResumableUpload: function () {
-      var self = this,
-        opts = self.resumableUploadOptions,
-        logs = $h.logMessages,
-        rm,
-        fm = self.fileManager;
-      if (!self.enableResumableUpload) {
-        return;
-      }
-      if (opts.fallback !== false && typeof opts.fallback !== "function") {
-        opts.fallback = function (s) {
-          s._log(logs.noResumableSupport);
-          s.enableResumableUpload = false;
-        };
-      }
-      if (!$h.hasResumableUploadSupport() && opts.fallback !== false) {
-        opts.fallback(self);
-        return;
-      }
-      if (!self.uploadUrl && self.enableResumableUpload) {
-        self._log(logs.noUploadUrl);
-        self.enableResumableUpload = false;
-        return;
-      }
-      opts.chunkSize = parseFloat(opts.chunkSize);
-      if (opts.chunkSize <= 0 || isNaN(opts.chunkSize)) {
-        self._log(logs.invalidChunkSize, { chunkSize: opts.chunkSize });
-        self.enableResumableUpload = false;
-        return;
-      }
-      rm = self.resumableManager = {
-        init: function (id, f, index) {
-          rm.logs = [];
-          rm.stack = [];
-          rm.error = "";
-          rm.id = id;
-          rm.file = f.file;
-          rm.fileName = f.name;
-          rm.fileIndex = index;
-          rm.completed = false;
-          rm.lastProgress = 0;
-          if (self.showPreview) {
-            rm.$thumb = fm.getThumb(id) || null;
-            rm.$progress = rm.$btnDelete = null;
-            if (rm.$thumb && rm.$thumb.length) {
-              rm.$progress = rm.$thumb.find(".file-thumb-progress");
-              rm.$btnDelete = rm.$thumb.find(".kv-file-remove");
-            }
-          }
-          rm.chunkSize = opts.chunkSize * 1024;
-          rm.chunkCount = rm.getTotalChunks();
-        },
-        setAjaxError: function (jqXHR, textStatus, errorThrown, isTest) {
-          if (jqXHR.responseJSON && jqXHR.responseJSON.error) {
-            errorThrown = jqXHR.responseJSON.error.toString();
-          }
-          if (!isTest) {
-            rm.error = errorThrown;
-          }
-          if (opts.showErrorLog) {
-            self._log(logs.ajaxError, {
-              status: jqXHR.status,
-              error: errorThrown,
-              text: jqXHR.responseText || "",
-            });
-          }
-        },
-        reset: function () {
-          rm.stack = [];
-          rm.chunksProcessed = {};
-        },
-        setProcessed: function (status) {
-          var id = rm.id,
-            msg,
-            $thumb = rm.$thumb,
-            $prog = rm.$progress,
-            hasThumb = $thumb && $thumb.length,
-            params = {
-              id: hasThumb ? $thumb.attr("id") : "",
-              index: fm.getIndex(id),
-              fileId: id,
-            };
-          rm.completed = true;
-          rm.lastProgress = 0;
-          if (hasThumb) {
-            $thumb.removeClass("file-uploading");
-          }
-          if (status === "success") {
-            fm.uploadedSize += rm.file.size;
-            if (self.showPreview) {
-              self._setProgress(101, $prog);
-              self._setThumbStatus($thumb, "Success");
-              self._initUploadSuccess(rm.chunksProcessed[id].data, $thumb);
-            }
-            fm.removeFile(id);
-            delete rm.chunksProcessed[id];
-            self._raise("fileuploaded", [
-              params.id,
-              params.index,
-              params.fileId,
-            ]);
-            if (fm.isProcessed()) {
-              self._setProgress(101);
-            }
-          } else {
-            if (status !== "cancel") {
-              if (self.showPreview) {
-                self._setThumbStatus($thumb, "Error");
-                self._setPreviewError($thumb, true);
-                self._setProgress(101, $prog, self.msgProgressError);
-                self._setProgress(101, self.$progress, self.msgProgressError);
-                self.cancelling = true;
-              }
-              if (
-                !self.$errorContainer.find(
-                  'li[data-file-id="' + params.fileId + '"]'
-                ).length
-              ) {
-                msg = self.msgResumableUploadRetriesExceeded.setTokens({
-                  file: rm.fileName,
-                  max: opts.maxRetries,
-                  error: rm.error,
-                });
-                self._showFileError(msg, params);
-              }
-            }
-          }
-          if (fm.isProcessed()) {
-            rm.reset();
-          }
-        },
-        check: function () {
-          var status = true;
-          $.each(rm.logs, function (index, value) {
-            if (!value) {
-              status = false;
-              return false;
-            }
-          });
-        },
-        processedResumables: function () {
-          var logs = rm.logs,
-            i,
-            count = 0;
-          if (!logs || !logs.length) {
-            return 0;
-          }
-          for (i = 0; i < logs.length; i++) {
-            if (logs[i] === true) {
-              count++;
-            }
-          }
-          return count;
-        },
-        getUploadedSize: function () {
-          var size = rm.processedResumables() * rm.chunkSize;
-          return size > rm.file.size ? rm.file.size : size;
-        },
-        getTotalChunks: function () {
-          var chunkSize = parseFloat(rm.chunkSize);
-          if (!isNaN(chunkSize) && chunkSize > 0) {
-            return Math.ceil(rm.file.size / chunkSize);
-          }
-          return 0;
-        },
-        getProgress: function () {
-          var chunksProcessed = rm.processedResumables(),
-            total = rm.chunkCount;
-          if (total === 0) {
-            return 0;
-          }
-          return Math.ceil((chunksProcessed / total) * 100);
-        },
-        checkAborted: function (intervalId) {
-          if (self._isAborted()) {
-            clearInterval(intervalId);
-            self.unlock();
-          }
-        },
-        upload: function () {
-          var ids = fm.getIdList(),
-            flag = "new",
-            intervalId;
-          intervalId = setInterval(function () {
-            var id;
-            rm.checkAborted(intervalId);
-            if (flag === "new") {
-              self.lock();
-              flag = "processing";
-              id = ids.shift();
-              fm.initStats(id);
-              if (fm.stack[id]) {
-                rm.init(id, fm.stack[id], fm.getIndex(id));
-                rm.processUpload();
-              }
-            }
-            if (!fm.isPending(id) && rm.completed) {
-              flag = "new";
-            }
-            if (fm.isProcessed()) {
-              var $initThumbs = self.$preview.find(".file-preview-initial");
-              if ($initThumbs.length) {
-                $h.addCss($initThumbs, $h.SORT_CSS);
-                self._initSortable();
-              }
-              clearInterval(intervalId);
-              self._clearFileInput();
-              self.unlock();
-              setTimeout(function () {
-                var data = self.previewCache.data;
-                if (data) {
-                  self.initialPreview = data.content;
-                  self.initialPreviewConfig = data.config;
-                  self.initialPreviewThumbTags = data.tags;
-                }
-                self._raise("filebatchuploadcomplete", [
-                  self.initialPreview,
-                  self.initialPreviewConfig,
-                  self.initialPreviewThumbTags,
-                  self._getExtraData(),
-                ]);
-              }, self.processDelay);
-            }
-          }, self.processDelay);
-        },
-        uploadResumable: function () {
-          var i,
-            pool,
-            tm = self.taskManager,
-            total = rm.chunkCount;
-          pool = tm.addPool(rm.id);
-          for (i = 0; i < total; i++) {
-            rm.logs[i] = !!(
-              rm.chunksProcessed[rm.id] && rm.chunksProcessed[rm.id][i]
-            );
-            if (!rm.logs[i]) {
-              rm.pushAjax(i, 0);
-            }
-          }
-          pool
-            .run(opts.maxThreads)
-            .done(function () {
-              rm.setProcessed("success");
-            })
-            .fail(function () {
-              rm.setProcessed(pool.cancelled ? "cancel" : "error");
-            });
-        },
-        processUpload: function () {
-          var fd,
-            f,
-            id = rm.id,
-            fnBefore,
-            fnSuccess,
-            fnError,
-            fnComplete,
-            outData;
-          if (!opts.testUrl) {
-            rm.uploadResumable();
-            return;
-          }
-          fd = new FormData();
-          f = fm.stack[id];
-          self._setUploadData(fd, {
-            fileId: id,
-            fileName: f.fileName,
-            fileSize: f.size,
-            fileRelativePath: f.relativePath,
-            chunkSize: rm.chunkSize,
-            chunkCount: rm.chunkCount,
-          });
-          fnBefore = function (jqXHR) {
-            outData = self._getOutData(fd, jqXHR);
-            self._raise("filetestbeforesend", [id, fm, rm, outData]);
-          };
-          fnSuccess = function (data, textStatus, jqXHR) {
-            outData = self._getOutData(fd, jqXHR, data);
-            var pNames = self.uploadParamNames,
-              chunksUploaded = pNames.chunksUploaded || "chunksUploaded",
-              params = [id, fm, rm, outData];
-            if (!data[chunksUploaded] || !$h.isArray(data[chunksUploaded])) {
-              self._raise("filetesterror", params);
-            } else {
-              if (!rm.chunksProcessed[id]) {
-                rm.chunksProcessed[id] = {};
-              }
-              $.each(data[chunksUploaded], function (key, index) {
-                rm.logs[index] = true;
-                rm.chunksProcessed[id][index] = true;
-              });
-              rm.chunksProcessed[id].data = data;
-              self._raise("filetestsuccess", params);
-            }
-            rm.uploadResumable();
-          };
-          fnError = function (jqXHR, textStatus, errorThrown) {
-            outData = self._getOutData(fd, jqXHR);
-            self._raise("filetestajaxerror", [id, fm, rm, outData]);
-            rm.setAjaxError(jqXHR, textStatus, errorThrown, true);
-            rm.uploadResumable();
-          };
-          fnComplete = function () {
-            self._raise("filetestcomplete", [id, fm, rm, self._getOutData(fd)]);
-          };
-          self._ajaxSubmit(
-            fnBefore,
-            fnSuccess,
-            fnComplete,
-            fnError,
-            fd,
-            id,
-            rm.fileIndex,
-            opts.testUrl
-          );
-        },
-        pushAjax: function (index, retry) {
-          var tm = self.taskManager,
-            pool = tm.getPool(rm.id);
-          pool.addTask(pool.size() + 1, function (deferrer) {
-            // use fifo chunk stack
-            var arr = rm.stack.shift(),
-              index;
-            index = arr[0];
-            if (
-              !rm.chunksProcessed[rm.id] ||
-              !rm.chunksProcessed[rm.id][index]
-            ) {
-              rm.sendAjax(index, arr[1], deferrer);
-            } else {
-              self._log(logs.chunkQueueError, { index: index });
-            }
-          });
-          rm.stack.push([index, retry]);
-        },
-        sendAjax: function (index, retry, deferrer) {
-          var f,
-            chunkSize = rm.chunkSize,
-            id = rm.id,
-            file = rm.file,
-            $thumb = rm.$thumb,
-            msgs = $h.logMessages,
-            $btnDelete = rm.$btnDelete,
-            logError = function (msg, tokens) {
-              if (tokens) {
-                msg = msg.setTokens(tokens);
-              }
-              msg = "Error processing resumable ajax request. " + msg;
-              self._log(msg);
-              deferrer.reject(msg);
-            };
-          if (rm.chunksProcessed[id] && rm.chunksProcessed[id][index]) {
-            return;
-          }
-          if (retry > opts.maxRetries) {
-            logError(msgs.resumableMaxRetriesReached, { n: opts.maxRetries });
-            rm.setProcessed("error");
-            return;
-          }
-          var fd,
-            outData,
-            fnBefore,
-            fnSuccess,
-            fnError,
-            fnComplete,
-            slice = file.slice
-              ? "slice"
-              : file.mozSlice
-              ? "mozSlice"
-              : file.webkitSlice
-              ? "webkitSlice"
-              : "slice",
-            blob = file[slice](chunkSize * index, chunkSize * (index + 1));
-          fd = new FormData();
-          f = fm.stack[id];
-          self._setUploadData(fd, {
-            chunkCount: rm.chunkCount,
-            chunkIndex: index,
-            chunkSize: chunkSize,
-            chunkSizeStart: chunkSize * index,
-            fileBlob: [blob, rm.fileName],
-            fileId: id,
-            fileName: rm.fileName,
-            fileRelativePath: f.relativePath,
-            fileSize: file.size,
-            retryCount: retry,
-          });
-          if (rm.$progress && rm.$progress.length) {
-            rm.$progress.show();
-          }
-          fnBefore = function (jqXHR) {
-            outData = self._getOutData(fd, jqXHR);
-            if (self.showPreview) {
-              if (!$thumb.hasClass("file-preview-success")) {
-                self._setThumbStatus($thumb, "Loading");
-                $h.addCss($thumb, "file-uploading");
-              }
-              $btnDelete.attr("disabled", true);
-            }
-            self._raise("filechunkbeforesend", [
-              id,
-              index,
-              retry,
-              fm,
-              rm,
-              outData,
-            ]);
-          };
-          fnSuccess = function (data, textStatus, jqXHR) {
-            if (self._isAborted()) {
-              logError(msgs.resumableAborting);
-              return;
-            }
-            outData = self._getOutData(fd, jqXHR, data);
-            var paramNames = self.uploadParamNames,
-              chunkIndex = paramNames.chunkIndex || "chunkIndex",
-              params = [id, index, retry, fm, rm, outData];
-            if (data.error) {
-              if (opts.showErrorLog) {
-                self._log(logs.retryStatus, {
-                  retry: retry + 1,
-                  filename: rm.fileName,
-                  chunk: index,
-                });
-              }
-              rm.pushAjax(index, retry + 1);
-              rm.error = data.error;
-              self._raise("filechunkerror", params);
-            } else {
-              rm.logs[data[chunkIndex]] = true;
-              if (!rm.chunksProcessed[id]) {
-                rm.chunksProcessed[id] = {};
-              }
-              rm.chunksProcessed[id][data[chunkIndex]] = true;
-              rm.chunksProcessed[id].data = data;
-              deferrer.resolve.call(null, data);
-              self._raise("filechunksuccess", params);
-              rm.check();
-            }
-          };
-          fnError = function (jqXHR, textStatus, errorThrown) {
-            if (self._isAborted()) {
-              logError(msgs.resumableAborting);
-              return;
-            }
-            outData = self._getOutData(fd, jqXHR);
-            rm.setAjaxError(jqXHR, textStatus, errorThrown);
-            self._raise("filechunkajaxerror", [
-              id,
-              index,
-              retry,
-              fm,
-              rm,
-              outData,
-            ]);
-            rm.pushAjax(index, retry + 1); // push another task
-            logError(msgs.resumableRetryError, { n: retry - 1 }); // resolve the current task
-          };
-          fnComplete = function () {
-            if (!self._isAborted()) {
-              self._raise("filechunkcomplete", [
-                id,
-                index,
-                retry,
-                fm,
-                rm,
-                self._getOutData(fd),
-              ]);
-            }
-          };
-          self._ajaxSubmit(
-            fnBefore,
-            fnSuccess,
-            fnComplete,
-            fnError,
-            fd,
-            id,
-            rm.fileIndex
-          );
-        },
-      };
-      rm.reset();
-    },
-    _initTemplateDefaults: function () {
-      var self = this,
-        tMain1,
-        tMain2,
-        tPreview,
-        tFileIcon,
-        tClose,
-        tCaption,
-        tBtnDefault,
-        tBtnLink,
-        tBtnBrowse,
-        tModalMain,
-        tModal,
-        tProgress,
-        tSize,
-        tFooter,
-        tActions,
-        tActionDelete,
-        tActionUpload,
-        tActionDownload,
-        tActionZoom,
-        tActionDrag,
-        tIndicator,
-        tTagBef,
-        tTagBef1,
-        tTagBef2,
-        tTagAft,
-        tGeneric,
-        tHtml,
-        tImage,
-        tText,
-        tOffice,
-        tGdocs,
-        tVideo,
-        tAudio,
-        tFlash,
-        tObject,
-        tPdf,
-        tOther,
-        tStyle,
-        tZoomCache,
-        vDefaultDim,
-        tStats,
-        tModalLabel,
-        renderObject = function (type, mime) {
-          return (
-            '<object class="kv-preview-data file-preview-' +
-            type +
-            '" title="{caption}" ' +
-            'data="{data}" type="' +
-            mime +
-            '"' +
-            tStyle +
-            ">\n" +
-            $h.DEFAULT_PREVIEW +
-            "\n</object>\n"
-          );
-        };
-      tMain1 =
-        "{preview}\n" +
-        '<div class="kv-upload-progress kv-hidden"></div><div class="clearfix"></div>\n' +
-        '<div class="input-group {class}">\n' +
-        "  {caption}\n" +
-        "  {remove}\n" +
-        "  {cancel}\n" +
-        "  {pause}\n" +
-        "  {upload}\n" +
-        "  {browse}\n" +
-        "</div>";
-      tMain2 =
-        '{preview}\n<div class="kv-upload-progress kv-hidden"></div>\n<div class="clearfix"></div>\n' +
-        "{remove}\n{cancel}\n{upload}\n{browse}\n";
-      tPreview =
-        '<div class="file-preview {class}">\n' +
-        "  {close}" +
-        '  <div class="{dropClass} clearfix">\n' +
-        '    <div class="file-preview-thumbnails clearfix">\n' +
-        "    </div>\n" +
-        '    <div class="file-preview-status text-center text-success"></div>\n' +
-        '    <div class="kv-fileinput-error"></div>\n' +
-        "  </div>\n" +
-        "</div>";
-      tClose = $h.closeButton("fileinput-remove");
-      tFileIcon = '<i class="glyphicon glyphicon-file"></i>';
-      // noinspection HtmlUnknownAttribute
-      tCaption =
-        '<div class="file-caption form-control {class}">\n' +
-        '  <span class="file-caption-icon"></span>\n' +
-        '  <label class="visually-hidden file-caption-label"></label>\n' +
-        '  <input class="file-caption-name">\n' +
-        "</div>";
-      //noinspection HtmlUnknownAttribute
-      tBtnDefault =
-        '<button type="{type}" tabindex="0" title="{title}" class="{css}" ' +
-        "{status}>{icon} {label}</button>";
-      //noinspection HtmlUnknownTarget,HtmlUnknownAttribute
-      tBtnLink =
-        '<a href="{href}" tabindex="0" title="{title}" class="{css}" {status}>{icon} {label}</a>';
-      //noinspection HtmlUnknownAttribute
-      tBtnBrowse =
-        '<div tabindex="0" class="{css}" {status}>{icon} {label}</div>';
-      tModalLabel = $h.MODAL_ID + "Label";
-      tModalMain =
-        '<div id="' +
-        $h.MODAL_ID +
-        '" class="file-zoom-dialog modal fade" ' +
-        'tabindex="-1" aria-labelledby="' +
-        tModalLabel +
-        '"></div>';
-      tModal =
-        '<div class="modal-dialog modal-lg{rtl}" role="document">\n' +
-        '  <div class="modal-content">\n' +
-        '    <div class="modal-header">\n' +
-        '      <h5 class="modal-title" id="' +
-        tModalLabel +
-        '">{heading}</h5>\n' +
-        '      <span class="kv-zoom-title"></span>\n' +
-        '      <div class="kv-zoom-actions">{toggleheader}{fullscreen}{borderless}{close}</div>\n' +
-        "    </div>\n" +
-        '    <div class="modal-body">\n' +
-        '      <div class="floating-buttons"></div>\n' +
-        '      <div class="kv-zoom-body file-zoom-content {zoomFrameClass}"></div>\n' +
-        "{prev} {next}\n" +
-        "    </div>\n" +
-        "  </div>\n" +
-        "</div>\n";
-      tProgress =
-        '<div class="progress">\n' +
-        '    <div class="{class}" role="progressbar"' +
-        ' aria-valuenow="{percent}" aria-valuemin="0" aria-valuemax="100" style="width:{percent}%;">\n' +
-        "        {status}\n" +
-        "     </div>\n" +
-        "</div>{stats}";
-      tStats =
-        '<div class="text-info file-upload-stats">' +
-        '<span class="pending-time">{pendingTime}</span> ' +
-        '<span class="upload-speed">{uploadSpeed}</span>' +
-        "</div>";
-      tSize = " <samp>({sizeText})</samp>";
-      tFooter =
-        '<div class="file-thumbnail-footer">\n' +
-        '    <div class="file-footer-caption" title="{caption}">\n' +
-        '        <div class="file-caption-info">{caption}</div>\n' +
-        '        <div class="file-size-info">{size}</div>\n' +
-        "    </div>\n" +
-        "    {progress}\n{indicator}\n{actions}\n" +
-        "</div>";
-      tActions =
-        '<div class="file-actions">\n' +
-        '    <div class="file-footer-buttons">\n' +
-        "        {download} {upload} {delete} {zoom} {other}" +
-        "    </div>\n" +
-        "</div>\n" +
-        "{drag}\n" +
-        '<div class="clearfix"></div>';
-      //noinspection HtmlUnknownAttribute
-      tActionDelete =
-        '<button type="button" class="kv-file-remove {removeClass}" ' +
-        'title="{removeTitle}" {dataUrl}{dataKey}>{removeIcon}</button>\n';
-      tActionUpload =
-        '<button type="button" class="kv-file-upload {uploadClass}" title="{uploadTitle}">' +
-        "{uploadIcon}</button>";
-      tActionDownload =
-        '<a class="kv-file-download {downloadClass}" title="{downloadTitle}" ' +
-        'href="{downloadUrl}" download="{caption}" target="_blank">{downloadIcon}</a>';
-      tActionZoom =
-        '<button type="button" class="kv-file-zoom {zoomClass}" ' +
-        'title="{zoomTitle}">{zoomIcon}</button>';
-      tActionDrag =
-        '<span class="file-drag-handle {dragClass}" title="{dragTitle}">{dragIcon}</span>';
-      tIndicator =
-        '<div class="file-upload-indicator" title="{indicatorTitle}">{indicator}</div>';
-      tTagBef =
-        '<div class="file-preview-frame {frameClass}" id="{previewId}" data-fileindex="{fileindex}"' +
-        ' data-fileid="{fileid}" data-template="{template}"';
-      tTagBef1 = tTagBef + '><div class="kv-file-content">\n';
-      tTagBef2 = tTagBef + ' title="{caption}"><div class="kv-file-content">\n';
-      tTagAft = "</div>{footer}\n{zoomCache}</div>\n";
-      tGeneric = "{content}\n";
-      tStyle = " {style}";
-      tHtml = renderObject("html", "text/html");
-      tText = renderObject("text", "text/plain;charset=UTF-8");
-      tPdf = renderObject("pdf", "application/pdf");
-      tImage =
-        '<img src="{data}" class="file-preview-image kv-preview-data" title="{title}" alt="{alt}"' +
-        tStyle +
-        ">\n";
-      tOffice =
-        '<iframe class="kv-preview-data file-preview-office" ' +
-        'src="https://view.officeapps.live.com/op/embed.aspx?src={data}"' +
-        tStyle +
-        "></iframe>";
-      tGdocs =
-        '<iframe class="kv-preview-data file-preview-gdocs" ' +
-        'src="https://docs.google.com/gview?url={data}&embedded=true"' +
-        tStyle +
-        "></iframe>";
-      tVideo =
-        '<video class="kv-preview-data file-preview-video" controls' +
-        tStyle +
-        ">\n" +
-        '<source src="{data}" type="{type}">\n' +
-        $h.DEFAULT_PREVIEW +
-        "\n</video>\n";
-      tAudio =
-        '<!--suppress ALL --><audio class="kv-preview-data file-preview-audio" controls' +
-        tStyle +
-        '>\n<source src="{data}" ' +
-        'type="{type}">\n' +
-        $h.DEFAULT_PREVIEW +
-        "\n</audio>\n";
-      tFlash =
-        '<embed class="kv-preview-data file-preview-flash" src="{data}" type="application/x-shockwave-flash"' +
-        tStyle +
-        ">\n";
-      tObject =
-        '<object class="kv-preview-data file-preview-object file-object {typeCss}" ' +
-        'data="{data}" type="{type}"' +
-        tStyle +
-        ">\n" +
-        '<param name="movie" value="{caption}" />\n' +
-        $h.OBJECT_PARAMS +
-        " " +
-        $h.DEFAULT_PREVIEW +
-        "\n</object>\n";
-      tOther =
-        '<div class="kv-preview-data file-preview-other-frame"' +
-        tStyle +
-        ">\n" +
-        $h.DEFAULT_PREVIEW +
-        "\n</div>\n";
-      tZoomCache = '<div class="kv-zoom-cache">{zoomContent}</div>';
-      vDefaultDim = { width: "100%", height: "100%", "min-height": "480px" };
-      if (self._isPdfRendered()) {
-        tPdf = self.pdfRendererTemplate.replace(
-          "{renderer}",
-          self._encodeURI(self.pdfRendererUrl)
-        );
-      }
-      self.defaults = {
-        layoutTemplates: {
-          main1: tMain1,
-          main2: tMain2,
-          preview: tPreview,
-          close: tClose,
-          fileIcon: tFileIcon,
-          caption: tCaption,
-          modalMain: tModalMain,
-          modal: tModal,
-          progress: tProgress,
-          stats: tStats,
-          size: tSize,
-          footer: tFooter,
-          indicator: tIndicator,
-          actions: tActions,
-          actionDelete: tActionDelete,
-          actionUpload: tActionUpload,
-          actionDownload: tActionDownload,
-          actionZoom: tActionZoom,
-          actionDrag: tActionDrag,
-          btnDefault: tBtnDefault,
-          btnLink: tBtnLink,
-          btnBrowse: tBtnBrowse,
-          zoomCache: tZoomCache,
-        },
-        previewMarkupTags: {
-          tagBefore1: tTagBef1,
-          tagBefore2: tTagBef2,
-          tagAfter: tTagAft,
-        },
-        previewContentTemplates: {
-          generic: tGeneric,
-          html: tHtml,
-          image: tImage,
-          text: tText,
-          office: tOffice,
-          gdocs: tGdocs,
-          video: tVideo,
-          audio: tAudio,
-          flash: tFlash,
-          object: tObject,
-          pdf: tPdf,
-          other: tOther,
-        },
-        allowedPreviewTypes: [
-          "image",
-          "html",
-          "text",
-          "video",
-          "audio",
-          "flash",
-          "pdf",
-          "object",
-        ],
-        previewTemplates: {},
-        previewSettings: {
-          image: {
-            width: "auto",
-            height: "auto",
-            "max-width": "100%",
-            "max-height": "100%",
-          },
-          html: { width: "213px", height: "160px" },
-          text: { width: "213px", height: "160px" },
-          office: { width: "213px", height: "160px" },
-          gdocs: { width: "213px", height: "160px" },
-          video: { width: "213px", height: "160px" },
-          audio: { width: "100%", height: "30px" },
-          flash: { width: "213px", height: "160px" },
-          object: { width: "213px", height: "160px" },
-          pdf: { width: "100%", height: "160px", position: "relative" },
-          other: { width: "213px", height: "160px" },
-        },
-        previewSettingsSmall: {
-          image: {
-            width: "auto",
-            height: "auto",
-            "max-width": "100%",
-            "max-height": "100%",
-          },
-          html: { width: "100%", height: "160px" },
-          text: { width: "100%", height: "160px" },
-          office: { width: "100%", height: "160px" },
-          gdocs: { width: "100%", height: "160px" },
-          video: { width: "100%", height: "auto" },
-          audio: { width: "100%", height: "30px" },
-          flash: { width: "100%", height: "auto" },
-          object: { width: "100%", height: "auto" },
-          pdf: { width: "100%", height: "160px" },
-          other: { width: "100%", height: "160px" },
-        },
-        previewZoomSettings: {
-          image: {
-            width: "auto",
-            height: "auto",
-            "max-width": "100%",
-            "max-height": "100%",
-          },
-          html: vDefaultDim,
-          text: vDefaultDim,
-          office: {
-            width: "100%",
-            height: "100%",
-            "max-width": "100%",
-            "min-height": "480px",
-          },
-          gdocs: {
-            width: "100%",
-            height: "100%",
-            "max-width": "100%",
-            "min-height": "480px",
-          },
-          video: { width: "auto", height: "100%", "max-width": "100%" },
-          audio: { width: "100%", height: "30px" },
-          flash: { width: "auto", height: "480px" },
-          object: {
-            width: "auto",
-            height: "100%",
-            "max-width": "100%",
-            "min-height": "480px",
-          },
-          pdf: vDefaultDim,
-          other: { width: "auto", height: "100%", "min-height": "480px" },
-        },
-        mimeTypeAliases: {
-          "video/quicktime": "video/mp4",
-        },
-        fileTypeSettings: {
-          image: function (vType, vName) {
-            return (
-              ($h.compare(vType, "image.*") &&
-                !$h.compare(vType, /(tiff?|wmf)$/i)) ||
-              $h.compare(vName, /\.(gif|png|jpe?g)$/i)
-            );
-          },
-          html: function (vType, vName) {
-            return (
-              $h.compare(vType, "text/html") ||
-              $h.compare(vName, /\.(htm|html)$/i)
-            );
-          },
-          office: function (vType, vName) {
-            return (
-              $h.compare(vType, /(word|excel|powerpoint|office)$/i) ||
-              $h.compare(vName, /\.(docx?|xlsx?|pptx?|pps|potx?)$/i)
-            );
-          },
-          gdocs: function (vType, vName) {
-            return (
-              $h.compare(
-                vType,
-                /(word|excel|powerpoint|office|iwork-pages|tiff?)$/i
-              ) ||
-              $h.compare(
-                vName,
-                /\.(docx?|xlsx?|pptx?|pps|potx?|rtf|ods|odt|pages|ai|dxf|ttf|tiff?|wmf|e?ps)$/i
-              )
-            );
-          },
-          text: function (vType, vName) {
-            return (
-              $h.compare(vType, "text.*") ||
-              $h.compare(vName, /\.(xml|javascript)$/i) ||
-              $h.compare(vName, /\.(txt|md|nfo|ini|json|php|js|css)$/i)
-            );
-          },
-          video: function (vType, vName) {
-            return (
-              $h.compare(vType, "video.*") &&
-              ($h.compare(vType, /(ogg|mp4|mp?g|mov|webm|3gp)$/i) ||
-                $h.compare(vName, /\.(og?|mp4|webm|mp?g|mov|3gp)$/i))
-            );
-          },
-          audio: function (vType, vName) {
-            return (
-              $h.compare(vType, "audio.*") &&
-              ($h.compare(vName, /(ogg|mp3|mp?g|wav)$/i) ||
-                $h.compare(vName, /\.(og?|mp3|mp?g|wav)$/i))
-            );
-          },
-          flash: function (vType, vName) {
-            return (
-              $h.compare(vType, "application/x-shockwave-flash", true) ||
-              $h.compare(vName, /\.(swf)$/i)
-            );
-          },
-          pdf: function (vType, vName) {
-            return (
-              $h.compare(vType, "application/pdf", true) ||
-              $h.compare(vName, /\.(pdf)$/i)
-            );
-          },
-          object: function () {
-            return true;
-          },
-          other: function () {
-            return true;
-          },
-        },
-        fileActionSettings: {
-          showRemove: true,
-          showUpload: true,
-          showDownload: true,
-          showZoom: true,
-          showDrag: true,
-          removeIcon: '<i class="glyphicon glyphicon-trash"></i>',
-          removeClass: "btn btn-sm btn-kv btn-default btn-outline-secondary",
-          removeErrorClass: "btn btn-sm btn-kv btn-danger",
-          removeTitle: "Remove file",
-          uploadIcon: '<i class="glyphicon glyphicon-upload"></i>',
-          uploadClass: "btn btn-sm btn-kv btn-default btn-outline-secondary",
-          uploadTitle: "Upload file",
-          uploadRetryIcon: '<i class="glyphicon glyphicon-repeat"></i>',
-          uploadRetryTitle: "Retry upload",
-          downloadIcon: '<i class="glyphicon glyphicon-download"></i>',
-          downloadClass: "btn btn-sm btn-kv btn-default btn-outline-secondary",
-          downloadTitle: "Download file",
-          zoomIcon: '<i class="glyphicon glyphicon-zoom-in"></i>',
-          zoomClass: "btn btn-sm btn-kv btn-default btn-outline-secondary",
-          zoomTitle: "View Details",
-          dragIcon: '<i class="glyphicon glyphicon-move"></i>',
-          dragClass: "text-info",
-          dragTitle: "Move / Rearrange",
-          dragSettings: {},
-          indicatorNew:
-            '<i class="glyphicon glyphicon-plus-sign text-warning"></i>',
-          indicatorSuccess:
-            '<i class="glyphicon glyphicon-ok-sign text-success"></i>',
-          indicatorError:
-            '<i class="glyphicon glyphicon-exclamation-sign text-danger"></i>',
-          indicatorLoading:
-            '<i class="glyphicon glyphicon-hourglass text-body-secondary"></i>',
-          indicatorPaused:
-            '<i class="glyphicon glyphicon-pause text-primary"></i>',
-          indicatorNewTitle: "Not uploaded yet",
-          indicatorSuccessTitle: "Uploaded",
-          indicatorErrorTitle: "Upload Error",
-          indicatorLoadingTitle: "Uploading &hellip;",
-          indicatorPausedTitle: "Upload Paused",
-        },
-      };
-      $.each(self.defaults, function (key, setting) {
-        if (key === "allowedPreviewTypes") {
-          if (self.allowedPreviewTypes === undefined) {
-            self.allowedPreviewTypes = setting;
-          }
-          return;
-        }
-        self[key] = $.extend(true, {}, setting, self[key]);
-      });
-      self._initPreviewTemplates();
-    },
-    _initPreviewTemplates: function () {
-      var self = this,
-        tags = self.previewMarkupTags,
-        tagBef,
-        tagAft = tags.tagAfter;
-      $.each(self.previewContentTemplates, function (key, value) {
-        if ($h.isEmpty(self.previewTemplates[key])) {
-          tagBef = tags.tagBefore2;
-          if (key === "generic" || key === "image") {
-            tagBef = tags.tagBefore1;
-          }
-          if (self._isPdfRendered() && key === "pdf") {
-            tagBef = tagBef.replace(
-              "kv-file-content",
-              "kv-file-content kv-pdf-rendered"
-            );
-          }
-          self.previewTemplates[key] = tagBef + value + tagAft;
-        }
-      });
-    },
-    _initPreviewCache: function () {
-      var self = this;
-      self.previewCache = {
-        data: {},
-        init: function () {
-          var content = self.initialPreview;
-          if (content.length > 0 && !$h.isArray(content)) {
-            content = content.split(self.initialPreviewDelimiter);
-          }
-          self.previewCache.data = {
-            content: content,
-            config: self.initialPreviewConfig,
-            tags: self.initialPreviewThumbTags,
-          };
-        },
-        count: function (skipNull) {
-          if (!self.previewCache.data || !self.previewCache.data.content) {
-            return 0;
-          }
-          if (skipNull) {
-            var chk = self.previewCache.data.content.filter(function (n) {
-              return n !== null;
-            });
-            return chk.length;
-          }
-          return self.previewCache.data.content.length;
-        },
-        get: function (i, isDisabled) {
-          var ind = $h.INIT_FLAG + i,
-            data = self.previewCache.data,
-            config = data.config[i],
-            content = data.content[i],
-            out,
-            $tmp,
-            cat,
-            ftr,
-            fname,
-            ftype,
-            frameClass,
-            asData = $h.ifSet(
-              "previewAsData",
-              config,
-              self.initialPreviewAsData
-            ),
-            a = config
-              ? { title: config.title || null, alt: config.alt || null }
-              : { title: null, alt: null },
-            parseTemplate = function (
-              cat,
-              dat,
-              fname,
-              ftype,
-              ftr,
-              ind,
-              fclass,
-              t
-            ) {
-              var fc =
-                  " file-preview-initial " +
-                  $h.SORT_CSS +
-                  (fclass ? " " + fclass : ""),
-                id = self.previewInitId + "-" + ind,
-                fileId = (config && config.fileId) || id;
-              /** @namespace config.zoomData */
-              return self._generatePreviewTemplate(
-                cat,
-                dat,
-                fname,
-                ftype,
-                id,
-                fileId,
-                false,
-                null,
-                fc,
-                ftr,
-                ind,
-                t,
-                a,
-                (config && config.zoomData) || dat
-              );
-            };
-          if (!content || !content.length) {
-            return "";
-          }
-          isDisabled = isDisabled === undefined ? true : isDisabled;
-          cat = $h.ifSet(
-            "type",
-            config,
-            self.initialPreviewFileType || "generic"
-          );
-          fname = $h.ifSet("filename", config, $h.ifSet("caption", config));
-          ftype = $h.ifSet("filetype", config, cat);
-          ftr = self.previewCache.footer(
-            i,
-            isDisabled,
-            (config && config.size) || null
-          );
-          frameClass = $h.ifSet("frameClass", config);
-          if (asData) {
-            out = parseTemplate(
-              cat,
-              content,
-              fname,
-              ftype,
-              ftr,
-              ind,
-              frameClass
-            );
-          } else {
-            out = parseTemplate(
-              "generic",
-              content,
-              fname,
-              ftype,
-              ftr,
-              ind,
-              frameClass,
-              cat
-            ).setTokens({ content: data.content[i] });
-          }
-          if (data.tags.length && data.tags[i]) {
-            out = $h.replaceTags(out, data.tags[i]);
-          }
-          /** @namespace config.frameAttr */
-          if (!$h.isEmpty(config) && !$h.isEmpty(config.frameAttr)) {
-            $tmp = $h.createElement(out);
-            $tmp.find(".file-preview-initial").attr(config.frameAttr);
-            out = $tmp.html();
-            $tmp.remove();
-          }
-          return out;
-        },
-        clean: function (data) {
-          data.content = $h.cleanArray(data.content);
-          data.config = $h.cleanArray(data.config);
-          data.tags = $h.cleanArray(data.tags);
-          self.previewCache.data = data;
-        },
-        add: function (content, config, tags, append) {
-          var data = self.previewCache.data,
-            index;
-          if (!content || !content.length) {
-            return 0;
-          }
-          index = content.length - 1;
-          if (!$h.isArray(content)) {
-            content = content.split(self.initialPreviewDelimiter);
-          }
-          if (append && data.content) {
-            index = data.content.push(content[0]) - 1;
-            data.config[index] = config;
-            data.tags[index] = tags;
-          } else {
-            data.content = content;
-            data.config = config;
-            data.tags = tags;
-          }
-          self.previewCache.clean(data);
-          return index;
-        },
-        set: function (content, config, tags, append) {
-          var data = self.previewCache.data,
-            i,
-            chk;
-          if (!content || !content.length) {
-            return;
-          }
-          if (!$h.isArray(content)) {
-            content = content.split(self.initialPreviewDelimiter);
-          }
-          chk = content.filter(function (n) {
-            return n !== null;
-          });
-          if (!chk.length) {
-            return;
-          }
-          if (data.content === undefined) {
-            data.content = [];
-          }
-          if (data.config === undefined) {
-            data.config = [];
-          }
-          if (data.tags === undefined) {
-            data.tags = [];
-          }
-          if (append) {
-            for (i = 0; i < content.length; i++) {
-              if (content[i]) {
-                data.content.push(content[i]);
-              }
-            }
-            for (i = 0; i < config.length; i++) {
-              if (config[i]) {
-                data.config.push(config[i]);
-              }
-            }
-            for (i = 0; i < tags.length; i++) {
-              if (tags[i]) {
-                data.tags.push(tags[i]);
-              }
-            }
-          } else {
-            data.content = content;
-            data.config = config;
-            data.tags = tags;
-          }
-          self.previewCache.clean(data);
-        },
-        unset: function (index) {
-          var chk = self.previewCache.count(),
-            rev = self.reversePreviewOrder;
-          if (!chk) {
-            return;
-          }
-          if (chk === 1) {
-            self.previewCache.data.content = [];
-            self.previewCache.data.config = [];
-            self.previewCache.data.tags = [];
-            self.initialPreview = [];
-            self.initialPreviewConfig = [];
-            self.initialPreviewThumbTags = [];
-            return;
-          }
-          self.previewCache.data.content = $h.spliceArray(
-            self.previewCache.data.content,
-            index,
-            rev
-          );
-          self.previewCache.data.config = $h.spliceArray(
-            self.previewCache.data.config,
-            index,
-            rev
-          );
-          self.previewCache.data.tags = $h.spliceArray(
-            self.previewCache.data.tags,
-            index,
-            rev
-          );
-          var data = $.extend(true, {}, self.previewCache.data);
-          self.previewCache.clean(data);
-        },
-        out: function () {
-          var html = "",
-            caption,
-            len = self.previewCache.count(),
-            i,
-            content;
-          if (len === 0) {
-            return { content: "", caption: "" };
-          }
-          for (i = 0; i < len; i++) {
-            content = self.previewCache.get(i);
-            html = self.reversePreviewOrder ? content + html : html + content;
-          }
-          caption = self._getMsgSelected(len);
-          return { content: html, caption: caption };
-        },
-        footer: function (i, isDisabled, size) {
-          var data = self.previewCache.data || {};
-          if ($h.isEmpty(data.content)) {
-            return "";
-          }
-          if ($h.isEmpty(data.config) || $h.isEmpty(data.config[i])) {
-            data.config[i] = {};
-          }
-          isDisabled = isDisabled === undefined ? true : isDisabled;
-          var config = data.config[i],
-            caption = $h.ifSet("caption", config),
-            a,
-            width = $h.ifSet("width", config, "auto"),
-            url = $h.ifSet("url", config, false),
-            key = $h.ifSet("key", config, null),
-            fileId = $h.ifSet("fileId", config, null),
-            fs = self.fileActionSettings,
-            initPreviewShowDel = self.initialPreviewShowDelete || false,
-            downloadInitialUrl = !self.initialPreviewDownloadUrl
-              ? ""
-              : self.initialPreviewDownloadUrl +
-                "?key=" +
-                key +
-                (fileId ? "&fileId=" + fileId : ""),
-            dUrl = config.downloadUrl || downloadInitialUrl,
-            dFil = config.filename || config.caption || "",
-            initPreviewShowDwl = !!dUrl,
-            sDel = $h.ifSet("showRemove", config, initPreviewShowDel),
-            sDwl = $h.ifSet(
-              "showDownload",
-              config,
-              $h.ifSet("showDownload", fs, initPreviewShowDwl)
-            ),
-            sZm = $h.ifSet("showZoom", config, $h.ifSet("showZoom", fs, true)),
-            sDrg = $h.ifSet("showDrag", config, $h.ifSet("showDrag", fs, true)),
-            dis = url === false && isDisabled;
-          sDwl = sDwl && config.downloadUrl !== false && !!dUrl;
-          a = self._renderFileActions(
-            config,
-            false,
-            sDwl,
-            sDel,
-            sZm,
-            sDrg,
-            dis,
-            url,
-            key,
-            true,
-            dUrl,
-            dFil
-          );
-          return self._getLayoutTemplate("footer").setTokens({
-            progress: self._renderThumbProgress(),
-            actions: a,
-            caption: caption,
-            size: self._getSize(size),
-            width: width,
-            indicator: "",
-          });
-        },
-      };
-      self.previewCache.init();
-    },
-    _isPdfRendered: function () {
-      var self = this,
-        useLib = self.usePdfRenderer,
-        flag = typeof useLib === "function" ? useLib() : !!useLib;
-      return flag && self.pdfRendererUrl;
-    },
-    _handler: function ($el, event, callback) {
-      var self = this,
-        ns = self.namespace,
-        ev = event.split(" ").join(ns + " ") + ns;
-      if (!$el || !$el.length) {
-        return;
-      }
-      $el.off(ev).on(ev, callback);
-    },
-    _encodeURI: function (vUrl) {
-      var self = this;
-      return self.encodeUrl ? encodeURI(vUrl) : vUrl;
-    },
-    _log: function (msg, tokens) {
-      var self = this,
-        id = self.$element.attr("id");
-      if (!self.showConsoleLogs) {
-        return;
-      }
-      if (id) {
-        msg = '"' + id + '": ' + msg;
-      }
-      msg = "bootstrap-fileinput: " + msg;
-      if (typeof tokens === "object") {
-        msg = msg.setTokens(tokens);
-      }
-      if (window.console && typeof window.console.log !== "undefined") {
-        window.console.log(msg);
-      } else {
-        window.alert(msg);
-      }
-    },
-    _validate: function () {
-      var self = this,
-        status = self.$element.attr("type") === "file";
-      if (!status) {
-        self._log($h.logMessages.badInputType);
-      }
-      return status;
-    },
-    _errorsExist: function () {
-      var self = this,
-        $err,
-        $errList = self.$errorContainer.find("li");
-      if ($errList.length) {
-        return true;
-      }
-      $err = $h.createElement(self.$errorContainer.html());
-      $err.find(".kv-error-close").remove();
-      $err.find("ul").remove();
-      return !!$.trim($err.text()).length;
-    },
-    _errorHandler: function (evt, caption) {
-      var self = this,
-        err = evt.target.error,
-        showError = function (msg) {
-          self._showError(msg.replace("{name}", caption));
-        };
-      /** @namespace err.NOT_FOUND_ERR */
-      /** @namespace err.SECURITY_ERR */
-      /** @namespace err.NOT_READABLE_ERR */
-      if (err.code === err.NOT_FOUND_ERR) {
-        showError(self.msgFileNotFound);
-      } else {
-        if (err.code === err.SECURITY_ERR) {
-          showError(self.msgFileSecured);
-        } else {
-          if (err.code === err.NOT_READABLE_ERR) {
-            showError(self.msgFileNotReadable);
-          } else {
-            if (err.code === err.ABORT_ERR) {
-              showError(self.msgFilePreviewAborted);
-            } else {
-              showError(self.msgFilePreviewError);
-            }
-          }
-        }
-      }
-    },
-    _addError: function (msg) {
-      var self = this,
-        $error = self.$errorContainer;
-      if (msg && $error.length) {
-        $h.setHtml($error, self.errorCloseButton + msg);
-        self._handler($error.find(".kv-error-close"), "click", function () {
-          setTimeout(function () {
-            if (self.showPreview && !self.getFrames().length) {
-              self.clear();
-            }
-            $error.fadeOut("slow");
-          }, self.processDelay);
-        });
-      }
-    },
-    _setValidationError: function (css) {
-      var self = this;
-      css = (css ? css + " " : "") + "has-error";
-      self.$container.removeClass(css).addClass("has-error");
-      $h.addCss(self.$captionContainer, "is-invalid");
-    },
-    _resetErrors: function (fade) {
-      var self = this,
-        $error = self.$errorContainer;
-      if (self.isPersistentError) {
-        return;
-      }
-      self.isError = false;
-      self.$container.removeClass("has-error");
-      self.$captionContainer.removeClass("is-invalid");
-      $error.html("");
-      if (fade) {
-        $error.fadeOut("slow");
-      } else {
-        $error.hide();
-      }
-    },
-    _showFolderError: function (folders) {
-      var self = this,
-        $error = self.$errorContainer,
-        msg;
-      if (!folders) {
-        return;
-      }
-      if (!self.isAjaxUpload) {
-        self._clearFileInput();
-      }
-      msg = self.msgFoldersNotAllowed.replace("{n}", folders);
-      self._addError(msg);
-      self._setValidationError();
-      $error.fadeIn(self.fadeDelay);
-      self._raise("filefoldererror", [folders, msg]);
-    },
-    _showFileError: function (msg, params, event) {
-      var self = this,
-        $error = self.$errorContainer,
-        ev = event || "fileuploaderror",
-        fId = (params && params.fileId) || "",
-        e =
-          params && params.id
-            ? '<li data-thumb-id="' +
-              params.id +
-              '" data-file-id="' +
-              fId +
-              '">' +
-              msg +
-              "</li>"
-            : "<li>" + msg + "</li>";
-
-      if ($error.find("ul").length === 0) {
-        self._addError("<ul>" + e + "</ul>");
-      } else {
-        $error.find("ul").append(e);
-      }
-      $error.fadeIn(self.fadeDelay);
-      self._raise(ev, [params, msg]);
-      self._setValidationError("file-input-new");
-      return true;
-    },
-    _showError: function (msg, params, event) {
-      var self = this,
-        $error = self.$errorContainer,
-        ev = event || "fileerror";
-      params = params || {};
-      params.reader = self.reader;
-      self._addError(msg);
-      $error.fadeIn(self.fadeDelay);
-      self._raise(ev, [params, msg]);
-      if (!self.isAjaxUpload) {
-        self._clearFileInput();
-      }
-      self._setValidationError("file-input-new");
-      self.$btnUpload.attr("disabled", true);
-      return true;
-    },
-    _noFilesError: function (params) {
-      var self = this,
-        label = self.minFileCount > 1 ? self.filePlural : self.fileSingle,
-        msg = self.msgFilesTooLess
-          .replace("{n}", self.minFileCount)
-          .replace("{files}", label),
-        $error = self.$errorContainer;
-      msg = "<li>" + msg + "</li>";
-      if ($error.find("ul").length === 0) {
-        self._addError("<ul>" + msg + "</ul>");
-      } else {
-        $error.find("ul").append(msg);
-      }
-      self.isError = true;
-      self._updateFileDetails(0);
-      $error.fadeIn(self.fadeDelay);
-      self._raise("fileerror", [params, msg]);
-      self._clearFileInput();
-      self._setValidationError();
-    },
-    _parseError: function (operation, jqXHR, errorThrown, fileName) {
-      /** @namespace jqXHR.responseJSON */
-      var self = this,
-        errMsg = $.trim(errorThrown + ""),
-        textPre,
-        errText,
-        text;
-      errText =
-        jqXHR.responseJSON && jqXHR.responseJSON.error
-          ? jqXHR.responseJSON.error.toString()
-          : "";
-      text = errText ? errText : jqXHR.responseText;
-      if (self.cancelling && self.msgUploadAborted) {
-        errMsg = self.msgUploadAborted;
-      }
-      if (self.showAjaxErrorDetails && text) {
-        if (errText) {
-          errMsg = $.trim(errText + "");
-        } else {
-          text = $.trim(text.replace(/\n\s*\n/g, "\n"));
-          textPre = text.length ? "<pre>" + text + "</pre>" : "";
-          errMsg += errMsg ? textPre : text;
-        }
-      }
-      if (!errMsg) {
-        errMsg = self.msgAjaxError.replace("{operation}", operation);
-      }
-      self.cancelling = false;
-      return fileName ? "<b>" + fileName + ": </b>" + errMsg : errMsg;
-    },
-    _parseFileType: function (type, name) {
-      var self = this,
-        isValid,
-        vType,
-        cat,
-        i,
-        types = self.allowedPreviewTypes || [];
-      if (type === "application/text-plain") {
-        return "text";
-      }
-      for (i = 0; i < types.length; i++) {
-        cat = types[i];
-        isValid = self.fileTypeSettings[cat];
-        vType = isValid(type, name) ? cat : "";
-        if (!$h.isEmpty(vType)) {
-          return vType;
-        }
-      }
-      return "other";
-    },
-    _getPreviewIcon: function (fname) {
-      var self = this,
-        ext,
-        out = null;
-      if (fname && fname.indexOf(".") > -1) {
-        ext = fname.split(".").pop();
-        if (self.previewFileIconSettings) {
-          out =
-            self.previewFileIconSettings[ext] ||
-            self.previewFileIconSettings[ext.toLowerCase()] ||
-            null;
-        }
-        if (self.previewFileExtSettings) {
-          $.each(self.previewFileExtSettings, function (key, func) {
-            if (self.previewFileIconSettings[key] && func(ext)) {
-              out = self.previewFileIconSettings[key];
-              //noinspection UnnecessaryReturnStatementJS
-              return;
-            }
-          });
-        }
-      }
-      return out || self.previewFileIcon;
-    },
-    _parseFilePreviewIcon: function (content, fname) {
-      var self = this,
-        icn = self._getPreviewIcon(fname),
-        out = content;
-      if (out.indexOf("{previewFileIcon}") > -1) {
-        out = out.setTokens({
-          previewFileIconClass: self.previewFileIconClass,
-          previewFileIcon: icn,
-        });
-      }
-      return out;
-    },
-    _raise: function (event, params) {
-      var self = this,
-        e = $.Event(event);
-      if (params !== undefined) {
-        self.$element.trigger(e, params);
-      } else {
-        self.$element.trigger(e);
-      }
-      if (e.isDefaultPrevented() || e.result === false) {
-        return false;
-      }
-      switch (event) {
-        // ignore these events
-        case "filebatchuploadcomplete":
-        case "filebatchuploadsuccess":
-        case "fileuploaded":
-        case "fileclear":
-        case "filecleared":
-        case "filereset":
-        case "fileerror":
-        case "filefoldererror":
-        case "fileuploaderror":
-        case "filebatchuploaderror":
-        case "filedeleteerror":
-        case "filecustomerror":
-        case "filesuccessremove":
-          break;
-        // receive data response via `filecustomerror` event`
-        default:
-          if (!self.ajaxAborted) {
-            self.ajaxAborted = e.result;
-          }
-          break;
-      }
-      return true;
-    },
-    _listenFullScreen: function (isFullScreen) {
-      var self = this,
-        $modal = self.$modal,
-        $btnFull,
-        $btnBord;
-      if (!$modal || !$modal.length) {
-        return;
-      }
-      $btnFull = $modal && $modal.find(".btn-fullscreen");
-      $btnBord = $modal && $modal.find(".btn-borderless");
-      if (!$btnFull.length || !$btnBord.length) {
-        return;
-      }
-      $btnFull.removeClass("active").attr("aria-pressed", "false");
-      $btnBord.removeClass("active").attr("aria-pressed", "false");
-      if (isFullScreen) {
-        $btnFull.addClass("active").attr("aria-pressed", "true");
-      } else {
-        $btnBord.addClass("active").attr("aria-pressed", "true");
-      }
-      if ($modal.hasClass("file-zoom-fullscreen")) {
-        self._maximizeZoomDialog();
-      } else {
-        if (isFullScreen) {
-          self._maximizeZoomDialog();
-        } else {
-          $btnBord.removeClass("active").attr("aria-pressed", "false");
-        }
-      }
-    },
-    _listen: function () {
-      var self = this,
-        $el = self.$element,
-        $form = self.$form,
-        $cont = self.$container,
-        fullScreenEv,
-        $cap,
-        fn,
-        pastefn;
-      self._handler($el, "click", function (e) {
-        if ($el.hasClass("file-no-browse")) {
-          if ($el.data("zoneClicked")) {
-            $el.data("zoneClicked", false);
-          } else {
-            e.preventDefault();
-          }
-        }
-      });
-      self._handler($el, "change", $.proxy(self._change, self));
-      if (self.showBrowse) {
-        self._handler(self.$btnFile, "click", $.proxy(self._browse, self));
-      }
-      $cap = $cont.find(".file-caption-name");
-      fn = function (event) {
-        return daIgnoreAllButTab(event);
-      };
-      pastefn = function () {
-        return false;
-      };
-      self._handler(
-        $cont.find(".fileinput-remove:not([disabled])"),
-        "click",
-        $.proxy(self.clear, self)
-      );
-      self._handler(
-        $cont.find(".fileinput-cancel"),
-        "click",
-        $.proxy(self.cancel, self)
-      );
-      self._handler(
-        $cont.find(".fileinput-pause"),
-        "click",
-        $.proxy(self.pause, self)
-      );
-      self._handler($cap, "keydown", fn);
-      self._handler($cap, "paste", pastefn);
-      self._initDragDrop();
-      self._handler($form, "reset", $.proxy(self.clear, self));
-      if (!self.isAjaxUpload) {
-        self._handler($form, "submit", $.proxy(self._submitForm, self));
-      }
-      self._handler(
-        self.$container.find(".fileinput-upload"),
-        "click",
-        $.proxy(self._uploadClick, self)
-      );
-      self._handler($(window), "resize", function () {
-        self._listenFullScreen(
-          screen.width === window.innerWidth &&
-            screen.height === window.innerHeight
-        );
-      });
-      fullScreenEv =
-        "webkitfullscreenchange mozfullscreenchange fullscreenchange MSFullscreenChange";
-      self._handler($(document), fullScreenEv, function () {
-        self._listenFullScreen($h.checkFullScreen());
-      });
-      self._autoFitContent();
-      self._initClickable();
-      self._refreshPreview();
-    },
-    _autoFitContent: function () {
-      var width =
-          window.innerWidth ||
-          document.documentElement.clientWidth ||
-          document.body.clientWidth,
-        self = this,
-        config =
-          width < 400
-            ? self.previewSettingsSmall || self.defaults.previewSettingsSmall
-            : self.previewSettings || self.defaults.previewSettings,
-        sel;
-      $.each(config, function (cat, settings) {
-        sel = ".file-preview-frame .file-preview-" + cat;
-        self.$preview
-          .find(sel + ".kv-preview-data," + sel + " .kv-preview-data")
-          .css(settings);
-      });
-    },
-    _scanDroppedItems: function (item, files, path) {
-      path = path || "";
-      var self = this,
-        i,
-        dirReader,
-        readDir,
-        errorHandler = function (e) {
-          self._log($h.logMessages.badDroppedFiles);
-          self._log(e);
-        };
-      if (item.isFile) {
-        item.file(function (file) {
-          if (path) {
-            file.newPath = path + file.name;
-          }
-          files.push(file);
-        }, errorHandler);
-      } else {
-        if (item.isDirectory) {
-          dirReader = item.createReader();
-          readDir = function () {
-            dirReader.readEntries(function (entries) {
-              if (entries && entries.length > 0) {
-                for (i = 0; i < entries.length; i++) {
-                  self._scanDroppedItems(
-                    entries[i],
-                    files,
-                    path + item.name + "/"
-                  );
-                }
-                // recursively call readDir() again, since browser can only handle first 100 entries.
-                readDir();
-              }
-              return null;
-            }, errorHandler);
-          };
-          readDir();
-        }
-      }
-    },
-    _initDragDrop: function () {
-      var self = this,
-        $zone = self.$dropZone;
-      if (self.dropZoneEnabled && self.showPreview) {
-        self._handler(
-          $zone,
-          "dragenter dragover",
-          $.proxy(self._zoneDragEnter, self)
-        );
-        self._handler($zone, "dragleave", $.proxy(self._zoneDragLeave, self));
-        self._handler($zone, "drop", $.proxy(self._zoneDrop, self));
-        self._handler(
-          $(document),
-          "dragenter dragover drop",
-          self._zoneDragDropInit
-        );
-      }
-    },
-    _zoneDragDropInit: function (e) {
-      e.stopPropagation();
-      e.preventDefault();
-    },
-    _zoneDragEnter: function (e) {
-      var self = this,
-        dt = e.originalEvent.dataTransfer,
-        hasFiles = $.inArray("Files", dt.types) > -1;
-      self._zoneDragDropInit(e);
-      if (self.isDisabled || !hasFiles) {
-        dt.effectAllowed = "none";
-        dt.dropEffect = "none";
-        return;
-      }
-      dt.dropEffect = "copy";
-      if (
-        self._raise("fileDragEnter", { sourceEvent: e, files: dt.types.Files })
-      ) {
-        $h.addCss(self.$dropZone, "file-highlighted");
-      }
-    },
-    _zoneDragLeave: function (e) {
-      var self = this;
-      self._zoneDragDropInit(e);
-      if (self.isDisabled) {
-        return;
-      }
-      if (self._raise("fileDragLeave", { sourceEvent: e })) {
-        self.$dropZone.removeClass("file-highlighted");
-      }
-    },
-    _zoneDrop: function (e) {
-      /** @namespace e.originalEvent.dataTransfer */
-      var self = this,
-        i,
-        $el = self.$element,
-        dt = e.originalEvent.dataTransfer,
-        files = dt.files,
-        items = dt.items,
-        folders = $h.getDragDropFolders(items),
-        processFiles = function () {
-          if (!self.isAjaxUpload) {
-            self.changeTriggered = true;
-            $el.get(0).files = files;
-            setTimeout(function () {
-              self.changeTriggered = false;
-              $el.trigger("change" + self.namespace);
-            }, self.processDelay);
-          } else {
-            self._change(e, files);
-          }
-          self.$dropZone.removeClass("file-highlighted");
-        };
-      e.preventDefault();
-      if (self.isDisabled || $h.isEmpty(files)) {
-        return;
-      }
-      if (!self._raise("fileDragDrop", { sourceEvent: e, files: files })) {
-        return;
-      }
-      if (folders > 0) {
-        if (!self.isAjaxUpload) {
-          self._showFolderError(folders);
-          return;
-        }
-        files = [];
-        for (i = 0; i < items.length; i++) {
-          var item = items[i].webkitGetAsEntry();
-          if (item) {
-            self._scanDroppedItems(item, files);
-          }
-        }
-        setTimeout(function () {
-          processFiles();
-        }, 500);
-      } else {
-        processFiles();
-      }
-    },
-    _uploadClick: function (e) {
-      var self = this,
-        $btn = self.$container.find(".fileinput-upload"),
-        $form,
-        isEnabled =
-          !$btn.hasClass("disabled") && $h.isEmpty($btn.attr("disabled"));
-      if (e && e.isDefaultPrevented()) {
-        return;
-      }
-      if (!self.isAjaxUpload) {
-        if (isEnabled && $btn.attr("type") !== "submit") {
-          $form = $btn.closest("form");
-          // downgrade to normal form submit if possible
-          if ($form.length) {
-            $form.trigger("submit");
-          }
-          e.preventDefault();
-        }
-        return;
-      }
-      e.preventDefault();
-      if (isEnabled) {
-        self.upload();
-      }
-    },
-    _submitForm: function () {
-      var self = this;
-      return self._isFileSelectionValid() && !self._abort({});
-    },
-    _clearPreview: function () {
-      var self = this,
-        $thumbs = self.showUploadedThumbs
-          ? self.getFrames(":not(.file-preview-success)")
-          : self.getFrames();
-      $thumbs.each(function () {
-        var $thumb = $(this);
-        $thumb.remove();
-      });
-      if (!self.getFrames().length || !self.showPreview) {
-        self._resetUpload();
-      }
-      self._validateDefaultPreview();
-    },
-    _initSortable: function () {
-      var self = this,
-        $el = self.$preview,
-        settings,
-        selector = "." + $h.SORT_CSS,
-        $cont,
-        $body = $("body"),
-        $html = $("html"),
-        rev = self.reversePreviewOrder,
-        Sortable = window.Sortable,
-        beginGrab,
-        endGrab;
-      if (!Sortable || $el.find(selector).length === 0) {
-        return;
-      }
-      $cont = $body.length ? $body : $html.length ? $html : self.$container;
-      beginGrab = function () {
-        $cont.addClass("file-grabbing");
-      };
-      endGrab = function () {
-        $cont.removeClass("file-grabbing");
-      };
-      settings = {
-        handle: ".drag-handle-init",
-        dataIdAttr: "data-fileid",
-        animation: 600,
-        draggable: selector,
-        scroll: false,
-        forceFallback: true,
-        onChoose: beginGrab,
-        onStart: beginGrab,
-        onUnchoose: endGrab,
-        onEnd: endGrab,
-        onSort: function (e) {
-          var oldIndex = e.oldIndex,
-            newIndex = e.newIndex,
-            i = 0,
-            len = self.initialPreviewConfig.length,
-            exceedsLast = len > 0 && newIndex >= len,
-            $item = $(e.item),
-            $first;
-          if (exceedsLast) {
-            newIndex = len - 1;
-          }
-          self.initialPreview = $h.moveArray(
-            self.initialPreview,
-            oldIndex,
-            newIndex,
-            rev
-          );
-          self.initialPreviewConfig = $h.moveArray(
-            self.initialPreviewConfig,
-            oldIndex,
-            newIndex,
-            rev
-          );
-          self.previewCache.init();
-          self.getFrames(".file-preview-initial").each(function () {
-            $(this).attr("data-fileindex", $h.INIT_FLAG + i);
-            i++;
-          });
-          if (exceedsLast) {
-            $first = self.getFrames(":not(.file-preview-initial):first");
-            if ($first.length) {
-              $item.slideUp(function () {
-                $item.insertBefore($first).slideDown();
-              });
-            }
-          }
-          self._raise("filesorted", {
-            previewId: $item.attr("id"),
-            oldIndex: oldIndex,
-            newIndex: newIndex,
-            stack: self.initialPreviewConfig,
-          });
-        },
-      };
-      $.extend(true, settings, self.fileActionSettings.dragSettings);
-      if (self.sortable) {
-        self.sortable.destroy();
-      }
-      self.sortable = Sortable.create($el[0], settings);
-    },
-    _setPreviewContent: function (content) {
-      var self = this;
-      $h.setHtml(self.$preview, content);
-      self._autoFitContent();
-    },
-    _initPreviewImageOrientations: function () {
-      var self = this,
-        i = 0,
-        canOrientImage = self.canOrientImage;
-      if (!self.autoOrientImageInitial && !canOrientImage) {
-        return;
-      }
-      self.getFrames(".file-preview-initial").each(function () {
-        var $thumb = $(this),
-          $img,
-          $zoomImg,
-          id,
-          config = self.initialPreviewConfig[i];
-        /** @namespace config.exif */
-        if (config && config.exif && config.exif.Orientation) {
-          id = $thumb.attr("id");
-          $img = $thumb.find(">.kv-file-content img");
-          $zoomImg = self._getZoom(id, " >.kv-file-content img");
-          if (canOrientImage) {
-            $img.css(
-              "image-orientation",
-              self.autoOrientImageInitial ? "from-image" : "none"
-            );
-          } else {
-            self.setImageOrientation(
-              $img,
-              $zoomImg,
-              config.exif.Orientation,
-              $thumb
-            );
-          }
-        }
-        i++;
-      });
-    },
-    _initPreview: function (isInit) {
-      var self = this,
-        cap = self.initialCaption || "",
-        out;
-      if (!self.previewCache.count(true)) {
-        self._clearPreview();
-        if (isInit) {
-          self._setCaption(cap);
-        } else {
-          self._initCaption();
-        }
-        return;
-      }
-      out = self.previewCache.out();
-      cap = isInit && self.initialCaption ? self.initialCaption : out.caption;
-      self._setPreviewContent(out.content);
-      self._setInitThumbAttr();
-      self._setCaption(cap);
-      self._initSortable();
-      if (!$h.isEmpty(out.content)) {
-        self.$container.removeClass("file-input-new");
-      }
-      self._initPreviewImageOrientations();
-    },
-    _getZoomButton: function (type) {
-      var self = this,
-        label = self.previewZoomButtonIcons[type],
-        css = self.previewZoomButtonClasses[type],
-        title = ' title="' + (self.previewZoomButtonTitles[type] || "") + '" ',
-        params =
-          title +
-          (type === "close" ? ' data-dismiss="modal" aria-hidden="true"' : "");
-      if (
-        type === "fullscreen" ||
-        type === "borderless" ||
-        type === "toggleheader"
-      ) {
-        params +=
-          ' data-toggle="button" aria-pressed="false" autocomplete="off"';
-      }
-      return (
-        '<button type="button" class="' +
-        css +
-        " btn-" +
-        type +
-        '"' +
-        params +
-        ">" +
-        label +
-        "</button>"
-      );
-    },
-    _getModalContent: function () {
-      var self = this;
-      return self._getLayoutTemplate("modal").setTokens({
-        rtl: self.rtl ? " kv-rtl" : "",
-        zoomFrameClass: self.frameClass,
-        heading: self.msgZoomModalHeading,
-        prev: self._getZoomButton("prev"),
-        next: self._getZoomButton("next"),
-        toggleheader: self._getZoomButton("toggleheader"),
-        fullscreen: self._getZoomButton("fullscreen"),
-        borderless: self._getZoomButton("borderless"),
-        close: self._getZoomButton("close"),
-      });
-    },
-    _listenModalEvent: function (event) {
-      var self = this,
-        $modal = self.$modal,
-        getParams = function (e) {
-          return {
-            sourceEvent: e,
-            previewId: $modal.data("previewId"),
-            modal: $modal,
-          };
-        };
-      $modal.on(event + ".bs.modal", function (e) {
-        var $btnFull = $modal.find(".btn-fullscreen"),
-          $btnBord = $modal.find(".btn-borderless");
-        if ($modal.data("fileinputPluginId") === self.$element.attr("id")) {
-          self._raise("filezoom" + event, getParams(e));
-        }
-        if (event === "shown") {
-          $btnBord.removeClass("active").attr("aria-pressed", "false");
-          $btnFull.removeClass("active").attr("aria-pressed", "false");
-          if ($modal.hasClass("file-zoom-fullscreen")) {
-            self._maximizeZoomDialog();
-            if ($h.checkFullScreen()) {
-              $btnFull.addClass("active").attr("aria-pressed", "true");
-            } else {
-              $btnBord.addClass("active").attr("aria-pressed", "true");
-            }
-          }
-        }
-      });
-    },
-    _initZoom: function () {
-      var self = this,
-        $dialog,
-        modalMain = self._getLayoutTemplate("modalMain"),
-        modalId = "#" + $h.MODAL_ID;
-      if (!self.showPreview) {
-        return;
-      }
-      self.$modal = $(modalId);
-      if (!self.$modal || !self.$modal.length) {
-        $dialog = $h
-          .createElement($h.cspBuffer.stash(modalMain))
-          .insertAfter(self.$container);
-        self.$modal = $(modalId).insertBefore($dialog);
-        $h.cspBuffer.apply(self.$modal);
-        $dialog.remove();
-      }
-      $h.initModal(self.$modal);
-      self.$modal.html($h.cspBuffer.stash(self._getModalContent()));
-      $h.cspBuffer.apply(self.$modal);
-      $.each($h.MODAL_EVENTS, function (key, event) {
-        self._listenModalEvent(event);
-      });
-    },
-    _initZoomButtons: function () {
-      var self = this,
-        previewId = self.$modal.data("previewId") || "",
-        $first,
-        $last,
-        thumbs = self.getFrames().toArray(),
-        len = thumbs.length,
-        $prev = self.$modal.find(".btn-prev"),
-        $next = self.$modal.find(".btn-next");
-      if (thumbs.length < 2) {
-        $prev.hide();
-        $next.hide();
-        return;
-      } else {
-        $prev.show();
-        $next.show();
-      }
-      if (!len) {
-        return;
-      }
-      $first = $(thumbs[0]);
-      $last = $(thumbs[len - 1]);
-      $prev.removeAttr("disabled");
-      $next.removeAttr("disabled");
-      if ($first.length && $first.attr("id") === previewId) {
-        $prev.attr("disabled", true);
-      }
-      if ($last.length && $last.attr("id") === previewId) {
-        $next.attr("disabled", true);
-      }
-    },
-    _maximizeZoomDialog: function () {
-      var self = this,
-        $modal = self.$modal,
-        $head = $modal.find(".modal-header:visible"),
-        $foot = $modal.find(".modal-footer:visible"),
-        $body = $modal.find(".modal-body"),
-        h = $(window).height(),
-        diff = 0;
-      $modal.addClass("file-zoom-fullscreen");
-      if ($head && $head.length) {
-        h -= $head.outerHeight(true);
-      }
-      if ($foot && $foot.length) {
-        h -= $foot.outerHeight(true);
-      }
-      if ($body && $body.length) {
-        diff = $body.outerHeight(true) - $body.height();
-        h -= diff;
-      }
-      $modal.find(".kv-zoom-body").height(h);
-    },
-    _resizeZoomDialog: function (fullScreen) {
-      var self = this,
-        $modal = self.$modal,
-        $btnFull = $modal.find(".btn-fullscreen"),
-        $btnBord = $modal.find(".btn-borderless");
-      if ($modal.hasClass("file-zoom-fullscreen")) {
-        $h.toggleFullScreen(false);
-        if (!fullScreen) {
-          if (!$btnFull.hasClass("active")) {
-            $modal.removeClass("file-zoom-fullscreen");
-            self.$modal
-              .find(".kv-zoom-body")
-              .css("height", self.zoomModalHeight);
-          } else {
-            $btnFull.removeClass("active").attr("aria-pressed", "false");
-          }
-        } else {
-          if (!$btnFull.hasClass("active")) {
-            $modal.removeClass("file-zoom-fullscreen");
-            self._resizeZoomDialog(true);
-            if ($btnBord.hasClass("active")) {
-              $btnBord.removeClass("active").attr("aria-pressed", "false");
-            }
-          }
-        }
-      } else {
-        if (!fullScreen) {
-          self._maximizeZoomDialog();
-          return;
-        }
-        $h.toggleFullScreen(true);
-      }
-      $modal.focus();
-    },
-    _setZoomContent: function ($frame, animate) {
-      var self = this,
-        $content,
-        tmplt,
-        body,
-        title,
-        $body,
-        $dataEl,
-        config,
-        previewId = $frame.attr("id"),
-        $zoomPreview = self._getZoom(previewId),
-        $modal = self.$modal,
-        $tmp,
-        $btnFull = $modal.find(".btn-fullscreen"),
-        $btnBord = $modal.find(".btn-borderless"),
-        cap,
-        size,
-        $btnTogh = $modal.find(".btn-toggleheader");
-      tmplt = $zoomPreview.attr("data-template") || "generic";
-      $content = $zoomPreview.find(".kv-file-content");
-      body = $content.length ? $content.html() : "";
-      cap = $frame.data("caption") || "";
-      size = $frame.data("size") || "";
-      title = cap + " " + size;
-      $modal
-        .find(".kv-zoom-title")
-        .attr("title", $("<div/>").html(title).text())
-        .html(title);
-      $body = $modal.find(".kv-zoom-body");
-      $modal.removeClass("kv-single-content");
-      if (animate) {
-        $tmp = $body.addClass("file-thumb-loading").clone().insertAfter($body);
-        $h.setHtml($body, body).hide();
-        $tmp.fadeOut("fast", function () {
-          $body.fadeIn("fast", function () {
-            $body.removeClass("file-thumb-loading");
-          });
-          $tmp.remove();
-        });
-      } else {
-        $h.setHtml($body, body);
-      }
-      config = self.previewZoomSettings[tmplt];
-      if (config) {
-        $dataEl = $body.find(".kv-preview-data");
-        $h.addCss($dataEl, "file-zoom-detail");
-        $.each(config, function (key, value) {
-          $dataEl.css(key, value);
-          if (
-            ($dataEl.attr("width") && key === "width") ||
-            ($dataEl.attr("height") && key === "height")
-          ) {
-            $dataEl.removeAttr(key);
-          }
-        });
-      }
-      $modal.data("previewId", previewId);
-      self._handler($modal.find(".btn-prev"), "click", function () {
-        self._zoomSlideShow("prev", previewId);
-      });
-      self._handler($modal.find(".btn-next"), "click", function () {
-        self._zoomSlideShow("next", previewId);
-      });
-      self._handler($btnFull, "click", function () {
-        self._resizeZoomDialog(true);
-      });
-      self._handler($btnBord, "click", function () {
-        self._resizeZoomDialog(false);
-      });
-      self._handler($btnTogh, "click", function () {
-        var $header = $modal.find(".modal-header"),
-          $floatBar = $modal.find(".modal-body .floating-buttons"),
-          ht,
-          $actions = $header.find(".kv-zoom-actions"),
-          resize = function (height) {
-            var $body = self.$modal.find(".kv-zoom-body"),
-              h = self.zoomModalHeight;
-            if ($modal.hasClass("file-zoom-fullscreen")) {
-              h = $body.outerHeight(true);
-              if (!height) {
-                h = h - $header.outerHeight(true);
-              }
-            }
-            $body.css("height", height ? h + height : h);
-          };
-        if ($header.is(":visible")) {
-          ht = $header.outerHeight(true);
-          $header.slideUp("slow", function () {
-            $actions.find(".btn").appendTo($floatBar);
-            resize(ht);
-          });
-        } else {
-          $floatBar.find(".btn").appendTo($actions);
-          $header.slideDown("slow", function () {
-            resize();
-          });
-        }
-        $modal.focus();
-      });
-      self._handler($modal, "keydown", function (e) {
-        var key = e.which || e.keyCode,
-          $prev = $(this).find(".btn-prev"),
-          $next = $(this).find(".btn-next"),
-          vId = $(this).data("previewId"),
-          vPrevKey = self.rtl ? 39 : 37,
-          vNextKey = self.rtl ? 37 : 39;
-        if (key === vPrevKey && $prev.length && !$prev.attr("disabled")) {
-          self._zoomSlideShow("prev", vId);
-        }
-        if (key === vNextKey && $next.length && !$next.attr("disabled")) {
-          self._zoomSlideShow("next", vId);
-        }
-      });
-    },
-    _showModal: function ($frame) {
-      var self = this,
-        $modal = self.$modal;
-      if (!$frame || !$frame.length) {
-        return;
-      }
-      $h.initModal($modal);
-      $h.setHtml($modal, self._getModalContent());
-      self._setZoomContent($frame);
-      $modal.data("fileinputPluginId", self.$element.attr("id"));
-      $modal.modal("show");
-      self._initZoomButtons();
-    },
-    _zoomPreview: function ($btn) {
-      var self = this,
-        $frame;
-      if (!$btn.length) {
-        throw "Cannot zoom to detailed preview!";
-      }
-      $frame = $btn.closest($h.FRAMES);
-      self._showModal($frame);
-    },
-    _zoomSlideShow: function (dir, previewId) {
-      var self = this,
-        $btn = self.$modal.find(".kv-zoom-actions .btn-" + dir),
-        $targFrame,
-        i,
-        $thumb,
-        thumbsData = self.getFrames().toArray(),
-        thumbs = [],
-        len = thumbsData.length,
-        out;
-      if ($btn.attr("disabled")) {
-        return;
-      }
-      for (i = 0; i < len; i++) {
-        $thumb = $(thumbsData[i]);
-        if (
-          $thumb &&
-          $thumb.length &&
-          $thumb.find(".kv-file-zoom:visible").length
-        ) {
-          thumbs.push(thumbsData[i]);
-        }
-      }
-      len = thumbs.length;
-      for (i = 0; i < len; i++) {
-        if ($(thumbs[i]).attr("id") === previewId) {
-          out = dir === "prev" ? i - 1 : i + 1;
-          break;
-        }
-      }
-      if (out < 0 || out >= len || !thumbs[out]) {
-        return;
-      }
-      $targFrame = $(thumbs[out]);
-      if ($targFrame.length) {
-        self._setZoomContent($targFrame, true);
-      }
-      self._initZoomButtons();
-      self._raise("filezoom" + dir, {
-        previewId: previewId,
-        modal: self.$modal,
-      });
-    },
-    _initZoomButton: function () {
-      var self = this;
-      self.$preview.find(".kv-file-zoom").each(function () {
-        var $el = $(this);
-        self._handler($el, "click", function () {
-          self._zoomPreview($el);
-        });
-      });
-    },
-    _inputFileCount: function () {
-      return this.$element[0].files.length;
-    },
-    _refreshPreview: function () {
-      var self = this,
-        files;
-      if (
-        (!self._inputFileCount() && !self.isAjaxUpload) ||
-        !self.showPreview ||
-        !self.isPreviewable
-      ) {
-        return;
-      }
-      if (self.isAjaxUpload) {
-        if (self.fileManager.count() > 0) {
-          files = $.extend(true, {}, self.fileManager.stack);
-          self.fileManager.clear();
-          self._clearFileInput();
-        } else {
-          files = self.$element[0].files;
-        }
-      } else {
-        files = self.$element[0].files;
-      }
-      if (files && files.length) {
-        self.readFiles(files);
-        self._setFileDropZoneTitle();
-      }
-    },
-    _clearObjects: function ($el) {
-      $el.find("video audio").each(function () {
-        this.pause();
-        $(this).remove();
-      });
-      $el.find("img object div").each(function () {
-        $(this).remove();
-      });
-    },
-    _clearFileInput: function () {
-      var self = this,
-        $el = self.$element,
-        $srcFrm,
-        $tmpFrm,
-        $tmpEl;
-      if (!self._inputFileCount()) {
-        return;
-      }
-      $srcFrm = $el.closest("form");
-      $tmpFrm = $(document.createElement("form"));
-      $tmpEl = $(document.createElement("div"));
-      $el.before($tmpEl);
-      if ($srcFrm.length) {
-        $srcFrm.after($tmpFrm);
-      } else {
-        $tmpEl.after($tmpFrm);
-      }
-      $tmpFrm.append($el).trigger("reset");
-      $tmpEl.before($el).remove();
-      $tmpFrm.remove();
-    },
-    _resetUpload: function () {
-      var self = this;
-      self.uploadStartTime = $h.now();
-      self.uploadCache = [];
-      self.$btnUpload.removeAttr("disabled");
-      self._setProgress(0);
-      self._hideProgress();
-      self._resetErrors(false);
-      self._initAjax();
-      self.fileManager.clearImages();
-      self._resetCanvas();
-      if (self.overwriteInitial) {
-        self.initialPreview = [];
-        self.initialPreviewConfig = [];
-        self.initialPreviewThumbTags = [];
-        self.previewCache.data = {
-          content: [],
-          config: [],
-          tags: [],
-        };
-      }
-    },
-    _resetCanvas: function () {
-      var self = this;
-      if (self.canvas && self.imageCanvasContext) {
-        self.imageCanvasContext.clearRect(
-          0,
-          0,
-          self.canvas.width,
-          self.canvas.height
-        );
-      }
-    },
-    _hasInitialPreview: function () {
-      var self = this;
-      return !self.overwriteInitial && self.previewCache.count(true);
-    },
-    _resetPreview: function () {
-      var self = this,
-        out,
-        cap,
-        $div,
-        hasSuc = self.showUploadedThumbs,
-        hasErr = !self.removeFromPreviewOnError,
-        includeProcessed = (hasSuc || hasErr) && self.isDuplicateError;
-      if (self.previewCache.count(true)) {
-        out = self.previewCache.out();
-        if (includeProcessed) {
-          $div = $h.createElement("").insertAfter(self.$container);
-          self.getFrames().each(function () {
-            var $thumb = $(this);
-            if (
-              (hasSuc && $thumb.hasClass("file-preview-success")) ||
-              (hasErr && $thumb.hasClass("file-preview-error"))
-            ) {
-              $div.append($thumb);
-            }
-          });
-        }
-        self._setPreviewContent(out.content);
-        self._setInitThumbAttr();
-        cap = self.initialCaption ? self.initialCaption : out.caption;
-        self._setCaption(cap);
-        if (includeProcessed) {
-          $div.contents().appendTo(self.$preview);
-          $div.remove();
-        }
-      } else {
-        self._clearPreview();
-        self._initCaption();
-      }
-      if (self.showPreview) {
-        self._initZoom();
-        self._initSortable();
-      }
-      self.isDuplicateError = false;
-    },
-    _clearDefaultPreview: function () {
-      var self = this;
-      self.$preview.find(".file-default-preview").remove();
-    },
-    _validateDefaultPreview: function () {
-      var self = this;
-      if (!self.showPreview || $h.isEmpty(self.defaultPreviewContent)) {
-        return;
-      }
-      self._setPreviewContent(
-        '<div class="file-default-preview">' +
-          self.defaultPreviewContent +
-          "</div>"
-      );
-      self.$container.removeClass("file-input-new");
-      self._initClickable();
-    },
-    _resetPreviewThumbs: function (isAjax) {
-      var self = this,
-        out;
-      if (isAjax) {
-        self._clearPreview();
-        self.clearFileStack();
-        return;
-      }
-      if (self._hasInitialPreview()) {
-        out = self.previewCache.out();
-        self._setPreviewContent(out.content);
-        self._setInitThumbAttr();
-        self._setCaption(out.caption);
-        self._initPreviewActions();
-      } else {
-        self._clearPreview();
-      }
-    },
-    _getLayoutTemplate: function (t) {
-      var self = this,
-        template = self.layoutTemplates[t];
-      if ($h.isEmpty(self.customLayoutTags)) {
-        return template;
-      }
-      return $h.replaceTags(template, self.customLayoutTags);
-    },
-    _getPreviewTemplate: function (t) {
-      var self = this,
-        templates = self.previewTemplates,
-        template = templates[t] || templates.other;
-      if ($h.isEmpty(self.customPreviewTags)) {
-        return template;
-      }
-      return $h.replaceTags(template, self.customPreviewTags);
-    },
-    _getOutData: function (formdata, jqXHR, responseData, filesData) {
-      var self = this;
-      jqXHR = jqXHR || {};
-      responseData = responseData || {};
-      filesData = filesData || self.fileManager.list();
-      return {
-        formdata: formdata,
-        files: filesData,
-        filenames: self.filenames,
-        filescount: self.getFilesCount(),
-        extra: self._getExtraData(),
-        response: responseData,
-        reader: self.reader,
-        jqXHR: jqXHR,
-      };
-    },
-    _getMsgSelected: function (n) {
-      var self = this,
-        strFiles = n === 1 ? self.fileSingle : self.filePlural;
-      return n > 0
-        ? self.msgSelected.replace("{n}", n).replace("{files}", strFiles)
-        : self.msgNoFilesSelected;
-    },
-    _getFrame: function (id, skipWarning) {
-      var self = this,
-        $frame = $h.getFrameElement(self.$preview, id);
-      if (self.showPreview && !skipWarning && !$frame.length) {
-        self._log($h.logMessages.invalidThumb, { id: id });
-      }
-      return $frame;
-    },
-    _getZoom: function (id, selector) {
-      var self = this,
-        $frame = $h.getZoomElement(self.$preview, id, selector);
-      if (self.showPreview && !$frame.length) {
-        self._log($h.logMessages.invalidThumb, { id: id });
-      }
-      return $frame;
-    },
-    _getThumbs: function (css) {
-      css = css || "";
-      return this.getFrames(":not(.file-preview-initial)" + css);
-    },
-    _getThumbId: function (fileId) {
-      var self = this;
-      return self.previewInitId + "-" + fileId;
-    },
-    _getExtraData: function (fileId, index) {
-      var self = this,
-        data = self.uploadExtraData;
-      if (typeof self.uploadExtraData === "function") {
-        data = self.uploadExtraData(fileId, index);
-      }
-      return data;
-    },
-    _initXhr: function (xhrobj, fileId) {
-      var self = this,
-        fm = self.fileManager,
-        func = function (event) {
-          var pct = 0,
-            total = event.total,
-            loaded = event.loaded || event.position,
-            stats = fm.getUploadStats(fileId, loaded, total);
-          /** @namespace event.lengthComputable */
-          if (event.lengthComputable && !self.enableResumableUpload) {
-            pct = $h.round((loaded / total) * 100);
-          }
-          if (fileId) {
-            self._setFileUploadStats(fileId, pct, stats);
-          } else {
-            self._setProgress(pct, null, null, self._getStats(stats));
-          }
-          self._raise("fileajaxprogress", [stats]);
-        };
-      if (xhrobj.upload) {
-        if (self.progressDelay) {
-          func = $h.debounce(func, self.progressDelay);
-        }
-        xhrobj.upload.addEventListener("progress", func, false);
-      }
-      return xhrobj;
-    },
-    _initAjaxSettings: function () {
-      var self = this;
-      self._ajaxSettings = $.extend(true, {}, self.ajaxSettings);
-      self._ajaxDeleteSettings = $.extend(true, {}, self.ajaxDeleteSettings);
-    },
-    _mergeAjaxCallback: function (funcName, srcFunc, type) {
-      var self = this,
-        settings = self._ajaxSettings,
-        flag = self.mergeAjaxCallbacks,
-        targFunc;
-      if (type === "delete") {
-        settings = self._ajaxDeleteSettings;
-        flag = self.mergeAjaxDeleteCallbacks;
-      }
-      targFunc = settings[funcName];
-      if (flag && typeof targFunc === "function") {
-        if (flag === "before") {
-          settings[funcName] = function () {
-            targFunc.apply(this, arguments);
-            srcFunc.apply(this, arguments);
-          };
-        } else {
-          settings[funcName] = function () {
-            srcFunc.apply(this, arguments);
-            targFunc.apply(this, arguments);
-          };
-        }
-      } else {
-        settings[funcName] = srcFunc;
-      }
-    },
-    _ajaxSubmit: function (
-      fnBefore,
-      fnSuccess,
-      fnComplete,
-      fnError,
-      formdata,
-      fileId,
-      index,
-      vUrl
-    ) {
-      var self = this,
-        settings,
-        defaults,
-        data,
-        ajaxTask;
-      if (!self._raise("filepreajax", [formdata, fileId, index])) {
-        return;
-      }
-      formdata.append("initialPreview", JSON.stringify(self.initialPreview));
-      formdata.append(
-        "initialPreviewConfig",
-        JSON.stringify(self.initialPreviewConfig)
-      );
-      formdata.append(
-        "initialPreviewThumbTags",
-        JSON.stringify(self.initialPreviewThumbTags)
-      );
-      self._initAjaxSettings();
-      self._mergeAjaxCallback("beforeSend", fnBefore);
-      self._mergeAjaxCallback("success", fnSuccess);
-      self._mergeAjaxCallback("complete", fnComplete);
-      self._mergeAjaxCallback("error", fnError);
-      vUrl = vUrl || self.uploadUrlThumb || self.uploadUrl;
-      if (typeof vUrl === "function") {
-        vUrl = vUrl();
-      }
-      data = self._getExtraData(fileId, index) || {};
-      if (typeof data === "object") {
-        $.each(data, function (key, value) {
-          formdata.append(key, value);
-        });
-      }
-      defaults = {
-        xhr: function () {
-          var xhrobj = $.ajaxSettings.xhr();
-          return self._initXhr(xhrobj, fileId);
-        },
-        url: self._encodeURI(vUrl),
-        type: "POST",
-        dataType: "json",
-        data: formdata,
-        cache: false,
-        processData: false,
-        contentType: false,
-      };
-      settings = $.extend(true, {}, defaults, self._ajaxSettings);
-      ajaxTask = self.taskManager.addTask(fileId + "-" + index, function () {
-        var self = this.self,
-          config,
-          xhr;
-        config = self.ajaxQueue.shift();
-        xhr = $.ajax(config);
-        self.ajaxRequests.push(xhr);
-      });
-      self.ajaxQueue.push(settings);
-      ajaxTask.runWithContext({ self: self });
-    },
-    _mergeArray: function (prop, content) {
-      var self = this,
-        arr1 = $h.cleanArray(self[prop]),
-        arr2 = $h.cleanArray(content);
-      self[prop] = arr1.concat(arr2);
-    },
-    _initUploadSuccess: function (out, $thumb, allFiles) {
-      var self = this,
-        append,
-        data,
-        index,
-        $div,
-        $newCache,
-        content,
-        config,
-        tags,
-        id,
-        i;
-      if (
-        !self.showPreview ||
-        typeof out !== "object" ||
-        $.isEmptyObject(out)
-      ) {
-        self._resetCaption();
-        return;
-      }
-      if (out.initialPreview !== undefined && out.initialPreview.length > 0) {
-        self.hasInitData = true;
-        content = out.initialPreview || [];
-        config = out.initialPreviewConfig || [];
-        tags = out.initialPreviewThumbTags || [];
-        append = out.append === undefined || out.append;
-        if (content.length > 0 && !$h.isArray(content)) {
-          content = content.split(self.initialPreviewDelimiter);
-        }
-        if (content.length) {
-          self._mergeArray("initialPreview", content);
-          self._mergeArray("initialPreviewConfig", config);
-          self._mergeArray("initialPreviewThumbTags", tags);
-        }
-        if ($thumb !== undefined) {
-          if (!allFiles) {
-            index = self.previewCache.add(
-              content[0],
-              config[0],
-              tags[0],
-              append
-            );
-            data = self.previewCache.get(index, false);
-            $div = $h.createElement(data).hide().appendTo($thumb);
-            $newCache = $div.find(".kv-zoom-cache");
-            if ($newCache && $newCache.length) {
-              $newCache.appendTo($thumb);
-            }
-            $thumb.fadeOut("slow", function () {
-              var $newThumb = $div.find(".file-preview-frame");
-              if ($newThumb && $newThumb.length) {
-                $newThumb
-                  .insertBefore($thumb)
-                  .fadeIn("slow")
-                  .css("display:inline-block");
-              }
-              self._initPreviewActions();
-              self._clearFileInput();
-              $thumb.remove();
-              $div.remove();
-              self._initSortable();
-            });
-          } else {
-            id = $thumb.attr("id");
-            i = self._getUploadCacheIndex(id);
-            if (i !== null) {
-              self.uploadCache[i] = {
-                id: id,
-                content: content[0],
-                config: config[0] || [],
-                tags: tags[0] || [],
-                append: append,
-              };
-            }
-          }
-        } else {
-          self.previewCache.set(content, config, tags, append);
-          self._initPreview();
-          self._initPreviewActions();
-        }
-      }
-      self._resetCaption();
-    },
-    _getUploadCacheIndex: function (id) {
-      var self = this,
-        i,
-        len = self.uploadCache.length,
-        config;
-      for (i = 0; i < len; i++) {
-        config = self.uploadCache[i];
-        if (config.id === id) {
-          return i;
-        }
-      }
-      return null;
-    },
-    _initSuccessThumbs: function () {
-      var self = this;
-      if (!self.showPreview) {
-        return;
-      }
-      self._getThumbs($h.FRAMES + ".file-preview-success").each(function () {
-        var $thumb = $(this),
-          $remove = $thumb.find(".kv-file-remove");
-        $remove.removeAttr("disabled");
-        self._handler($remove, "click", function () {
-          var id = $thumb.attr("id"),
-            out = self._raise("filesuccessremove", [
-              id,
-              $thumb.attr("data-fileindex"),
-            ]);
-          $h.cleanMemory($thumb);
-          if (out === false) {
-            return;
-          }
-          $thumb.fadeOut("slow", function () {
-            $thumb.remove();
-            if (!self.getFrames().length) {
-              self.reset();
-            }
-          });
-        });
-      });
-    },
-    _updateInitialPreview: function () {
-      var self = this,
-        u = self.uploadCache;
-      if (self.showPreview) {
-        $.each(u, function (key, setting) {
-          self.previewCache.add(
-            setting.content,
-            setting.config,
-            setting.tags,
-            setting.append
-          );
-        });
-        if (self.hasInitData) {
-          self._initPreview();
-          self._initPreviewActions();
-        }
-      }
-    },
-    _uploadSingle: function (i, id, isBatch) {
-      var self = this,
-        fm = self.fileManager,
-        count = fm.count(),
-        formdata = new FormData(),
-        outData,
-        previewId = self._getThumbId(id),
-        $thumb,
-        chkComplete,
-        $btnUpload,
-        $btnDelete,
-        hasPostData = count > 0 || !$.isEmptyObject(self.uploadExtraData),
-        uploadFailed,
-        $prog,
-        fnBefore,
-        errMsg,
-        fnSuccess,
-        fnComplete,
-        fnError,
-        updateUploadLog,
-        op = self.ajaxOperations.uploadThumb,
-        fileObj = fm.getFile(id),
-        params = { id: previewId, index: i, fileId: id },
-        fileName = self.fileManager.getFileName(id, true);
-      if (self.enableResumableUpload) {
-        // not enabled for resumable uploads
-        return;
-      }
-      if (self.showPreview) {
-        $thumb = self.fileManager.getThumb(id);
-        $prog = $thumb.find(".file-thumb-progress");
-        $btnUpload = $thumb.find(".kv-file-upload");
-        $btnDelete = $thumb.find(".kv-file-remove");
-        $prog.show();
-      }
-      if (
-        count === 0 ||
-        !hasPostData ||
-        (self.showPreview && $btnUpload && $btnUpload.hasClass("disabled")) ||
-        self._abort(params)
-      ) {
-        return;
-      }
-      updateUploadLog = function () {
-        if (!uploadFailed) {
-          fm.removeFile(id);
-        } else {
-          fm.errors.push(id);
-        }
-        fm.setProcessed(id);
-        if (fm.isProcessed()) {
-          self.fileBatchCompleted = true;
-          chkComplete();
-        }
-      };
-      chkComplete = function () {
-        var $initThumbs;
-        if (!self.fileBatchCompleted) {
-          return;
-        }
-        setTimeout(function () {
-          var triggerReset = fm.count() === 0,
-            errCount = fm.errors.length;
-          self._updateInitialPreview();
-          self.unlock(triggerReset);
-          if (triggerReset) {
-            self._clearFileInput();
-          }
-          $initThumbs = self.$preview.find(".file-preview-initial");
-          if (self.uploadAsync && $initThumbs.length) {
-            $h.addCss($initThumbs, $h.SORT_CSS);
-            self._initSortable();
-          }
-          self._raise("filebatchuploadcomplete", [
-            fm.stack,
-            self._getExtraData(),
-          ]);
-          if (!self.retryErrorUploads || errCount === 0) {
-            fm.clear();
-          }
-          self._setProgress(101);
-          self.ajaxAborted = false;
-        }, self.processDelay);
-      };
-      fnBefore = function (jqXHR) {
-        outData = self._getOutData(formdata, jqXHR);
-        fm.initStats(id);
-        self.fileBatchCompleted = false;
-        if (!isBatch) {
-          self.ajaxAborted = false;
-        }
-        if (self.showPreview) {
-          if (!$thumb.hasClass("file-preview-success")) {
-            self._setThumbStatus($thumb, "Loading");
-            $h.addCss($thumb, "file-uploading");
-          }
-          $btnUpload.attr("disabled", true);
-          $btnDelete.attr("disabled", true);
-        }
-        if (!isBatch) {
-          self.lock();
-        }
-        if (fm.errors.indexOf(id) !== -1) {
-          delete fm.errors[id];
-        }
-        self._raise("filepreupload", [outData, previewId, i]);
-        $.extend(true, params, outData);
-        if (self._abort(params)) {
-          jqXHR.abort();
-          if (!isBatch) {
-            self._setThumbStatus($thumb, "New");
-            $thumb.removeClass("file-uploading");
-            $btnUpload.removeAttr("disabled");
-            $btnDelete.removeAttr("disabled");
-            self.unlock();
-          }
-          self._setProgressCancelled();
-        }
-      };
-      fnSuccess = function (data, textStatus, jqXHR) {
-        var pid =
-          self.showPreview && $thumb.attr("id") ? $thumb.attr("id") : previewId;
-        outData = self._getOutData(formdata, jqXHR, data);
-        $.extend(true, params, outData);
-        setTimeout(function () {
-          if ($h.isEmpty(data) || $h.isEmpty(data.error)) {
-            if (self.showPreview) {
-              self._setThumbStatus($thumb, "Success");
-              $btnUpload.hide();
-              self._initUploadSuccess(data, $thumb, isBatch);
-              self._setProgress(101, $prog);
-            }
-            self._raise("fileuploaded", [outData, pid, i]);
-            if (!isBatch) {
-              self.fileManager.remove($thumb);
-            } else {
-              updateUploadLog();
-            }
-          } else {
-            uploadFailed = true;
-            errMsg = self._parseError(
-              op,
-              jqXHR,
-              self.msgUploadError,
-              self.fileManager.getFileName(id)
-            );
-            self._showFileError(errMsg, params);
-            self._setPreviewError($thumb, true);
-            if (!self.retryErrorUploads) {
-              $btnUpload.hide();
-            }
-            if (isBatch) {
-              updateUploadLog();
-            }
-            self._setProgress(
-              101,
-              self._getFrame(pid).find(".file-thumb-progress"),
-              self.msgUploadError
-            );
-          }
-        }, self.processDelay);
-      };
-      fnComplete = function () {
-        if (self.showPreview) {
-          $btnUpload.removeAttr("disabled");
-          $btnDelete.removeAttr("disabled");
-          $thumb.removeClass("file-uploading");
-        }
-        if (!isBatch) {
-          self.unlock(false);
-          self._clearFileInput();
-        } else {
-          chkComplete();
-        }
-        self._initSuccessThumbs();
-      };
-      fnError = function (jqXHR, textStatus, errorThrown) {
-        errMsg = self._parseError(
-          op,
-          jqXHR,
-          errorThrown,
-          self.fileManager.getFileName(id)
-        );
-        uploadFailed = true;
-        setTimeout(function () {
-          var $prog;
-          if (isBatch) {
-            updateUploadLog();
-          }
-          self.fileManager.setProgress(id, 100);
-          self._setPreviewError($thumb, true);
-          if (!self.retryErrorUploads) {
-            $btnUpload.hide();
-          }
-          $.extend(true, params, self._getOutData(formdata, jqXHR));
-          self._setProgress(
-            101,
-            self.$progress,
-            self.msgAjaxProgressError.replace("{operation}", op)
-          );
-          $prog =
-            self.showPreview && $thumb
-              ? $thumb.find(".file-thumb-progress")
-              : "";
-          self._setProgress(101, $prog, self.msgUploadError);
-          self._showFileError(errMsg, params);
-        }, self.processDelay);
-      };
-      self._setFileData(formdata, fileObj.file, fileName, id);
-      self._setUploadData(formdata, { fileId: id });
-      self._ajaxSubmit(
-        fnBefore,
-        fnSuccess,
-        fnComplete,
-        fnError,
-        formdata,
-        id,
-        i
-      );
-    },
-    _setFileData: function (formdata, file, fileName, fileId) {
-      var self = this,
-        preProcess = self.preProcessUpload;
-      if (preProcess && typeof preProcess === "function") {
-        formdata.append(self.uploadFileAttr, preProcess(fileId, file));
-      } else {
-        formdata.append(self.uploadFileAttr, file, fileName);
-      }
-    },
-    _uploadBatch: function () {
-      var self = this,
-        fm = self.fileManager,
-        total = fm.total(),
-        params = {},
-        fnBefore,
-        fnSuccess,
-        fnError,
-        fnComplete,
-        hasPostData = total > 0 || !$.isEmptyObject(self.uploadExtraData),
-        errMsg,
-        setAllUploaded,
-        formdata = new FormData(),
-        op = self.ajaxOperations.uploadBatch;
-      if (total === 0 || !hasPostData || self._abort(params)) {
-        return;
-      }
-      setAllUploaded = function () {
-        self.fileManager.clear();
-        self._clearFileInput();
-      };
-      fnBefore = function (jqXHR) {
-        self.lock();
-        fm.initStats();
-        var outData = self._getOutData(formdata, jqXHR);
-        self.ajaxAborted = false;
-        if (self.showPreview) {
-          self._getThumbs().each(function () {
-            var $thumb = $(this),
-              $btnUpload = $thumb.find(".kv-file-upload"),
-              $btnDelete = $thumb.find(".kv-file-remove");
-            if (!$thumb.hasClass("file-preview-success")) {
-              self._setThumbStatus($thumb, "Loading");
-              $h.addCss($thumb, "file-uploading");
-            }
-            $btnUpload.attr("disabled", true);
-            $btnDelete.attr("disabled", true);
-          });
-        }
-        self._raise("filebatchpreupload", [outData]);
-        if (self._abort(outData)) {
-          jqXHR.abort();
-          self._getThumbs().each(function () {
-            var $thumb = $(this),
-              $btnUpload = $thumb.find(".kv-file-upload"),
-              $btnDelete = $thumb.find(".kv-file-remove");
-            if ($thumb.hasClass("file-preview-loading")) {
-              self._setThumbStatus($thumb, "New");
-              $thumb.removeClass("file-uploading");
-            }
-            $btnUpload.removeAttr("disabled");
-            $btnDelete.removeAttr("disabled");
-          });
-          self._setProgressCancelled();
-        }
-      };
-      fnSuccess = function (data, textStatus, jqXHR) {
-        /** @namespace data.errorkeys */
-        var outData = self._getOutData(formdata, jqXHR, data),
-          key = 0,
-          $thumbs = self._getThumbs(":not(.file-preview-success)"),
-          keys =
-            $h.isEmpty(data) || $h.isEmpty(data.errorkeys)
-              ? []
-              : data.errorkeys;
-
-        if ($h.isEmpty(data) || $h.isEmpty(data.error)) {
-          self._raise("filebatchuploadsuccess", [outData]);
-          setAllUploaded();
-          if (self.showPreview) {
-            $thumbs.each(function () {
-              var $thumb = $(this);
-              self._setThumbStatus($thumb, "Success");
-              $thumb.removeClass("file-uploading");
-              $thumb.find(".kv-file-upload").hide().removeAttr("disabled");
-            });
-            self._initUploadSuccess(data);
-          } else {
-            self.reset();
-          }
-          self._setProgress(101);
-        } else {
-          if (self.showPreview) {
-            $thumbs.each(function () {
-              var $thumb = $(this);
-              $thumb.removeClass("file-uploading");
-              $thumb.find(".kv-file-upload").removeAttr("disabled");
-              $thumb.find(".kv-file-remove").removeAttr("disabled");
-              if (keys.length === 0 || $.inArray(key, keys) !== -1) {
-                self._setPreviewError($thumb, true);
-                if (!self.retryErrorUploads) {
-                  $thumb.find(".kv-file-upload").hide();
-                  self.fileManager.remove($thumb);
-                }
-              } else {
-                $thumb.find(".kv-file-upload").hide();
-                self._setThumbStatus($thumb, "Success");
-                self.fileManager.remove($thumb);
-              }
-              if (
-                !$thumb.hasClass("file-preview-error") ||
-                self.retryErrorUploads
-              ) {
-                key++;
-              }
-            });
-            self._initUploadSuccess(data);
-          }
-          errMsg = self._parseError(op, jqXHR, self.msgUploadError);
-          self._showFileError(errMsg, outData, "filebatchuploaderror");
-          self._setProgress(101, self.$progress, self.msgUploadError);
-        }
-      };
-      fnComplete = function () {
-        self.unlock();
-        self._initSuccessThumbs();
-        self._clearFileInput();
-        self._raise("filebatchuploadcomplete", [
-          self.fileManager.stack,
-          self._getExtraData(),
-        ]);
-      };
-      fnError = function (jqXHR, textStatus, errorThrown) {
-        var outData = self._getOutData(formdata, jqXHR);
-        errMsg = self._parseError(op, jqXHR, errorThrown);
-        self._showFileError(errMsg, outData, "filebatchuploaderror");
-        self.uploadFileCount = total - 1;
-        if (!self.showPreview) {
-          return;
-        }
-        self._getThumbs().each(function () {
-          var $thumb = $(this);
-          $thumb.removeClass("file-uploading");
-          if (self.fileManager.getFile($thumb.attr("data-fileid"))) {
-            self._setPreviewError($thumb);
-          }
-        });
-        self._getThumbs().removeClass("file-uploading");
-        self._getThumbs(" .kv-file-upload").removeAttr("disabled");
-        self._getThumbs(" .kv-file-delete").removeAttr("disabled");
-        self._setProgress(
-          101,
-          self.$progress,
-          self.msgAjaxProgressError.replace("{operation}", op)
-        );
-      };
-      var ctr = 0;
-      $.each(self.fileManager.stack, function (key, data) {
-        if (!$h.isEmpty(data.file)) {
-          self._setFileData(
-            formdata,
-            data.file,
-            data.nameFmt || "untitled_" + ctr,
-            key
-          );
-        }
-        ctr++;
-      });
-      self._ajaxSubmit(fnBefore, fnSuccess, fnComplete, fnError, formdata);
-    },
-    _uploadExtraOnly: function () {
-      var self = this,
-        params = {},
-        fnBefore,
-        fnSuccess,
-        fnComplete,
-        fnError,
-        formdata = new FormData(),
-        errMsg,
-        op = self.ajaxOperations.uploadExtra;
-      if (self._abort(params)) {
-        return;
-      }
-      fnBefore = function (jqXHR) {
-        self.lock();
-        var outData = self._getOutData(formdata, jqXHR);
-        self._raise("filebatchpreupload", [outData]);
-        self._setProgress(50);
-        params.data = outData;
-        params.xhr = jqXHR;
-        if (self._abort(params)) {
-          jqXHR.abort();
-          self._setProgressCancelled();
-        }
-      };
-      fnSuccess = function (data, textStatus, jqXHR) {
-        var outData = self._getOutData(formdata, jqXHR, data);
-        if ($h.isEmpty(data) || $h.isEmpty(data.error)) {
-          self._raise("filebatchuploadsuccess", [outData]);
-          self._clearFileInput();
-          self._initUploadSuccess(data);
-          self._setProgress(101);
-        } else {
-          errMsg = self._parseError(op, jqXHR, self.msgUploadError);
-          self._showFileError(errMsg, outData, "filebatchuploaderror");
-        }
-      };
-      fnComplete = function () {
-        self.unlock();
-        self._clearFileInput();
-        self._raise("filebatchuploadcomplete", [
-          self.fileManager.stack,
-          self._getExtraData(),
-        ]);
-      };
-      fnError = function (jqXHR, textStatus, errorThrown) {
-        var outData = self._getOutData(formdata, jqXHR);
-        errMsg = self._parseError(op, jqXHR, errorThrown);
-        params.data = outData;
-        self._showFileError(errMsg, outData, "filebatchuploaderror");
-        self._setProgress(
-          101,
-          self.$progress,
-          self.msgAjaxProgressError.replace("{operation}", op)
-        );
-      };
-      self._ajaxSubmit(fnBefore, fnSuccess, fnComplete, fnError, formdata);
-    },
-    _deleteFileIndex: function ($frame) {
-      var self = this,
-        ind = $frame.attr("data-fileindex"),
-        rev = self.reversePreviewOrder;
-      if (ind.substring(0, 5) === $h.INIT_FLAG) {
-        ind = parseInt(ind.replace($h.INIT_FLAG, ""));
-        self.initialPreview = $h.spliceArray(self.initialPreview, ind, rev);
-        self.initialPreviewConfig = $h.spliceArray(
-          self.initialPreviewConfig,
-          ind,
-          rev
-        );
-        self.initialPreviewThumbTags = $h.spliceArray(
-          self.initialPreviewThumbTags,
-          ind,
-          rev
-        );
-        self.getFrames().each(function () {
-          var $nFrame = $(this),
-            nInd = $nFrame.attr("data-fileindex");
-          if (nInd.substring(0, 5) === $h.INIT_FLAG) {
-            nInd = parseInt(nInd.replace($h.INIT_FLAG, ""));
-            if (nInd > ind) {
-              nInd--;
-              $nFrame.attr("data-fileindex", $h.INIT_FLAG + nInd);
-            }
-          }
-        });
-      }
-    },
-    _resetCaption: function () {
-      var self = this;
-      setTimeout(function () {
-        var cap,
-          n,
-          chk = self.previewCache.count(true),
-          len = self.fileManager.count(),
-          file,
-          incomplete = ":not(.file-preview-success):not(.file-preview-error)",
-          hasThumb = self.showPreview && self.getFrames(incomplete).length;
-        if (len === 0 && chk === 0 && !hasThumb) {
-          self.reset();
-        } else {
-          n = chk + len;
-          if (n > 1) {
-            cap = self._getMsgSelected(n);
-          } else {
-            file = self.fileManager.getFirstFile();
-            cap = file ? file.nameFmt : "_";
-          }
-          self._setCaption(cap);
-        }
-      }, self.processDelay);
-    },
-    _initFileActions: function () {
-      var self = this;
-      if (!self.showPreview) {
-        return;
-      }
-      self._initZoomButton();
-      self.getFrames(" .kv-file-remove").each(function () {
-        var $el = $(this),
-          $frame = $el.closest($h.FRAMES),
-          hasError,
-          id = $frame.attr("id"),
-          ind = $frame.attr("data-fileindex"),
-          status;
-        self._handler($el, "click", function () {
-          status = self._raise("filepreremove", [id, ind]);
-          if (status === false || !self._validateMinCount()) {
-            return false;
-          }
-          hasError = $frame.hasClass("file-preview-error");
-          $h.cleanMemory($frame);
-          $frame.fadeOut("slow", function () {
-            self.fileManager.remove($frame);
-            self._clearObjects($frame);
-            $frame.remove();
-            if (id && hasError) {
-              self.$errorContainer
-                .find('li[data-thumb-id="' + id + '"]')
-                .fadeOut("fast", function () {
-                  $(this).remove();
-                  if (!self._errorsExist()) {
-                    self._resetErrors();
-                  }
-                });
-            }
-            self._clearFileInput();
-            self._resetCaption();
-            self._raise("fileremoved", [id, ind]);
-          });
-        });
-      });
-      self.getFrames(" .kv-file-upload").each(function () {
-        var $el = $(this);
-        self._handler($el, "click", function () {
-          var $frame = $el.closest($h.FRAMES),
-            fileId = $frame.attr("data-fileid");
-          self._hideProgress();
-          if (
-            $frame.hasClass("file-preview-error") &&
-            !self.retryErrorUploads
-          ) {
-            return;
-          }
-          self._uploadSingle(self.fileManager.getIndex(fileId), fileId, false);
-        });
-      });
-    },
-    _initPreviewActions: function () {
-      var self = this,
-        $preview = self.$preview,
-        deleteExtraData = self.deleteExtraData || {},
-        btnRemove = $h.FRAMES + " .kv-file-remove",
-        settings = self.fileActionSettings,
-        origClass = settings.removeClass,
-        errClass = settings.removeErrorClass,
-        resetProgress = function () {
-          var hasFiles = self.isAjaxUpload
-            ? self.previewCache.count(true)
-            : self._inputFileCount();
-          if (!self.getFrames().length && !hasFiles) {
-            self._setCaption("");
-            self.reset();
-            self.initialCaption = "";
-          }
-        };
-      self._initZoomButton();
-      $preview.find(btnRemove).each(function () {
-        var $el = $(this),
-          vUrl = $el.data("url") || self.deleteUrl,
-          vKey = $el.data("key"),
-          errMsg,
-          fnBefore,
-          fnSuccess,
-          fnError,
-          op = self.ajaxOperations.deleteThumb;
-        if ($h.isEmpty(vUrl) || vKey === undefined) {
-          return;
-        }
-        if (typeof vUrl === "function") {
-          vUrl = vUrl();
-        }
-        var $frame = $el.closest($h.FRAMES),
-          cache = self.previewCache.data,
-          settings,
-          params,
-          config,
-          fileName,
-          extraData,
-          index = $frame.attr("data-fileindex");
-        index = parseInt(index.replace($h.INIT_FLAG, ""));
-        config =
-          $h.isEmpty(cache.config) && $h.isEmpty(cache.config[index])
-            ? null
-            : cache.config[index];
-        extraData =
-          $h.isEmpty(config) || $h.isEmpty(config.extra)
-            ? deleteExtraData
-            : config.extra;
-        fileName = (config && (config.filename || config.caption)) || "";
-        if (typeof extraData === "function") {
-          extraData = extraData();
-        }
-        params = { id: $el.attr("id"), key: vKey, extra: extraData };
-        fnBefore = function (jqXHR) {
-          self.ajaxAborted = false;
-          self._raise("filepredelete", [vKey, jqXHR, extraData]);
-          if (self._abort()) {
-            jqXHR.abort();
-          } else {
-            $el.removeClass(errClass);
-            $h.addCss($frame, "file-uploading");
-            $h.addCss($el, "disabled " + origClass);
-          }
-        };
-        fnSuccess = function (data, textStatus, jqXHR) {
-          var n, cap;
-          if (!$h.isEmpty(data) && !$h.isEmpty(data.error)) {
-            params.jqXHR = jqXHR;
-            params.response = data;
-            errMsg = self._parseError(op, jqXHR, self.msgDeleteError, fileName);
-            self._showFileError(errMsg, params, "filedeleteerror");
-            $frame.removeClass("file-uploading");
-            $el.removeClass("disabled " + origClass).addClass(errClass);
-            resetProgress();
-            return;
-          }
-          $frame.removeClass("file-uploading").addClass("file-deleted");
-          $frame.fadeOut("slow", function () {
-            index = parseInt(
-              $frame.attr("data-fileindex").replace($h.INIT_FLAG, "")
-            );
-            self.previewCache.unset(index);
-            self._deleteFileIndex($frame);
-            n = self.previewCache.count(true);
-            cap = n > 0 ? self._getMsgSelected(n) : "";
-            self._setCaption(cap);
-            self._raise("filedeleted", [vKey, jqXHR, extraData]);
-            self._clearObjects($frame);
-            $frame.remove();
-            resetProgress();
-          });
-        };
-        fnError = function (jqXHR, textStatus, errorThrown) {
-          var errMsg = self._parseError(op, jqXHR, errorThrown, fileName);
-          params.jqXHR = jqXHR;
-          params.response = {};
-          self._showFileError(errMsg, params, "filedeleteerror");
-          $frame.removeClass("file-uploading");
-          $el.removeClass("disabled " + origClass).addClass(errClass);
-          resetProgress();
-        };
-        self._initAjaxSettings();
-        self._mergeAjaxCallback("beforeSend", fnBefore, "delete");
-        self._mergeAjaxCallback("success", fnSuccess, "delete");
-        self._mergeAjaxCallback("error", fnError, "delete");
-        settings = $.extend(
-          true,
-          {},
-          {
-            url: self._encodeURI(vUrl),
-            type: "POST",
-            dataType: "json",
-            data: $.extend(true, {}, { key: vKey }, extraData),
-          },
-          self._ajaxDeleteSettings
-        );
-        self._handler($el, "click", function () {
-          if (!self._validateMinCount()) {
-            return false;
-          }
-          self.ajaxAborted = false;
-          self._raise("filebeforedelete", [vKey, extraData]);
-          if (self.ajaxAborted instanceof Promise) {
-            self.ajaxAborted.then(function (result) {
-              if (!result) {
-                $.ajax(settings);
-              }
-            });
-          } else {
-            if (!self.ajaxAborted) {
-              $.ajax(settings);
-            }
-          }
-        });
-      });
-    },
-    _hideFileIcon: function () {
-      var self = this;
-      if (self.overwriteInitial) {
-        self.$captionContainer.removeClass("icon-visible");
-      }
-    },
-    _showFileIcon: function () {
-      var self = this;
-      $h.addCss(self.$captionContainer, "icon-visible");
-    },
-    _getSize: function (bytes, sizes) {
-      var self = this,
-        size = parseFloat(bytes),
-        i,
-        func = self.fileSizeGetter,
-        out;
-      if (!$.isNumeric(bytes) || !$.isNumeric(size)) {
-        return "";
-      }
-      if (typeof func === "function") {
-        out = func(size);
-      } else {
-        if (size === 0) {
-          out = "0.00 B";
-        } else {
-          i = Math.floor(Math.log(size) / Math.log(1024));
-          if (!sizes) {
-            sizes = ["B", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"];
-          }
-          out = (size / Math.pow(1024, i)).toFixed(2) * 1 + " " + sizes[i];
-        }
-      }
-      return self._getLayoutTemplate("size").replace("{sizeText}", out);
-    },
-    _getFileType: function (ftype) {
-      var self = this;
-      return self.mimeTypeAliases[ftype] || ftype;
-    },
-    _generatePreviewTemplate: function (
-      cat,
-      data,
-      fname,
-      ftype,
-      previewId,
-      fileId,
-      isError,
-      size,
-      frameClass,
-      foot,
-      ind,
-      templ,
-      attrs,
-      zoomData
-    ) {
-      var self = this,
-        caption = self.slug(fname),
-        prevContent,
-        zoomContent = "",
-        styleAttribs = "",
-        screenW =
-          window.innerWidth ||
-          document.documentElement.clientWidth ||
-          document.body.clientWidth,
-        config,
-        title = caption,
-        alt = caption,
-        typeCss = "type-default",
-        getContent,
-        footer =
-          foot || self._renderFileFooter(cat, caption, size, "auto", isError),
-        forcePrevIcon = self.preferIconicPreview,
-        forceZoomIcon = self.preferIconicZoomPreview,
-        newCat = forcePrevIcon ? "other" : cat;
-      config =
-        screenW < 400
-          ? self.previewSettingsSmall[newCat] ||
-            self.defaults.previewSettingsSmall[newCat]
-          : self.previewSettings[newCat] ||
-            self.defaults.previewSettings[newCat];
-      if (config) {
-        $.each(config, function (key, val) {
-          styleAttribs += key + ":" + val + ";";
-        });
-      }
-      getContent = function (c, d, zoom, frameCss) {
-        var id = zoom ? "zoom-" + previewId : previewId,
-          tmplt = self._getPreviewTemplate(c),
-          css = (frameClass || "") + " " + frameCss;
-        if (self.frameClass) {
-          css = self.frameClass + " " + css;
-        }
-        if (zoom) {
-          css = css.replace(" " + $h.SORT_CSS, "");
-        }
-        tmplt = self._parseFilePreviewIcon(tmplt, fname);
-        if (cat === "object" && !ftype) {
-          $.each(self.defaults.fileTypeSettings, function (key, func) {
-            if (key === "object" || key === "other") {
-              return;
-            }
-            if (func(fname, ftype)) {
-              typeCss = "type-" + key;
-            }
-          });
-        }
-        if (!$h.isEmpty(attrs)) {
-          if (attrs.title !== undefined && attrs.title !== null) {
-            title = attrs.title;
-          }
-          if (attrs.alt !== undefined && attrs.alt !== null) {
-            title = attrs.alt;
-          }
-        }
-        return tmplt.setTokens({
-          previewId: id,
-          caption: caption,
-          title: title,
-          alt: alt,
-          frameClass: css,
-          type: self._getFileType(ftype),
-          fileindex: ind,
-          fileid: fileId || "",
-          typeCss: typeCss,
-          footer: footer,
-          data: d,
-          template: templ || cat,
-          style: styleAttribs ? 'style="' + styleAttribs + '"' : "",
-        });
-      };
-      ind = ind || previewId.slice(previewId.lastIndexOf("-") + 1);
-      if (self.fileActionSettings.showZoom) {
-        zoomContent = getContent(
-          forceZoomIcon ? "other" : cat,
-          zoomData ? zoomData : data,
-          true,
-          "kv-zoom-thumb"
-        );
-      }
-      zoomContent =
-        "\n" +
-        self
-          ._getLayoutTemplate("zoomCache")
-          .replace("{zoomContent}", zoomContent);
-      if (typeof self.sanitizeZoomCache === "function") {
-        zoomContent = self.sanitizeZoomCache(zoomContent);
-      }
-      prevContent = getContent(
-        forcePrevIcon ? "other" : cat,
-        data,
-        false,
-        "kv-preview-thumb"
-      );
-      return prevContent.setTokens({ zoomCache: zoomContent });
-    },
-    _addToPreview: function ($preview, content) {
-      var self = this,
-        $el;
-      content = $h.cspBuffer.stash(content);
-      $el = self.reversePreviewOrder
-        ? $preview.prepend(content)
-        : $preview.append(content);
-      $h.cspBuffer.apply($preview);
-      return $el;
-    },
-    _previewDefault: function (file, isDisabled) {
-      var self = this,
-        $preview = self.$preview;
-      if (!self.showPreview) {
-        return;
-      }
-      var fname = $h.getFileName(file),
-        ftype = file ? file.type : "",
-        content,
-        size = file.size || 0,
-        caption = self._getFileName(file, ""),
-        isError = isDisabled === true && !self.isAjaxUpload,
-        data = $h.createObjectURL(file),
-        fileId = self.fileManager.getId(file),
-        previewId = self._getThumbId(fileId);
-      self._clearDefaultPreview();
-      content = self._generatePreviewTemplate(
-        "other",
-        data,
-        fname,
-        ftype,
-        previewId,
-        fileId,
-        isError,
-        size
-      );
-      self._addToPreview($preview, content);
-      self._setThumbAttr(previewId, caption, size);
-      if (isDisabled === true && self.isAjaxUpload) {
-        self._setThumbStatus(self._getFrame(previewId), "Error");
-      }
-    },
-    _previewFile: function (i, file, theFile, data, fileInfo) {
-      if (!this.showPreview) {
-        return;
-      }
-      var self = this,
-        fname = $h.getFileName(file),
-        ftype = fileInfo.type,
-        caption = fileInfo.name,
-        cat = self._parseFileType(ftype, fname),
-        content,
-        $preview = self.$preview,
-        fsize = file.size || 0,
-        iData = cat === "image" ? theFile.target.result : data,
-        fileId = self.fileManager.getId(file),
-        previewId = self._getThumbId(fileId);
-      /** @namespace window.DOMPurify */
-      content = self._generatePreviewTemplate(
-        cat,
-        iData,
-        fname,
-        ftype,
-        previewId,
-        fileId,
-        false,
-        fsize
-      );
-      self._clearDefaultPreview();
-      self._addToPreview($preview, content);
-      var $thumb = self._getFrame(previewId);
-      self._validateImageOrientation(
-        $thumb.find("img"),
-        file,
-        previewId,
-        fileId,
-        caption,
-        ftype,
-        fsize,
-        iData
-      );
-      self._setThumbAttr(previewId, caption, fsize);
-      self._initSortable();
-    },
-    _setThumbAttr: function (id, caption, size) {
-      var self = this,
-        $frame = self._getFrame(id);
-      if ($frame.length) {
-        size = size && size > 0 ? self._getSize(size) : "";
-        $frame.data({ caption: caption, size: size });
-      }
-    },
-    _setInitThumbAttr: function () {
-      var self = this,
-        data = self.previewCache.data,
-        len = self.previewCache.count(true),
-        config,
-        caption,
-        size,
-        previewId;
-      if (len === 0) {
-        return;
-      }
-      for (var i = 0; i < len; i++) {
-        config = data.config[i];
-        previewId = self.previewInitId + "-" + $h.INIT_FLAG + i;
-        caption = $h.ifSet("caption", config, $h.ifSet("filename", config));
-        size = $h.ifSet("size", config);
-        self._setThumbAttr(previewId, caption, size);
-      }
-    },
-    _slugDefault: function (text) {
-      // noinspection RegExpRedundantEscape
-      return $h.isEmpty(text, true)
-        ? ""
-        : String(text).replace(/[\[\]\/\{}:;#%=\(\)\*\+\?\\\^\$\|<>&"']/g, "_");
-    },
-    _updateFileDetails: function (numFiles, skipRaiseEvent) {
-      var self = this,
-        $el = self.$element,
-        label,
-        n,
-        log,
-        nFiles,
-        file,
-        name =
-          ($h.isIE(9) && $h.findFileName($el.val())) ||
-          ($el[0].files[0] && $el[0].files[0].name);
-      if (!name && self.fileManager.count() > 0) {
-        file = self.fileManager.getFirstFile();
-        label = file.nameFmt;
-      } else {
-        label = name ? self.slug(name) : "_";
-      }
-      n = self.isAjaxUpload ? self.fileManager.count() : numFiles;
-      nFiles = self.previewCache.count(true) + n;
-      log = n === 1 ? label : self._getMsgSelected(nFiles);
-      if (self.isError) {
-        self.$previewContainer.removeClass("file-thumb-loading");
-        self.$previewStatus.html("");
-        self.$captionContainer.removeClass("icon-visible");
-      } else {
-        self._showFileIcon();
-      }
-      self._setCaption(log, self.isError);
-      self.$container.removeClass("file-input-new file-input-ajax-new");
-      if (!skipRaiseEvent) {
-        self._raise("fileselect", [numFiles, label]);
-      }
-      if (self.previewCache.count(true)) {
-        self._initPreviewActions();
-      }
-    },
-    _setThumbStatus: function ($thumb, status) {
-      var self = this;
-      if (!self.showPreview) {
-        return;
-      }
-      var icon = "indicator" + status,
-        msg = icon + "Title",
-        css = "file-preview-" + status.toLowerCase(),
-        $indicator = $thumb.find(".file-upload-indicator"),
-        config = self.fileActionSettings;
-      $thumb.removeClass(
-        "file-preview-success file-preview-error file-preview-paused file-preview-loading"
-      );
-      if (status === "Success") {
-        $thumb.find(".file-drag-handle").remove();
-      }
-      $h.setHtml($indicator, config[icon]);
-      $indicator.attr("title", config[msg]);
-      $thumb.addClass(css);
-      if (status === "Error" && !self.retryErrorUploads) {
-        $thumb.find(".kv-file-upload").attr("disabled", true);
-      }
-    },
-    _setProgressCancelled: function () {
-      var self = this;
-      self._setProgress(101, self.$progress, self.msgCancelled);
-    },
-    _setProgress: function (p, $el, error, stats) {
-      var self = this;
-      $el = $el || self.$progress;
-      if (!$el.length) {
-        return;
-      }
-      var pct = Math.min(p, 100),
-        out,
-        pctLimit = self.progressUploadThreshold,
-        t = p <= 100 ? self.progressTemplate : self.progressCompleteTemplate,
-        template =
-          pct < 100
-            ? self.progressTemplate
-            : error
-            ? self.paused
-              ? self.progressPauseTemplate
-              : self.progressErrorTemplate
-            : t;
-      if (p >= 100) {
-        stats = "";
-      }
-      if (!$h.isEmpty(template)) {
-        if (pctLimit && pct > pctLimit && p <= 100) {
-          out = template.setTokens({
-            percent: pctLimit,
-            status: self.msgUploadThreshold,
-          });
-        } else {
-          out = template.setTokens({
-            percent: pct,
-            status: p > 100 ? self.msgUploadEnd : pct + "%",
-          });
-        }
-        stats = stats || "";
-        out = out.setTokens({ stats: stats });
-        $h.setHtml($el, out);
-        if (error) {
-          $h.setHtml($el.find('[role="progressbar"]'), error);
-        }
-      }
-    },
-    _hasFiles: function () {
-      var el = this.$element[0];
-      return !!(el && el.files && el.files.length);
-    },
-    _setFileDropZoneTitle: function () {
-      var self = this,
-        $zone = self.$container.find(".file-drop-zone"),
-        title = self.dropZoneTitle,
-        strFiles;
-      if (self.isClickable) {
-        strFiles = $h.isEmpty(self.$element.attr("multiple"))
-          ? self.fileSingle
-          : self.filePlural;
-        title += self.dropZoneClickTitle.replace("{files}", strFiles);
-      }
-      $zone.find("." + self.dropZoneTitleClass).remove();
-      if (
-        !self.showPreview ||
-        $zone.length === 0 ||
-        self.fileManager.count() > 0 ||
-        !self.dropZoneEnabled ||
-        self.previewCache.count() > 0 ||
-        (!self.isAjaxUpload && self._hasFiles())
-      ) {
-        return;
-      }
-      if (
-        $zone.find($h.FRAMES).length === 0 &&
-        $h.isEmpty(self.defaultPreviewContent)
-      ) {
-        $zone.prepend(
-          '<div class="' +
-            self.dropZoneTitleClass +
-            ' text-body-secondary">' +
-            title +
-            "</div>"
-        );
-      }
-      self.$container.removeClass("file-input-new");
-      $h.addCss(self.$container, "file-input-ajax-new");
-    },
-    _getStats: function (stats) {
-      var self = this,
-        pendingTime,
-        t;
-      if (!self.showUploadStats || !stats || !stats.bitrate) {
-        return "";
-      }
-      t = self._getLayoutTemplate("stats");
-      pendingTime =
-        !stats.elapsed || !stats.bps
-          ? self.msgCalculatingTime
-          : self.msgPendingTime.setTokens({
-              time: $h.getElapsed(Math.ceil(stats.pendingBytes / stats.bps)),
-            });
-
-      return t.setTokens({
-        uploadSpeed: stats.bitrate,
-        pendingTime: pendingTime,
-      });
-    },
-    _setResumableProgress: function (pct, stats, $thumb) {
-      var self = this,
-        rm = self.resumableManager,
-        obj = $thumb ? rm : self,
-        $prog = $thumb ? $thumb.find(".file-thumb-progress") : null;
-      if (obj.lastProgress === 0) {
-        obj.lastProgress = pct;
-      }
-      if (pct < obj.lastProgress) {
-        pct = obj.lastProgress;
-      }
-      self._setProgress(pct, $prog, null, self._getStats(stats));
-      obj.lastProgress = pct;
-    },
-    _toggleResumableProgress: function (template, message) {
-      var self = this,
-        $progress = self.$progress;
-      if ($progress && $progress.length) {
-        $h.setHtml(
-          $progress,
-          template.setTokens({
-            percent: 101,
-            status: message,
-            stats: "",
-          })
-        );
-      }
-    },
-    _setFileUploadStats: function (id, pct, stats) {
-      var self = this,
-        $prog = self.$progress;
-      if (!self.showPreview && (!$prog || !$prog.length)) {
-        return;
-      }
-      var fm = self.fileManager,
-        rm = self.resumableManager,
-        $thumb = fm.getThumb(id),
-        pctTot,
-        totUpSize = 0,
-        totSize = fm.getTotalSize(),
-        totStats = $.extend(true, {}, stats);
-      if (self.enableResumableUpload) {
-        var loaded = stats.loaded,
-          currUplSize = rm.getUploadedSize(),
-          currTotSize = rm.file.size,
-          totLoaded;
-        loaded += currUplSize;
-        totLoaded = fm.uploadedSize + loaded;
-        pct = $h.round((100 * loaded) / currTotSize);
-        stats.pendingBytes = currTotSize - currUplSize;
-        self._setResumableProgress(pct, stats, $thumb);
-        pctTot = Math.floor((100 * totLoaded) / totSize);
-        totStats.pendingBytes = totSize - totLoaded;
-        self._setResumableProgress(pctTot, totStats);
-      } else {
-        fm.setProgress(id, pct);
-        $prog =
-          $thumb && $thumb.length ? $thumb.find(".file-thumb-progress") : null;
-        self._setProgress(pct, $prog, null, self._getStats(stats));
-        $.each(fm.stats, function (id, cfg) {
-          totUpSize += cfg.loaded;
-        });
-        totStats.pendingBytes = totSize - totUpSize;
-        pctTot = $h.round((totUpSize / totSize) * 100);
-        self._setProgress(pctTot, null, null, self._getStats(totStats));
-      }
-    },
-    _validateMinCount: function () {
-      var self = this,
-        len = self.isAjaxUpload
-          ? self.fileManager.count()
-          : self._inputFileCount();
-      if (
-        self.validateInitialCount &&
-        self.minFileCount > 0 &&
-        self._getFileCount(len - 1) < self.minFileCount
-      ) {
-        self._noFilesError({});
-        return false;
-      }
-      return true;
-    },
-    _getFileCount: function (fileCount, includeInitial) {
-      var self = this,
-        addCount = 0;
-      if (includeInitial === undefined) {
-        includeInitial = self.validateInitialCount && !self.overwriteInitial;
-      }
-      if (includeInitial) {
-        addCount = self.previewCache.count(true);
-        fileCount += addCount;
-      }
-      return fileCount;
-    },
-    _getFileId: function (file) {
-      return $h.getFileId(file, this.generateFileId);
-    },
-    _getFileName: function (file, defaultValue) {
-      var self = this,
-        fileName = $h.getFileName(file);
-      return fileName ? self.slug(fileName) : defaultValue;
-    },
-    _getFileNames: function (skipNull) {
-      var self = this;
-      return self.filenames.filter(function (n) {
-        return skipNull ? n !== undefined : n !== undefined && n !== null;
-      });
-    },
-    _setPreviewError: function ($thumb, keepFile) {
-      var self = this,
-        removeFrame = self.removeFromPreviewOnError && !self.retryErrorUploads;
-      if (!keepFile || removeFrame) {
-        self.fileManager.remove($thumb);
-      }
-      if (!self.showPreview) {
-        return;
-      }
-      if (removeFrame) {
-        $thumb.remove();
-        return;
-      } else {
-        self._setThumbStatus($thumb, "Error");
-      }
-      self._refreshUploadButton($thumb);
-    },
-    _refreshUploadButton: function ($thumb) {
-      var self = this,
-        $btn = $thumb.find(".kv-file-upload"),
-        cfg = self.fileActionSettings,
-        icon = cfg.uploadIcon,
-        title = cfg.uploadTitle;
-      if (!$btn.length) {
-        return;
-      }
-      if (self.retryErrorUploads) {
-        icon = cfg.uploadRetryIcon;
-        title = cfg.uploadRetryTitle;
-      }
-      $btn.attr("title", title);
-      $h.setHtml($btn, icon);
-    },
-    _checkDimensions: function (i, chk, $img, $thumb, fname, type, params) {
-      var self = this,
-        msg,
-        dim,
-        tag = chk === "Small" ? "min" : "max",
-        limit = self[tag + "Image" + type],
-        $imgEl,
-        isValid;
-      if ($h.isEmpty(limit) || !$img.length) {
-        return;
-      }
-      $imgEl = $img[0];
-      dim =
-        type === "Width"
-          ? $imgEl.naturalWidth || $imgEl.width
-          : $imgEl.naturalHeight || $imgEl.height;
-      isValid = chk === "Small" ? dim >= limit : dim <= limit;
-      if (isValid) {
-        return;
-      }
-      msg = self["msgImage" + type + chk].setTokens({
-        name: fname,
-        size: limit,
-      });
-      self._showFileError(msg, params);
-      self._setPreviewError($thumb);
-    },
-    _getExifObj: function (data) {
-      var self = this,
-        exifObj,
-        error = $h.logMessages.exifWarning;
-      if (
-        data.slice(0, 23) !== "data:image/jpeg;base64," &&
-        data.slice(0, 22) !== "data:image/jpg;base64,"
-      ) {
-        exifObj = null;
-        return;
-      }
-      try {
-        exifObj = window.piexif ? window.piexif.load(data) : null;
-      } catch (err) {
-        exifObj = null;
-        error = (err && err.message) || "";
-      }
-      if (!exifObj) {
-        self._log($h.logMessages.badExifParser, { details: error });
-      }
-      return exifObj;
-    },
-    setImageOrientation: function ($img, $zoomImg, value, $thumb) {
-      var self = this,
-        invalidImg = !$img || !$img.length,
-        invalidZoomImg = !$zoomImg || !$zoomImg.length,
-        $mark,
-        isHidden = false,
-        $div,
-        zoomOnly =
-          invalidImg && $thumb && $thumb.attr("data-template") === "image",
-        ev;
-      if (invalidImg && invalidZoomImg) {
-        return;
-      }
-      ev = "load.fileinputimageorient";
-      if (zoomOnly) {
-        $img = $zoomImg;
-        $zoomImg = null;
-        $img.css(self.previewSettings.image);
-        $div = $(document.createElement("div")).appendTo(
-          $thumb.find(".kv-file-content")
-        );
-        $mark = $(document.createElement("span")).insertBefore($img);
-        $img
-          .css("visibility", "hidden")
-          .removeClass("file-zoom-detail")
-          .appendTo($div);
-      } else {
-        isHidden = !$img.is(":visible");
-      }
-      $img.off(ev).on(ev, function () {
-        if (isHidden) {
-          self.$preview.removeClass("hide-content");
-          $thumb.find(".kv-file-content").css("visibility", "hidden");
-        }
-        var img = $img[0],
-          zoomImg = $zoomImg && $zoomImg.length ? $zoomImg[0] : null,
-          h = img.offsetHeight,
-          w = img.offsetWidth,
-          r = $h.getRotation(value);
-        if (isHidden) {
-          $thumb.find(".kv-file-content").css("visibility", "visible");
-          self.$preview.addClass("hide-content");
-        }
-        $img.data("orientation", value);
-        if (zoomImg) {
-          $zoomImg.data("orientation", value);
-        }
-        if (value < 5) {
-          $h.setTransform(img, r);
-          $h.setTransform(zoomImg, r);
-          return;
-        }
-        var offsetAngle = Math.atan(w / h),
-          origFactor = Math.sqrt(Math.pow(h, 2) + Math.pow(w, 2)),
-          scale = !origFactor
-            ? 1
-            : h / Math.cos(Math.PI / 2 + offsetAngle) / origFactor,
-          s = " scale(" + Math.abs(scale) + ")";
-        $h.setTransform(img, r + s);
-        $h.setTransform(zoomImg, r + s);
-        if (zoomOnly) {
-          $img
-            .css("visibility", "visible")
-            .insertAfter($mark)
-            .addClass("file-zoom-detail");
-          $mark.remove();
-          $div.remove();
-        }
-      });
-    },
-    _validateImageOrientation: function (
-      $img,
-      file,
-      previewId,
-      fileId,
-      caption,
-      ftype,
-      fsize,
-      iData
-    ) {
-      var self = this,
-        exifObj,
-        value,
-        autoOrientImage = self.autoOrientImage,
-        selector;
-      if (self.canOrientImage) {
-        $img.css("image-orientation", autoOrientImage ? "from-image" : "none");
-        return;
-      }
-      selector = $h.getZoomSelector(previewId, " img");
-      exifObj = autoOrientImage ? self._getExifObj(iData) : null;
-      value = exifObj ? exifObj["0th"][piexif.ImageIFD.Orientation] : null; // jshint ignore:line
-      if (!value) {
-        self._validateImage(
-          previewId,
-          fileId,
-          caption,
-          ftype,
-          fsize,
-          iData,
-          exifObj
-        );
-        return;
-      }
-      self.setImageOrientation(
-        $img,
-        $(selector),
-        value,
-        self._getFrame(previewId)
-      );
-      self._raise("fileimageoriented", { $img: $img, file: file });
-      self._validateImage(
-        previewId,
-        fileId,
-        caption,
-        ftype,
-        fsize,
-        iData,
-        exifObj
-      );
-    },
-    _validateImage: function (
-      previewId,
-      fileId,
-      fname,
-      ftype,
-      fsize,
-      iData,
-      exifObj
-    ) {
-      var self = this,
-        $preview = self.$preview,
-        params,
-        w1,
-        w2,
-        $thumb = self._getFrame(previewId),
-        i = $thumb.attr("data-fileindex"),
-        $img = $thumb.find("img");
-      fname = fname || "Untitled";
-      $img
-        .one("load", function () {
-          w1 = $thumb.width();
-          w2 = $preview.width();
-          if (w1 > w2) {
-            $img.css("width", "100%");
-          }
-          params = { ind: i, id: previewId, fileId: fileId };
-          self._checkDimensions(
-            i,
-            "Small",
-            $img,
-            $thumb,
-            fname,
-            "Width",
-            params
-          );
-          self._checkDimensions(
-            i,
-            "Small",
-            $img,
-            $thumb,
-            fname,
-            "Height",
-            params
-          );
-          if (!self.resizeImage) {
-            self._checkDimensions(
-              i,
-              "Large",
-              $img,
-              $thumb,
-              fname,
-              "Width",
-              params
-            );
-            self._checkDimensions(
-              i,
-              "Large",
-              $img,
-              $thumb,
-              fname,
-              "Height",
-              params
-            );
-          }
-          self._raise("fileimageloaded", [previewId]);
-          self.fileManager.addImage(fileId, {
-            ind: i,
-            img: $img,
-            thumb: $thumb,
-            pid: previewId,
-            typ: ftype,
-            siz: fsize,
-            validated: false,
-            imgData: iData,
-            exifObj: exifObj,
-          });
-          $thumb.data("exif", exifObj);
-          self._validateAllImages();
-        })
-        .one("error", function () {
-          self._raise("fileimageloaderror", [previewId]);
-        })
-        .each(function () {
-          if (this.complete) {
-            $(this).trigger("load");
-          } else {
-            if (this.error) {
-              $(this).trigger("error");
-            }
-          }
-        });
-    },
-    _validateAllImages: function () {
-      var self = this,
-        counter = { val: 0 },
-        numImgs = self.fileManager.getImageCount(),
-        fsize,
-        minSize = self.resizeIfSizeMoreThan;
-      if (numImgs !== self.fileManager.totalImages) {
-        return;
-      }
-      self._raise("fileimagesloaded");
-      if (!self.resizeImage) {
-        return;
-      }
-      $.each(self.fileManager.loadedImages, function (id, config) {
-        if (!config.validated) {
-          fsize = config.siz;
-          if (fsize && fsize > minSize * 1000) {
-            self._getResizedImage(id, config, counter, numImgs);
-          }
-          config.validated = true;
-        }
-      });
-    },
-    _getResizedImage: function (id, config, counter, numImgs) {
-      var self = this,
-        img = $(config.img)[0],
-        width = img.naturalWidth,
-        height = img.naturalHeight,
-        blob,
-        ratio = 1,
-        maxWidth = self.maxImageWidth || width,
-        maxHeight = self.maxImageHeight || height,
-        isValidImage = !!(width && height),
-        chkWidth,
-        chkHeight,
-        canvas = self.imageCanvas,
-        dataURI,
-        context = self.imageCanvasContext,
-        type = config.typ,
-        pid = config.pid,
-        ind = config.ind,
-        $thumb = config.thumb,
-        throwError,
-        msg,
-        exifObj = config.exifObj,
-        exifStr,
-        file,
-        params,
-        evParams;
-      throwError = function (msg, params, ev) {
-        if (self.isAjaxUpload) {
-          self._showFileError(msg, params, ev);
-        } else {
-          self._showError(msg, params, ev);
-        }
-        self._setPreviewError($thumb);
-      };
-      file = self.fileManager.getFile(id);
-      params = { id: pid, index: ind, fileId: id };
-      evParams = [id, pid, ind];
-      if (
-        !file ||
-        !isValidImage ||
-        (width <= maxWidth && height <= maxHeight)
-      ) {
-        if (isValidImage && file) {
-          self._raise("fileimageresized", evParams);
-        }
-        counter.val++;
-        if (counter.val === numImgs) {
-          self._raise("fileimagesresized");
-        }
-        if (!isValidImage) {
-          throwError(self.msgImageResizeError, params, "fileimageresizeerror");
-          return;
-        }
-      }
-      type = type || self.resizeDefaultImageType;
-      chkWidth = width > maxWidth;
-      chkHeight = height > maxHeight;
-      if (self.resizePreference === "width") {
-        ratio = chkWidth
-          ? maxWidth / width
-          : chkHeight
-          ? maxHeight / height
-          : 1;
-      } else {
-        ratio = chkHeight
-          ? maxHeight / height
-          : chkWidth
-          ? maxWidth / width
-          : 1;
-      }
-      self._resetCanvas();
-      width *= ratio;
-      height *= ratio;
-      canvas.width = width;
-      canvas.height = height;
-      try {
-        context.drawImage(img, 0, 0, width, height);
-        dataURI = canvas.toDataURL(type, self.resizeQuality);
-        if (exifObj) {
-          exifStr = window.piexif.dump(exifObj);
-          dataURI = window.piexif.insert(exifStr, dataURI);
-        }
-        blob = $h.dataURI2Blob(dataURI);
-        self.fileManager.setFile(id, blob);
-        self._raise("fileimageresized", evParams);
-        counter.val++;
-        if (counter.val === numImgs) {
-          self._raise("fileimagesresized", [undefined, undefined]);
-        }
-        if (!(blob instanceof Blob)) {
-          throwError(self.msgImageResizeError, params, "fileimageresizeerror");
-        }
-      } catch (err) {
-        counter.val++;
-        if (counter.val === numImgs) {
-          self._raise("fileimagesresized", [undefined, undefined]);
-        }
-        msg = self.msgImageResizeException.replace("{errors}", err.message);
-        throwError(msg, params, "fileimageresizeexception");
-      }
-    },
-    _showProgress: function () {
-      var self = this;
-      if (self.$progress && self.$progress.length) {
-        self.$progress.show();
-      }
-    },
-    _hideProgress: function () {
-      var self = this;
-      if (self.$progress && self.$progress.length) {
-        self.$progress.hide();
-      }
-    },
-    _initBrowse: function ($container) {
-      var self = this,
-        $el = self.$element;
-      if (self.showBrowse) {
-        self.$btnFile = $container.find(".btn-file").append($el);
-      } else {
-        $el.appendTo($container).attr("tabindex", -1);
-        $h.addCss($el, "file-no-browse");
-      }
-    },
-    _initClickable: function () {
-      var self = this,
-        $zone,
-        $tmpZone;
-      if (!self.isClickable) {
-        return;
-      }
-      $zone = self.$dropZone;
-      if (!self.isAjaxUpload) {
-        $tmpZone = self.$preview.find(".file-default-preview");
-        if ($tmpZone.length) {
-          $zone = $tmpZone;
-        }
-      }
-
-      $h.addCss($zone, "clickable");
-      $zone.attr("tabindex", -1);
-      self._handler($zone, "click", function (e) {
-        var $tar = $(e.target);
-        if (
-          !$(self.elErrorContainer + ":visible").length &&
-          (!$tar.parents(".file-preview-thumbnails").length ||
-            $tar.parents(".file-default-preview").length)
-        ) {
-          self.$element.data("zoneClicked", true).trigger("click");
-          $zone.blur();
-        }
-      });
-    },
-    _initCaption: function () {
-      var self = this,
-        cap = self.initialCaption || "";
-      if (self.overwriteInitial || $h.isEmpty(cap)) {
-        self.$caption.val("");
-        return false;
-      }
-      self._setCaption(cap);
-      return true;
-    },
-    _setCaption: function (content, isError) {
-      var self = this,
-        title,
-        out,
-        icon,
-        n,
-        cap,
-        file;
-      if (!self.$caption.length) {
-        return;
-      }
-      self.$captionContainer.removeClass("icon-visible");
-      if (isError) {
-        title = $("<div>" + self.msgValidationError + "</div>").text();
-        n = self.fileManager.count();
-        if (n) {
-          file = self.fileManager.getFirstFile();
-          cap = n === 1 && file ? file.nameFmt : self._getMsgSelected(n);
-        } else {
-          cap = self._getMsgSelected(self.msgNo);
-        }
-        out = $h.isEmpty(content) ? cap : content;
-        icon =
-          '<span class="' +
-          self.msgValidationErrorClass +
-          '">' +
-          self.msgValidationErrorIcon +
-          "</span>";
-      } else {
-        if ($h.isEmpty(content)) {
-          return;
-        }
-        title = $("<div>" + content + "</div>").text();
-        out = title;
-        icon = self._getLayoutTemplate("fileIcon");
-      }
-      self.$captionContainer.addClass("icon-visible");
-      self.$caption.attr("title", title).val(out);
-      $h.setHtml(self.$captionIcon, icon);
-    },
-    _createContainer: function () {
-      var self = this,
-        attribs = {
-          class: "file-input file-input-new" + (self.rtl ? " kv-rtl" : ""),
-        },
-        $container = $h.createElement($h.cspBuffer.stash(self._renderMain()));
-      $h.cspBuffer.apply($container);
-      $container.insertBefore(self.$element).attr(attribs);
-      self._initBrowse($container);
-      if (self.theme) {
-        $container.addClass("theme-" + self.theme);
-      }
-      return $container;
-    },
-    _refreshContainer: function () {
-      var self = this,
-        $container = self.$container,
-        $el = self.$element;
-      $el.insertAfter($container);
-      $h.setHtml($container, self._renderMain());
-      self._initBrowse($container);
-      self._validateDisabled();
-    },
-    _validateDisabled: function () {
-      var self = this;
-      self.$caption.attr({ readonly: self.isDisabled });
-    },
-    _renderMain: function () {
-      var self = this,
-        dropCss = self.dropZoneEnabled
-          ? " file-drop-zone"
-          : "file-drop-disabled",
-        close = !self.showClose ? "" : self._getLayoutTemplate("close"),
-        preview = !self.showPreview
-          ? ""
-          : self
-              ._getLayoutTemplate("preview")
-              .setTokens({ class: self.previewClass, dropClass: dropCss }),
-        css = self.isDisabled
-          ? self.captionClass + " file-caption-disabled"
-          : self.captionClass,
-        caption = self.captionTemplate.setTokens({
-          class: css + " kv-fileinput-caption",
-        });
-      return self.mainTemplate.setTokens({
-        class:
-          self.mainClass +
-          (!self.showBrowse && self.showCaption ? " no-browse" : ""),
-        preview: preview,
-        close: close,
-        caption: caption,
-        upload: self._renderButton("upload"),
-        remove: self._renderButton("remove"),
-        cancel: self._renderButton("cancel"),
-        pause: self._renderButton("pause"),
-        browse: self._renderButton("browse"),
-      });
-    },
-    _renderButton: function (type) {
-      var self = this,
-        tmplt = self._getLayoutTemplate("btnDefault"),
-        css = self[type + "Class"],
-        title = self[type + "Title"],
-        icon = self[type + "Icon"],
-        label = self[type + "Label"],
-        status = self.isDisabled ? " disabled" : "",
-        btnType = "button";
-      switch (type) {
-        case "remove":
-          if (!self.showRemove) {
-            return "";
-          }
-          break;
-        case "cancel":
-          if (!self.showCancel) {
-            return "";
-          }
-          css += " kv-hidden";
-          break;
-        case "pause":
-          if (!self.showPause) {
-            return "";
-          }
-          css += " kv-hidden";
-          break;
-        case "upload":
-          if (!self.showUpload) {
-            return "";
-          }
-          if (self.isAjaxUpload && !self.isDisabled) {
-            tmplt = self
-              ._getLayoutTemplate("btnLink")
-              .replace("{href}", self.uploadUrl);
-          } else {
-            btnType = "submit";
-          }
-          break;
-        case "browse":
-          if (!self.showBrowse) {
-            return "";
-          }
-          tmplt = self._getLayoutTemplate("btnBrowse");
-          break;
-        default:
-          return "";
-      }
-
-      css +=
-        type === "browse"
-          ? " btn-file"
-          : " fileinput-" + type + " fileinput-" + type + "-button";
-      if (!$h.isEmpty(label)) {
-        label =
-          ' <span class="' + self.buttonLabelClass + '">' + label + "</span>";
-      }
-      return tmplt.setTokens({
-        type: btnType,
-        css: css,
-        title: title,
-        status: status,
-        icon: icon,
-        label: label,
-      });
-    },
-    _renderThumbProgress: function () {
-      var self = this;
-      return (
-        '<div class="file-thumb-progress kv-hidden">' +
-        self.progressInfoTemplate.setTokens({
-          percent: 101,
-          status: self.msgUploadBegin,
-          stats: "",
-        }) +
-        "</div>"
-      );
-    },
-    _renderFileFooter: function (cat, caption, size, width, isError) {
-      var self = this,
-        config = self.fileActionSettings,
-        rem = config.showRemove,
-        drg = config.showDrag,
-        upl = config.showUpload,
-        zoom = config.showZoom,
-        out,
-        params,
-        template = self._getLayoutTemplate("footer"),
-        tInd = self._getLayoutTemplate("indicator"),
-        ind = isError ? config.indicatorError : config.indicatorNew,
-        title = isError ? config.indicatorErrorTitle : config.indicatorNewTitle,
-        indicator = tInd.setTokens({ indicator: ind, indicatorTitle: title });
-      size = self._getSize(size);
-      params = {
-        type: cat,
-        caption: caption,
-        size: size,
-        width: width,
-        progress: "",
-        indicator: indicator,
-      };
-      if (self.isAjaxUpload) {
-        params.progress = self._renderThumbProgress();
-        params.actions = self._renderFileActions(
-          params,
-          upl,
-          false,
-          rem,
-          zoom,
-          drg,
-          false,
-          false,
-          false
-        );
-      } else {
-        params.actions = self._renderFileActions(
-          params,
-          false,
-          false,
-          false,
-          zoom,
-          drg,
-          false,
-          false,
-          false
-        );
-      }
-      out = template.setTokens(params);
-      out = $h.replaceTags(out, self.previewThumbTags);
-      return out;
-    },
-    _renderFileActions: function (
-      cfg,
-      showUpl,
-      showDwn,
-      showDel,
-      showZoom,
-      showDrag,
-      disabled,
-      url,
-      key,
-      isInit,
-      dUrl,
-      dFile
-    ) {
-      var self = this;
-      if (!cfg.type && isInit) {
-        cfg.type = "image";
-      }
-      if (self.enableResumableUpload) {
-        showUpl = false;
-      } else {
-        if (typeof showUpl === "function") {
-          showUpl = showUpl(cfg);
-        }
-      }
-      if (typeof showDwn === "function") {
-        showDwn = showDwn(cfg);
-      }
-      if (typeof showDel === "function") {
-        showDel = showDel(cfg);
-      }
-      if (typeof showZoom === "function") {
-        showZoom = showZoom(cfg);
-      }
-      if (typeof showDrag === "function") {
-        showDrag = showDrag(cfg);
-      }
-      if (!showUpl && !showDwn && !showDel && !showZoom && !showDrag) {
-        return "";
-      }
-      var vUrl = url === false ? "" : ' data-url="' + url + '"',
-        btnZoom = "",
-        btnDrag = "",
-        css,
-        vKey = key === false ? "" : ' data-key="' + key + '"',
-        btnDelete = "",
-        btnUpload = "",
-        btnDownload = "",
-        template = self._getLayoutTemplate("actions"),
-        config = self.fileActionSettings,
-        otherButtons = self.otherActionButtons.setTokens({
-          dataKey: vKey,
-          key: key,
-        }),
-        removeClass = disabled
-          ? config.removeClass + " disabled"
-          : config.removeClass;
-      if (showDel) {
-        btnDelete = self._getLayoutTemplate("actionDelete").setTokens({
-          removeClass: removeClass,
-          removeIcon: config.removeIcon,
-          removeTitle: config.removeTitle,
-          dataUrl: vUrl,
-          dataKey: vKey,
-          key: key,
-        });
-      }
-      if (showUpl) {
-        btnUpload = self._getLayoutTemplate("actionUpload").setTokens({
-          uploadClass: config.uploadClass,
-          uploadIcon: config.uploadIcon,
-          uploadTitle: config.uploadTitle,
-        });
-      }
-      if (showDwn) {
-        btnDownload = self._getLayoutTemplate("actionDownload").setTokens({
-          downloadClass: config.downloadClass,
-          downloadIcon: config.downloadIcon,
-          downloadTitle: config.downloadTitle,
-          downloadUrl: dUrl || self.initialPreviewDownloadUrl,
-        });
-        btnDownload = btnDownload.setTokens({ filename: dFile, key: key });
-      }
-      if (showZoom) {
-        btnZoom = self._getLayoutTemplate("actionZoom").setTokens({
-          zoomClass: config.zoomClass,
-          zoomIcon: config.zoomIcon,
-          zoomTitle: config.zoomTitle,
-        });
-      }
-      if (showDrag && isInit) {
-        css = "drag-handle-init " + config.dragClass;
-        btnDrag = self._getLayoutTemplate("actionDrag").setTokens({
-          dragClass: css,
-          dragTitle: config.dragTitle,
-          dragIcon: config.dragIcon,
-        });
-      }
-      return template.setTokens({
-        delete: btnDelete,
-        upload: btnUpload,
-        download: btnDownload,
-        zoom: btnZoom,
-        drag: btnDrag,
-        other: otherButtons,
-      });
-    },
-    _browse: function (e) {
-      var self = this;
-      if ((e && e.isDefaultPrevented()) || !self._raise("filebrowse")) {
-        return;
-      }
-      if (self.isError && !self.isAjaxUpload) {
-        self.clear();
-      }
-      if (self.focusCaptionOnBrowse) {
-        self.$captionContainer.focus();
-      }
-    },
-    _change: function (e) {
-      var self = this;
-      if (self.changeTriggered) {
-        return;
-      }
-      var $el = self.$element,
-        isDragDrop = arguments.length > 1,
-        isAjaxUpload = self.isAjaxUpload,
-        tfiles,
-        files = isDragDrop ? arguments[1] : $el[0].files,
-        ctr = self.fileManager.count(),
-        total,
-        initCount,
-        len,
-        isSingleUpl = $h.isEmpty($el.attr("multiple")),
-        maxCount = !isAjaxUpload && isSingleUpl ? 1 : self.maxFileCount,
-        maxTotCount = self.maxTotalFileCount,
-        inclAll = maxTotCount > 0 && maxTotCount > maxCount,
-        flagSingle = isSingleUpl && ctr > 0,
-        throwError = function (mesg, file, previewId, index) {
-          var p1 = $.extend(true, {}, self._getOutData(null, {}, {}, files), {
-              id: previewId,
-              index: index,
-            }),
-            p2 = { id: previewId, index: index, file: file, files: files };
-          self.isPersistentError = true;
-          return isAjaxUpload
-            ? self._showFileError(mesg, p1)
-            : self._showError(mesg, p2);
-        },
-        maxCountCheck = function (n, m, all) {
-          var msg = all ? self.msgTotalFilesTooMany : self.msgFilesTooMany;
-          msg = msg.replace("{m}", m).replace("{n}", n);
-          self.isError = throwError(msg, null, null, null);
-          self.$captionContainer.removeClass("icon-visible");
-          self._setCaption("", true);
-          self.$container.removeClass("file-input-new file-input-ajax-new");
-        };
-      self.reader = null;
-      self._resetUpload();
-      self._hideFileIcon();
-      if (self.dropZoneEnabled) {
-        self.$container
-          .find(".file-drop-zone ." + self.dropZoneTitleClass)
-          .remove();
-      }
-      if (!isAjaxUpload) {
-        if (e.target && e.target.files === undefined) {
-          files = e.target.value
-            ? [{ name: e.target.value.replace(/^.+\\/, "") }]
-            : [];
-        } else {
-          files = e.target.files || {};
-        }
-      }
-      tfiles = files;
-      if ($h.isEmpty(tfiles) || tfiles.length === 0) {
-        if (!isAjaxUpload) {
-          self.clear();
-        }
-        self._raise("fileselectnone");
-        return;
-      }
-      self._resetErrors();
-      len = tfiles.length;
-      initCount = isAjaxUpload ? self.fileManager.count() + len : len;
-      total = self._getFileCount(initCount, inclAll ? false : undefined);
-      if (maxCount > 0 && total > maxCount) {
-        if (!self.autoReplace || len > maxCount) {
-          maxCountCheck(
-            self.autoReplace && len > maxCount ? len : total,
-            maxCount
-          );
-          return;
-        }
-        if (total > maxCount) {
-          self._resetPreviewThumbs(isAjaxUpload);
-        }
-      } else {
-        if (inclAll) {
-          total = self._getFileCount(initCount, true);
-          if (maxTotCount > 0 && total > maxTotCount) {
-            if (!self.autoReplace || len > maxCount) {
-              maxCountCheck(
-                self.autoReplace && len > maxTotCount ? len : total,
-                maxTotCount,
-                true
-              );
-              return;
-            }
-            if (total > maxCount) {
-              self._resetPreviewThumbs(isAjaxUpload);
-            }
-          }
-        }
-        if (!isAjaxUpload || flagSingle) {
-          self._resetPreviewThumbs(false);
-          if (flagSingle) {
-            self.clearFileStack();
-          }
-        } else {
-          if (
-            isAjaxUpload &&
-            ctr === 0 &&
-            (!self.previewCache.count(true) || self.overwriteInitial)
-          ) {
-            self._resetPreviewThumbs(true);
-          }
-        }
-      }
-      self.readFiles(tfiles);
-    },
-    _abort: function (params) {
-      var self = this,
-        data;
-      if (
-        self.ajaxAborted &&
-        typeof self.ajaxAborted === "object" &&
-        self.ajaxAborted.message !== undefined
-      ) {
-        data = $.extend(true, {}, self._getOutData(null), params);
-        data.abortData = self.ajaxAborted.data || {};
-        data.abortMessage = self.ajaxAborted.message;
-        self._setProgress(101, self.$progress, self.msgCancelled);
-        self._showFileError(self.ajaxAborted.message, data, "filecustomerror");
-        self.cancel();
-        return true;
-      }
-      return !!self.ajaxAborted;
-    },
-    _resetFileStack: function () {
-      var self = this,
-        i = 0;
-      self._getThumbs().each(function () {
-        var $thumb = $(this),
-          ind = $thumb.attr("data-fileindex"),
-          pid = $thumb.attr("id");
-        if (ind === "-1" || ind === -1) {
-          return;
-        }
-        if (!self.fileManager.getFile($thumb.attr("data-fileid"))) {
-          $thumb.attr({ "data-fileindex": i });
-          i++;
-        } else {
-          $thumb.attr({ "data-fileindex": "-1" });
-        }
-        self._getZoom(pid).attr({
-          "data-fileindex": $thumb.attr("data-fileindex"),
-        });
-      });
-    },
-    _isFileSelectionValid: function (cnt) {
-      var self = this;
-      cnt = cnt || 0;
-      if (self.required && !self.getFilesCount()) {
-        self.$errorContainer.html("");
-        self._showFileError(self.msgFileRequired);
-        return false;
-      }
-      if (
-        self.minFileCount > 0 &&
-        self._getFileCount(cnt) < self.minFileCount
-      ) {
-        self._noFilesError({});
-        return false;
-      }
-      return true;
-    },
-    _canPreview: function (file) {
-      var self = this;
-      if (
-        !file ||
-        !self.showPreview ||
-        !self.$preview ||
-        !self.$preview.length
-      ) {
-        return false;
-      }
-      var name = file.name || "",
-        type = file.type || "",
-        size = (file.size || 0) / 1000,
-        cat = self._parseFileType(type, name),
-        allowedTypes,
-        allowedMimes,
-        allowedExts,
-        skipPreview,
-        types = self.allowedPreviewTypes,
-        mimes = self.allowedPreviewMimeTypes,
-        exts = self.allowedPreviewExtensions || [],
-        dTypes = self.disabledPreviewTypes,
-        dMimes = self.disabledPreviewMimeTypes,
-        dExts = self.disabledPreviewExtensions || [],
-        maxSize =
-          (self.maxFilePreviewSize && parseFloat(self.maxFilePreviewSize)) || 0,
-        expAllExt = new RegExp("\\.(" + exts.join("|") + ")$", "i"),
-        expDisExt = new RegExp("\\.(" + dExts.join("|") + ")$", "i");
-      allowedTypes = !types || types.indexOf(cat) !== -1;
-      allowedMimes = !mimes || mimes.indexOf(type) !== -1;
-      allowedExts = !exts.length || $h.compare(name, expAllExt);
-      skipPreview =
-        (dTypes && dTypes.indexOf(cat) !== -1) ||
-        (dMimes && dMimes.indexOf(type) !== -1) ||
-        (dExts.length && $h.compare(name, expDisExt)) ||
-        (maxSize && !isNaN(maxSize) && size > maxSize);
-      return !skipPreview && (allowedTypes || allowedMimes || allowedExts);
-    },
-    addToStack: function (file, id) {
-      this.fileManager.add(file, id);
-    },
-    clearFileStack: function () {
-      var self = this;
-      self.fileManager.clear();
-      self._initResumableUpload();
-      if (self.enableResumableUpload) {
-        if (self.showPause === null) {
-          self.showPause = true;
-        }
-        if (self.showCancel === null) {
-          self.showCancel = false;
-        }
-      } else {
-        self.showPause = false;
-        if (self.showCancel === null) {
-          self.showCancel = true;
-        }
-      }
-      return self.$element;
-    },
-    getFileStack: function () {
-      return this.fileManager.stack;
-    },
-    getFileList: function () {
-      return this.fileManager.list();
-    },
-    getFilesCount: function (includeInitial) {
-      var self = this,
-        len = self.isAjaxUpload
-          ? self.fileManager.count()
-          : self._inputFileCount();
-      if (includeInitial) {
-        len += self.previewCache.count(true);
-      }
-      return self._getFileCount(len);
-    },
-    readFiles: function (files) {
-      this.reader = new FileReader();
-      var self = this,
-        reader = self.reader,
-        $container = self.$previewContainer,
-        $status = self.$previewStatus,
-        msgLoading = self.msgLoading,
-        msgProgress = self.msgProgress,
-        previewInitId = self.previewInitId,
-        numFiles = files.length,
-        settings = self.fileTypeSettings,
-        readFile,
-        fileTypes = self.allowedFileTypes,
-        typLen = fileTypes ? fileTypes.length : 0,
-        fileExt = self.allowedFileExtensions,
-        strExt = $h.isEmpty(fileExt) ? "" : fileExt.join(", "),
-        throwError = function (msg, file, previewId, index, fileId) {
-          var $thumb,
-            p1 = $.extend(true, {}, self._getOutData(null, {}, {}, files), {
-              id: previewId,
-              index: index,
-              fileId: fileId,
-            }),
-            p2 = {
-              id: previewId,
-              index: index,
-              fileId: fileId,
-              file: file,
-              files: files,
-            };
-          self._previewDefault(file, true);
-          $thumb = self._getFrame(previewId, true);
-          if (self.isAjaxUpload) {
-            setTimeout(function () {
-              readFile(index + 1);
-            }, self.processDelay);
-          } else {
-            self.unlock();
-            numFiles = 0;
-          }
-          if (self.removeFromPreviewOnError && $thumb.length) {
-            $thumb.remove();
-          } else {
-            self._initFileActions();
-            $thumb.find(".kv-file-upload").remove();
-          }
-          self.isPersistentError = true;
-          self.isError = self.isAjaxUpload
-            ? self._showFileError(msg, p1)
-            : self._showError(msg, p2);
-          self._updateFileDetails(numFiles);
-        };
-      self.fileManager.clearImages();
-      $.each(files, function (key, file) {
-        var func = self.fileTypeSettings.image;
-        if (func && func(file.type)) {
-          self.fileManager.totalImages++;
-        }
-      });
-      readFile = function (i) {
-        var $error = self.$errorContainer,
-          errors,
-          fm = self.fileManager;
-        if (i >= numFiles) {
-          self.unlock();
-          if (self.duplicateErrors.length) {
-            errors = "<li>" + self.duplicateErrors.join("</li><li>") + "</li>";
-            if ($error.find("ul").length === 0) {
-              $h.setHtml(
-                $error,
-                self.errorCloseButton + "<ul>" + errors + "</ul>"
-              );
-            } else {
-              $error.find("ul").append(errors);
-            }
-            $error.fadeIn(self.fadeDelay);
-            self._handler($error.find(".kv-error-close"), "click", function () {
-              $error.fadeOut(self.fadeDelay);
-            });
-            self.duplicateErrors = [];
-          }
-          if (self.isAjaxUpload) {
-            self._raise("filebatchselected", [fm.stack]);
-            if (fm.count() === 0 && !self.isError) {
-              self.reset();
-            }
-          } else {
-            self._raise("filebatchselected", [files]);
-          }
-          $container.removeClass("file-thumb-loading");
-          $status.html("");
-          return;
-        }
-        self.lock(true);
-        var file = files[i],
-          id = self._getFileId(file),
-          previewId = previewInitId + "-" + id,
-          fSizeKB,
-          j,
-          msg,
-          fnText = settings.text,
-          fnImage = settings.image,
-          fnHtml = settings.html,
-          typ,
-          chk,
-          typ1,
-          typ2,
-          caption = self._getFileName(file, ""),
-          fileSize = ((file && file.size) || 0) / 1000,
-          fileExtExpr = "",
-          previewData = $h.createObjectURL(file),
-          fileCount = 0,
-          strTypes = "",
-          fileId,
-          canLoad,
-          fileReaderAborted = false,
-          func,
-          knownTypes = 0,
-          isImage,
-          txtFlag,
-          processFileLoaded = function () {
-            var msg = msgProgress.setTokens({
-              index: i + 1,
-              files: numFiles,
-              percent: 50,
-              name: caption,
-            });
-            setTimeout(function () {
-              $status.html(msg);
-              self._updateFileDetails(numFiles);
-              readFile(i + 1);
-            }, self.processDelay);
-            if (
-              self._raise("fileloaded", [file, previewId, id, i, reader]) &&
-              self.isAjaxUpload
-            ) {
-              fm.add(file);
-            }
-          };
-        if (!file) {
-          return;
-        }
-        fileId = fm.getId(file);
-        if (typLen > 0) {
-          for (j = 0; j < typLen; j++) {
-            typ1 = fileTypes[j];
-            typ2 = self.msgFileTypes[typ1] || typ1;
-            strTypes += j === 0 ? typ2 : ", " + typ2;
-          }
-        }
-        if (caption === false) {
-          readFile(i + 1);
-          return;
-        }
-        if (caption.length === 0) {
-          msg = self.msgInvalidFileName.replace(
-            "{name}",
-            $h.htmlEncode($h.getFileName(file), "[unknown]")
-          );
-          throwError(msg, file, previewId, i, fileId);
-          return;
-        }
-        if (!$h.isEmpty(fileExt)) {
-          fileExtExpr = new RegExp("\\.(" + fileExt.join("|") + ")$", "i");
-        }
-        fSizeKB = fileSize.toFixed(2);
-        if (
-          (self.isAjaxUpload && fm.exists(fileId)) ||
-          self._getFrame(previewId, true).length
-        ) {
-          var p2 = {
-            id: previewId,
-            index: i,
-            fileId: fileId,
-            file: file,
-            files: files,
-          };
-          msg = self.msgDuplicateFile.setTokens({
-            name: caption,
-            size: fSizeKB,
-          });
-          if (self.isAjaxUpload) {
-            self.duplicateErrors.push(msg);
-            self.isDuplicateError = true;
-            self._raise("fileduplicateerror", [
-              file,
-              fileId,
-              caption,
-              fSizeKB,
-              previewId,
-              i,
-            ]);
-            readFile(i + 1);
-            self._updateFileDetails(numFiles);
-          } else {
-            self._showError(msg, p2);
-            self.unlock();
-            numFiles = 0;
-            self._clearFileInput();
-            self.reset();
-            self._updateFileDetails(numFiles);
-          }
-          return;
-        }
-        if (self.maxFileSize > 0 && fileSize > self.maxFileSize) {
-          msg = self.msgSizeTooLarge.setTokens({
-            name: caption,
-            size: fSizeKB,
-            maxSize: self.maxFileSize,
-          });
-          throwError(msg, file, previewId, i, fileId);
-          return;
-        }
-        if (
-          self.minFileSize !== null &&
-          fileSize <= $h.getNum(self.minFileSize)
-        ) {
-          msg = self.msgSizeTooSmall.setTokens({
-            name: caption,
-            size: fSizeKB,
-            minSize: self.minFileSize,
-          });
-          throwError(msg, file, previewId, i, fileId);
-          return;
-        }
-        if (!$h.isEmpty(fileTypes) && $h.isArray(fileTypes)) {
-          for (j = 0; j < fileTypes.length; j += 1) {
-            typ = fileTypes[j];
-            func = settings[typ];
-            fileCount +=
-              !func || typeof func !== "function"
-                ? 0
-                : func(file.type, $h.getFileName(file))
-                ? 1
-                : 0;
-          }
-          if (fileCount === 0) {
-            msg = self.msgInvalidFileType.setTokens({
-              name: caption,
-              types: strTypes,
-            });
-            throwError(msg, file, previewId, i, fileId);
-            return;
-          }
-        }
-        if (
-          fileCount === 0 &&
-          !$h.isEmpty(fileExt) &&
-          $h.isArray(fileExt) &&
-          !$h.isEmpty(fileExtExpr)
-        ) {
-          chk = $h.compare(caption, fileExtExpr);
-          fileCount += $h.isEmpty(chk) ? 0 : chk.length;
-          if (fileCount === 0) {
-            msg = self.msgInvalidFileExtension.setTokens({
-              name: caption,
-              extensions: strExt,
-            });
-            throwError(msg, file, previewId, i, fileId);
-            return;
-          }
-        }
-        if (!self._canPreview(file)) {
-          canLoad =
-            self.isAjaxUpload &&
-            self._raise("filebeforeload", [file, i, reader]);
-          if (self.isAjaxUpload && canLoad) {
-            fm.add(file);
-          }
-          if (self.showPreview && canLoad) {
-            $container.addClass("file-thumb-loading");
-            self._previewDefault(file);
-            self._initFileActions();
-          }
-          setTimeout(function () {
-            if (canLoad) {
-              self._updateFileDetails(numFiles);
-            }
-            readFile(i + 1);
-            self._raise("fileloaded", [file, previewId, id, i]);
-          }, 10);
-          return;
-        }
-        isImage = fnImage(file.type, caption);
-        $status.html(
-          msgLoading.replace("{index}", i + 1).replace("{files}", numFiles)
-        );
-        $container.addClass("file-thumb-loading");
-        reader.onerror = function (evt) {
-          self._errorHandler(evt, caption);
-        };
-        reader.onload = function (theFile) {
-          var hex,
-            fileInfo,
-            uint,
-            byte,
-            bytes = [],
-            contents,
-            mime,
-            readImage = function () {
-              var newReader = new FileReader();
-              newReader.onerror = function (theFileNew) {
-                self._errorHandler(theFileNew, caption);
-              };
-              newReader.onload = function (theFileNew) {
-                if (
-                  self.isAjaxUpload &&
-                  !self._raise("filebeforeload", [file, i, reader])
-                ) {
-                  fileReaderAborted = true;
-                  self._resetCaption();
-                  reader.abort();
-                  $status.html("");
-                  $container.removeClass("file-thumb-loading");
-                  self.enable();
-                  return;
-                }
-                self._previewFile(i, file, theFileNew, previewData, fileInfo);
-                self._initFileActions();
-                processFileLoaded();
-              };
-              newReader.readAsDataURL(file);
-            };
-          fileInfo = { name: caption, type: file.type };
-          $.each(settings, function (k, f) {
-            if (
-              k !== "object" &&
-              k !== "other" &&
-              typeof f === "function" &&
-              f(file.type, caption)
-            ) {
-              knownTypes++;
-            }
-          });
-          if (knownTypes === 0) {
-            // auto detect mime types from content if no known file types detected
-            uint = new Uint8Array(theFile.target.result);
-            for (j = 0; j < uint.length; j++) {
-              byte = uint[j].toString(16);
-              bytes.push(byte);
-            }
-            hex = bytes.join("").toLowerCase().substring(0, 8);
-            mime = $h.getMimeType(hex, "", "");
-            if ($h.isEmpty(mime)) {
-              // look for ascii text content
-              contents = $h.arrayBuffer2String(reader.result);
-              mime = $h.isSvg(contents)
-                ? "image/svg+xml"
-                : $h.getMimeType(hex, contents, file.type);
-            }
-            fileInfo = { name: caption, type: mime };
-            isImage = fnImage(mime, "");
-            if (isImage) {
-              readImage(txtFlag);
-              return;
-            }
-          }
-          if (
-            self.isAjaxUpload &&
-            !self._raise("filebeforeload", [file, i, reader])
-          ) {
-            fileReaderAborted = true;
-            self._resetCaption();
-            reader.abort();
-            $status.html("");
-            $container.removeClass("file-thumb-loading");
-            self.enable();
-            return;
-          }
-          self._previewFile(i, file, theFile, previewData, fileInfo);
-          self._initFileActions();
-          processFileLoaded();
-        };
-        reader.onprogress = function (data) {
-          if (data.lengthComputable) {
-            var fact = (data.loaded / data.total) * 100,
-              progress = Math.ceil(fact);
-            msg = msgProgress.setTokens({
-              index: i + 1,
-              files: numFiles,
-              percent: progress,
-              name: caption,
-            });
-            setTimeout(function () {
-              if (!fileReaderAborted) {
-                $status.html(msg);
-              }
-            }, self.processDelay);
-          }
-        };
-        if (isImage) {
-          reader.readAsDataURL(file);
-        } else {
-          reader.readAsArrayBuffer(file);
-        }
-      };
-
-      readFile(0);
-      self._updateFileDetails(numFiles, true);
-    },
-    lock: function (selectMode) {
-      var self = this,
-        $container = self.$container;
-      self._resetErrors();
-      self.disable();
-      if (!selectMode && self.showCancel) {
-        $container.find(".fileinput-cancel").show();
-      }
-      if (!selectMode && self.showPause) {
-        $container.find(".fileinput-pause").show();
-      }
-      self._raise("filelock", [self.fileManager.stack, self._getExtraData()]);
-      return self.$element;
-    },
-    unlock: function (reset) {
-      var self = this,
-        $container = self.$container;
-      if (reset === undefined) {
-        reset = true;
-      }
-      self.enable();
-      $container.removeClass("is-locked");
-      if (self.showCancel) {
-        $container.find(".fileinput-cancel").hide();
-      }
-      if (self.showPause) {
-        $container.find(".fileinput-pause").hide();
-      }
-      if (reset) {
-        self._resetFileStack();
-      }
-      self._raise("fileunlock", [self.fileManager.stack, self._getExtraData()]);
-      return self.$element;
-    },
-    resume: function () {
-      var self = this,
-        flag = false,
-        rm = self.resumableManager;
-      if (!self.enableResumableUpload) {
-        return self.$element;
-      }
-      if (self.paused) {
-        self._toggleResumableProgress(
-          self.progressPauseTemplate,
-          self.msgUploadResume
-        );
-      } else {
-        flag = true;
-      }
-      self.paused = false;
-      if (flag) {
-        self._toggleResumableProgress(
-          self.progressInfoTemplate,
-          self.msgUploadBegin
-        );
-      }
-      setTimeout(function () {
-        rm.upload();
-      }, self.processDelay);
-      return self.$element;
-    },
-    pause: function () {
-      var self = this,
-        rm = self.resumableManager,
-        xhr = self.ajaxRequests,
-        len = xhr.length,
-        i,
-        pct = rm.getProgress(),
-        actions = self.fileActionSettings,
-        tm = self.taskManager,
-        pool = tm.getPool(rm.id);
-      if (!self.enableResumableUpload) {
-        return self.$element;
-      } else {
-        if (pool) {
-          pool.cancel();
-        }
-      }
-      self._raise("fileuploadpaused", [self.fileManager, rm]);
-      if (len > 0) {
-        for (i = 0; i < len; i += 1) {
-          self.paused = true;
-          xhr[i].abort();
-        }
-      }
-      if (self.showPreview) {
-        self._getThumbs().each(function () {
-          var $thumb = $(this),
-            fileId = $thumb.attr("data-fileid"),
-            t = self._getLayoutTemplate("stats"),
-            stats,
-            $indicator = $thumb.find(".file-upload-indicator");
-          $thumb.removeClass("file-uploading");
-          if ($indicator.attr("title") === actions.indicatorLoadingTitle) {
-            self._setThumbStatus($thumb, "Paused");
-            stats = t.setTokens({
-              pendingTime: self.msgPaused,
-              uploadSpeed: "",
-            });
-            self.paused = true;
-            self._setProgress(
-              pct,
-              $thumb.find(".file-thumb-progress"),
-              pct + "%",
-              stats
-            );
-          }
-          if (!self.fileManager.getFile(fileId)) {
-            $thumb
-              .find(".kv-file-remove")
-              .removeClass("disabled")
-              .removeAttr("disabled");
-          }
-        });
-      }
-      self._setProgress(101, self.$progress, self.msgPaused);
-      return self.$element;
-    },
-    cancel: function () {
-      var self = this,
-        xhr = self.ajaxRequests,
-        rm = self.resumableManager,
-        tm = self.taskManager,
-        pool = rm ? tm.getPool(rm.id) : undefined,
-        len = xhr.length,
-        i;
-
-      if (self.enableResumableUpload && pool) {
-        pool.cancel().done(function () {
-          self._setProgressCancelled();
-        });
-        rm.reset();
-        self._raise("fileuploadcancelled", [self.fileManager, rm]);
-      } else {
-        self._raise("fileuploadcancelled", [self.fileManager]);
-      }
-      self._initAjax();
-      if (len > 0) {
-        for (i = 0; i < len; i += 1) {
-          self.cancelling = true;
-          xhr[i].abort();
-        }
-      }
-      self._getThumbs().each(function () {
-        var $thumb = $(this),
-          fileId = $thumb.attr("data-fileid"),
-          $prog = $thumb.find(".file-thumb-progress");
-        $thumb.removeClass("file-uploading");
-        self._setProgress(0, $prog);
-        $prog.hide();
-        if (!self.fileManager.getFile(fileId)) {
-          $thumb
-            .find(".kv-file-upload")
-            .removeClass("disabled")
-            .removeAttr("disabled");
-          $thumb
-            .find(".kv-file-remove")
-            .removeClass("disabled")
-            .removeAttr("disabled");
-        }
-        self.unlock();
-      });
-      setTimeout(function () {
-        self._setProgressCancelled();
-      }, self.processDelay);
-      return self.$element;
-    },
-    clear: function () {
-      var self = this,
-        cap;
-      if (!self._raise("fileclear")) {
-        return;
-      }
-      self.$btnUpload.removeAttr("disabled");
-      self
-        ._getThumbs()
-        .find("video,audio,img")
-        .each(function () {
-          $h.cleanMemory($(this));
-        });
-      self._clearFileInput();
-      self._resetUpload();
-      self.clearFileStack();
-      self.isDuplicateError = false;
-      self.isPersistentError = false;
-      self._resetErrors(true);
-      if (self._hasInitialPreview()) {
-        self._showFileIcon();
-        self._resetPreview();
-        self._initPreviewActions();
-        self.$container.removeClass("file-input-new");
-      } else {
-        self._getThumbs().each(function () {
-          self._clearObjects($(this));
-        });
-        if (self.isAjaxUpload) {
-          self.previewCache.data = {};
-        }
-        self.$preview.html("");
-        cap =
-          !self.overwriteInitial && self.initialCaption.length > 0
-            ? self.initialCaption
-            : "";
-        self.$caption.attr("title", "").val(cap);
-        $h.addCss(self.$container, "file-input-new");
-        self._validateDefaultPreview();
-      }
-      if (self.$container.find($h.FRAMES).length === 0) {
-        if (!self._initCaption()) {
-          self.$captionContainer.removeClass("icon-visible");
-        }
-      }
-      self._hideFileIcon();
-      if (self.focusCaptionOnClear) {
-        self.$captionContainer.focus();
-      }
-      self._setFileDropZoneTitle();
-      self._raise("filecleared");
-      return self.$element;
-    },
-    reset: function () {
-      var self = this;
-      if (!self._raise("filereset")) {
-        return;
-      }
-      self.lastProgress = 0;
-      self._resetPreview();
-      self.$container.find(".fileinput-filename").text("");
-      $h.addCss(self.$container, "file-input-new");
-      if (self.getFrames().length) {
-        self.$container.removeClass("file-input-new");
-      }
-      self.clearFileStack();
-      self._setFileDropZoneTitle();
-      return self.$element;
-    },
-    disable: function () {
-      var self = this,
-        $container = self.$container;
-      self.isDisabled = true;
-      self._raise("filedisabled");
-      self.$element.attr("disabled", "disabled");
-      $container.addClass("is-locked");
-      $h.addCss($container.find(".btn-file"), "disabled");
-      $container
-        .find(".kv-fileinput-caption")
-        .addClass("file-caption-disabled");
-      $container
-        .find(
-          ".fileinput-remove, .fileinput-upload, .file-preview-frame button"
-        )
-        .attr("disabled", true);
-      self._initDragDrop();
-      return self.$element;
-    },
-    enable: function () {
-      var self = this,
-        $container = self.$container;
-      self.isDisabled = false;
-      self._raise("fileenabled");
-      self.$element.removeAttr("disabled");
-      $container.removeClass("is-locked");
-      $container
-        .find(".kv-fileinput-caption")
-        .removeClass("file-caption-disabled");
-      $container
-        .find(
-          ".fileinput-remove, .fileinput-upload, .file-preview-frame button"
-        )
-        .removeAttr("disabled");
-      $container.find(".btn-file").removeClass("disabled");
-      self._initDragDrop();
-      return self.$element;
-    },
-    upload: function () {
-      var self = this,
-        fm = self.fileManager,
-        totLen = fm.count(),
-        i,
-        outData,
-        hasExtraData = !$.isEmptyObject(self._getExtraData());
-      if (
-        !self.isAjaxUpload ||
-        self.isDisabled ||
-        !self._isFileSelectionValid(totLen)
-      ) {
-        return;
-      }
-      self.lastProgress = 0;
-      self._resetUpload();
-      if (totLen === 0 && !hasExtraData) {
-        self._showFileError(self.msgUploadEmpty);
-        return;
-      }
-      self.cancelling = false;
-      self._showProgress();
-      self.lock();
-      if (totLen === 0 && hasExtraData) {
-        self._setProgress(2);
-        self._uploadExtraOnly();
-        return;
-      }
-      if (self.enableResumableUpload) {
-        return self.resume();
-      }
-      if (self.uploadAsync || self.enableResumableUpload) {
-        outData = self._getOutData(null);
-        self._raise("filebatchpreupload", [outData]);
-        self.fileBatchCompleted = false;
-        self.uploadCache = [];
-        $.each(self.getFileStack(), function (id) {
-          var previewId = self._getThumbId(id);
-          self.uploadCache.push({
-            id: previewId,
-            content: null,
-            config: null,
-            tags: null,
-            append: true,
-          });
-        });
-        self.$preview.find(".file-preview-initial").removeClass($h.SORT_CSS);
-        self._initSortable();
-      }
-      self._setProgress(2);
-      self.hasInitData = false;
-      if (self.uploadAsync) {
-        i = 0;
-        $.each(fm.stack, function (id) {
-          self._uploadSingle(i, id, true);
-          i++;
-        });
-        return;
-      }
-      self._uploadBatch();
-      return self.$element;
-    },
-    destroy: function () {
-      var self = this,
-        $form = self.$form,
-        $cont = self.$container,
-        $el = self.$element,
-        ns = self.namespace;
-      $(document).off(ns);
-      $(window).off(ns);
-      if ($form && $form.length) {
-        $form.off(ns);
-      }
-      if (self.isAjaxUpload) {
-        self._clearFileInput();
-      }
-      self._cleanup();
-      self._initPreviewCache();
-      $el.insertBefore($cont).off(ns).removeData();
-      $cont.off().remove();
-      return $el;
-    },
-    refresh: function (options) {
-      var self = this,
-        $el = self.$element;
-      if (typeof options !== "object" || $h.isEmpty(options)) {
-        options = self.options;
-      } else {
-        options = $.extend(true, {}, self.options, options);
-      }
-      self._init(options, true);
-      self._listen();
-      return $el;
-    },
-    zoom: function (frameId) {
-      var self = this,
-        $frame = self._getFrame(frameId);
-      self._showModal($frame);
-    },
-    getExif: function (frameId) {
-      var self = this,
-        $frame = self._getFrame(frameId);
-      return ($frame && $frame.data("exif")) || null;
-    },
-    getFrames: function (cssFilter) {
-      var self = this,
-        $frames;
-      cssFilter = cssFilter || "";
-      $frames = self.$preview.find($h.FRAMES + cssFilter);
-      if (self.reversePreviewOrder) {
-        $frames = $($frames.get().reverse());
-      }
-      return $frames;
-    },
-    getPreview: function () {
-      var self = this;
-      return {
-        content: self.initialPreview,
-        config: self.initialPreviewConfig,
-        tags: self.initialPreviewThumbTags,
-      };
-    },
-  };
-
-  $.fn.fileinput = function (option) {
-    if (!$h.hasFileAPISupport() && !$h.isIE(9)) {
-      return;
-    }
-    var args = Array.apply(null, arguments),
-      retvals = [];
-    args.shift();
-    this.each(function () {
-      var self = $(this),
-        data = self.data("fileinput"),
-        options = typeof option === "object" && option,
-        theme = options.theme || self.data("theme"),
-        l = {},
-        t = {},
-        lang =
-          options.language ||
-          self.data("language") ||
-          $.fn.fileinput.defaults.language ||
-          "en",
-        opt;
-      if (!data) {
-        if (theme) {
-          t = $.fn.fileinputThemes[theme] || {};
-        }
-        if (lang !== "en" && !$h.isEmpty($.fn.fileinputLocales[lang])) {
-          l = $.fn.fileinputLocales[lang] || {};
-        }
-        opt = $.extend(
-          true,
-          {},
-          $.fn.fileinput.defaults,
-          t,
-          $.fn.fileinputLocales.en,
-          l,
-          options,
-          self.data()
-        );
-        data = new FileInput(this, opt);
-        self.data("fileinput", data);
-      }
-
-      if (typeof option === "string") {
-        retvals.push(data[option].apply(data, args));
-      }
-    });
-    switch (retvals.length) {
-      case 0:
-        return this;
-      case 1:
-        return retvals[0];
-      default:
-        return retvals;
-    }
-  };
-
-  var IFRAME_ATTRIBS =
-    'class="kv-preview-data file-preview-pdf" src="{renderer}?file={data}" {style}';
-
-  $.fn.fileinput.defaults = {
-    language: "en",
-    showCaption: true,
-    showBrowse: true,
-    showPreview: true,
-    showRemove: true,
-    showUpload: true,
-    showUploadStats: true,
-    showCancel: null,
-    showPause: null,
-    showClose: true,
-    showUploadedThumbs: true,
-    showConsoleLogs: false,
-    browseOnZoneClick: false,
-    autoReplace: false,
-    autoOrientImage: function () {
-      // applicable for JPEG images only and non ios safari
-      var ua = window.navigator.userAgent,
-        webkit = !!ua.match(/WebKit/i),
-        iOS = !!ua.match(/iP(od|ad|hone)/i),
-        iOSSafari = iOS && webkit && !ua.match(/CriOS/i);
-      return !iOSSafari;
-    },
-    autoOrientImageInitial: true,
-    required: false,
-    rtl: false,
-    hideThumbnailContent: false,
-    encodeUrl: true,
-    focusCaptionOnBrowse: true,
-    focusCaptionOnClear: true,
-    generateFileId: null,
-    previewClass: "",
-    captionClass: "",
-    frameClass: "krajee-default",
-    mainClass: "file-caption-main",
-    mainTemplate: null,
-    fileSizeGetter: null,
-    initialCaption: "",
-    initialPreview: [],
-    initialPreviewDelimiter: "*$$*",
-    initialPreviewAsData: false,
-    initialPreviewFileType: "image",
-    initialPreviewConfig: [],
-    initialPreviewThumbTags: [],
-    previewThumbTags: {},
-    initialPreviewShowDelete: true,
-    initialPreviewDownloadUrl: "",
-    removeFromPreviewOnError: false,
-    deleteUrl: "",
-    deleteExtraData: {},
-    overwriteInitial: true,
-    sanitizeZoomCache: function (content) {
-      var $container = $h.createElement(content);
-      $container
-        .find("input,textarea,select,datalist,form,.file-thumbnail-footer")
-        .remove();
-      return $container.html();
-    },
-    previewZoomButtonIcons: {
-      prev: '<i class="glyphicon glyphicon-triangle-left"></i>',
-      next: '<i class="glyphicon glyphicon-triangle-right"></i>',
-      toggleheader: '<i class="glyphicon glyphicon-resize-vertical"></i>',
-      fullscreen: '<i class="glyphicon glyphicon-fullscreen"></i>',
-      borderless: '<i class="glyphicon glyphicon-resize-full"></i>',
-      close: '<i class="glyphicon glyphicon-remove"></i>',
-    },
-    previewZoomButtonClasses: {
-      prev: "btn btn-navigate",
-      next: "btn btn-navigate",
-      toggleheader: "btn btn-sm btn-kv btn-default btn-outline-secondary",
-      fullscreen: "btn btn-sm btn-kv btn-default btn-outline-secondary",
-      borderless: "btn btn-sm btn-kv btn-default btn-outline-secondary",
-      close: "btn btn-sm btn-kv btn-default btn-outline-secondary",
-    },
-    previewTemplates: {},
-    previewContentTemplates: {},
-    preferIconicPreview: false,
-    preferIconicZoomPreview: false,
-    allowedFileTypes: null,
-    allowedFileExtensions: null,
-    allowedPreviewTypes: undefined,
-    allowedPreviewMimeTypes: null,
-    allowedPreviewExtensions: null,
-    disabledPreviewTypes: undefined,
-    disabledPreviewExtensions: [
-      "msi",
-      "exe",
-      "com",
-      "zip",
-      "rar",
-      "app",
-      "vb",
-      "scr",
-    ],
-    disabledPreviewMimeTypes: null,
-    defaultPreviewContent: null,
-    customLayoutTags: {},
-    customPreviewTags: {},
-    previewFileIcon: '<i class="glyphicon glyphicon-file"></i>',
-    previewFileIconClass: "file-other-icon",
-    previewFileIconSettings: {},
-    previewFileExtSettings: {},
-    buttonLabelClass: "hidden-xs",
-    browseIcon: '<i class="glyphicon glyphicon-folder-open"></i>&nbsp;',
-    browseClass: "btn btn-primary",
-    removeIcon: '<i class="glyphicon glyphicon-trash"></i>',
-    removeClass: "btn btn-default btn-secondary",
-    cancelIcon: '<i class="glyphicon glyphicon-ban-circle"></i>',
-    cancelClass: "btn btn-default btn-secondary",
-    pauseIcon: '<i class="glyphicon glyphicon-pause"></i>',
-    pauseClass: "btn btn-default btn-secondary",
-    uploadIcon: '<i class="glyphicon glyphicon-upload"></i>',
-    uploadClass: "btn btn-default btn-secondary",
-    uploadUrl: null,
-    uploadUrlThumb: null,
-    uploadAsync: true,
-    uploadParamNames: {
-      chunkCount: "chunkCount",
-      chunkIndex: "chunkIndex",
-      chunkSize: "chunkSize",
-      chunkSizeStart: "chunkSizeStart",
-      chunksUploaded: "chunksUploaded",
-      fileBlob: "fileBlob",
-      fileId: "fileId",
-      fileName: "fileName",
-      fileRelativePath: "fileRelativePath",
-      fileSize: "fileSize",
-      retryCount: "retryCount",
-    },
-    maxAjaxThreads: 5,
-    fadeDelay: 800,
-    processDelay: 100,
-    queueDelay: 10, // must be lesser than process delay
-    progressDelay: 0, // must be lesser than process delay
-    enableResumableUpload: false,
-    resumableUploadOptions: {
-      fallback: null,
-      testUrl: null, // used for checking status of chunks/ files previously / partially uploaded
-      chunkSize: 2 * 1024, // in KB
-      maxThreads: 4,
-      maxRetries: 3,
-      showErrorLog: true,
-    },
-    uploadExtraData: {},
-    zoomModalHeight: 480,
-    minImageWidth: null,
-    minImageHeight: null,
-    maxImageWidth: null,
-    maxImageHeight: null,
-    resizeImage: false,
-    resizePreference: "width",
-    resizeQuality: 0.92,
-    resizeDefaultImageType: "image/jpeg",
-    resizeIfSizeMoreThan: 0, // in KB
-    minFileSize: -1,
-    maxFileSize: 0,
-    maxFilePreviewSize: 25600, // 25 MB
-    minFileCount: 0,
-    maxFileCount: 0,
-    maxTotalFileCount: 0,
-    validateInitialCount: false,
-    msgValidationErrorClass: "text-danger",
-    msgValidationErrorIcon:
-      '<i class="glyphicon glyphicon-exclamation-sign"></i> ',
-    msgErrorClass: "file-error-message",
-    progressThumbClass:
-      "progress-bar progress-bar-striped active progress-bar-animated",
-    progressClass:
-      "progress-bar bg-success progress-bar-success progress-bar-striped active progress-bar-animated",
-    progressInfoClass:
-      "progress-bar bg-info progress-bar-info progress-bar-striped active progress-bar-animated",
-    progressCompleteClass: "progress-bar bg-success progress-bar-success",
-    progressPauseClass:
-      "progress-bar bg-primary progress-bar-primary progress-bar-striped active progress-bar-animated",
-    progressErrorClass: "progress-bar bg-danger progress-bar-danger",
-    progressUploadThreshold: 99,
-    previewFileType: "image",
-    elCaptionContainer: null,
-    elCaptionText: null,
-    elCaptionLabelText: null,
-    elPreviewContainer: null,
-    elPreviewImage: null,
-    elPreviewStatus: null,
-    elErrorContainer: null,
-    errorCloseButton: $h.closeButton("kv-error-close"),
-    slugCallback: null,
-    dropZoneEnabled: true,
-    dropZoneTitleClass: "file-drop-zone-title",
-    fileActionSettings: {},
-    otherActionButtons: "",
-    textEncoding: "UTF-8",
-    preProcessUpload: null,
-    ajaxSettings: {},
-    ajaxDeleteSettings: {},
-    showAjaxErrorDetails: true,
-    mergeAjaxCallbacks: false,
-    mergeAjaxDeleteCallbacks: false,
-    retryErrorUploads: true,
-    reversePreviewOrder: false,
-    usePdfRenderer: function () {
-      var isIE11 = !!window.MSInputMethodContext && !!document.documentMode;
-      return (
-        !!navigator.userAgent.match(/(iPod|iPhone|iPad|Android)/i) || isIE11
-      );
-    },
-    pdfRendererUrl: "",
-    pdfRendererTemplate: "<iframe " + IFRAME_ATTRIBS + "></iframe>",
-  };
-
-  // noinspection HtmlUnknownAttribute
-  $.fn.fileinputLocales.en = {
-    fileSingle: "file",
-    filePlural: "files",
-    browseLabel: "Browse &hellip;",
-    removeLabel: "Remove",
-    removeTitle: "Clear all unprocessed files",
-    cancelLabel: "Cancel",
-    cancelTitle: "Abort ongoing upload",
-    pauseLabel: "Pause",
-    pauseTitle: "Pause ongoing upload",
-    uploadLabel: "Upload",
-    uploadTitle: "Upload selected files",
-    msgNo: "No",
-    msgNoFilesSelected: "No files selected",
-    msgCancelled: "Cancelled",
-    msgPaused: "Paused",
-    msgPlaceholder: "Select {files} ...",
-    msgZoomModalHeading: "Detailed Preview",
-    msgFileRequired: "You must select a file to upload.",
-    msgSizeTooSmall:
-      'File "{name}" (<b>{size} KB</b>) is too small and must be larger than <b>{minSize} KB</b>.',
-    msgSizeTooLarge:
-      'File "{name}" (<b>{size} KB</b>) exceeds maximum allowed upload size of <b>{maxSize} KB</b>.',
-    msgFilesTooLess: "You must select at least <b>{n}</b> {files} to upload.",
-    msgFilesTooMany:
-      "Number of files selected for upload <b>({n})</b> exceeds maximum allowed limit of <b>{m}</b>.",
-    msgTotalFilesTooMany:
-      "You can upload a maximum of <b>{m}</b> files (<b>{n}</b> files detected).",
-    msgFileNotFound: 'File "{name}" not found!',
-    msgFileSecured: 'Security restrictions prevent reading the file "{name}".',
-    msgFileNotReadable: 'File "{name}" is not readable.',
-    msgFilePreviewAborted: 'File preview aborted for "{name}".',
-    msgFilePreviewError: 'An error occurred while reading the file "{name}".',
-    msgInvalidFileName:
-      'Invalid or unsupported characters in file name "{name}".',
-    msgInvalidFileType:
-      'Invalid type for file "{name}". Only "{types}" files are supported.',
-    msgInvalidFileExtension:
-      'Invalid extension for file "{name}". Only "{extensions}" files are supported.',
-    msgFileTypes: {
-      image: "image",
-      html: "HTML",
-      text: "text",
-      video: "video",
-      audio: "audio",
-      flash: "flash",
-      pdf: "PDF",
-      object: "object",
-    },
-    msgUploadAborted: "The file upload was aborted",
-    msgUploadThreshold: "Processing &hellip;",
-    msgUploadBegin: "Initializing &hellip;",
-    msgUploadEnd: "Done",
-    msgUploadResume: "Resuming upload &hellip;",
-    msgUploadEmpty: "No valid data available for upload.",
-    msgUploadError: "Upload Error",
-    msgDeleteError: "Delete Error",
-    msgProgressError: "Error",
-    msgValidationError: "Validation Error",
-    msgLoading: "Loading file {index} of {files} &hellip;",
-    msgProgress:
-      "Loading file {index} of {files} - {name} - {percent}% completed.",
-    msgSelected: "{n} {files} selected",
-    msgFoldersNotAllowed:
-      "Drag & drop files only! {n} folder(s) dropped were skipped.",
-    msgImageWidthSmall:
-      'Width of image file "{name}" must be at least {size} px.',
-    msgImageHeightSmall:
-      'Height of image file "{name}" must be at least {size} px.',
-    msgImageWidthLarge: 'Width of image file "{name}" cannot exceed {size} px.',
-    msgImageHeightLarge:
-      'Height of image file "{name}" cannot exceed {size} px.',
-    msgImageResizeError: "Could not get the image dimensions to resize.",
-    msgImageResizeException:
-      "Error while resizing the image.<pre>{errors}</pre>",
-    msgAjaxError:
-      "Something went wrong with the {operation} operation. Please try again later!",
-    msgAjaxProgressError: "{operation} failed",
-    msgDuplicateFile:
-      'File "{name}" of same size "{size} KB" has already been selected earlier. Skipping duplicate selection.',
-    msgResumableUploadRetriesExceeded:
-      "Upload aborted beyond <b>{max}</b> retries for file <b>{file}</b>! Error Details: <pre>{error}</pre>",
-    msgPendingTime: "{time} remaining",
-    msgCalculatingTime: "calculating time remaining",
-    ajaxOperations: {
-      deleteThumb: "file delete",
-      uploadThumb: "file upload",
-      uploadBatch: "batch file upload",
-      uploadExtra: "form data upload",
-    },
-    dropZoneTitle: "Drag & drop files here &hellip;",
-    dropZoneClickTitle: "<br>(or click to select {files})",
-    previewZoomButtonTitles: {
-      prev: "View previous file",
-      next: "View next file",
-      toggleheader: "Toggle header",
-      fullscreen: "Toggle full screen",
-      borderless: "Toggle borderless mode",
-      close: "Close detailed preview",
-    },
-  };
-
-  $.fn.fileinput.Constructor = FileInput;
-
-  /**
-   * Convert automatically file inputs with class 'file' into a bootstrap fileinput control.
-   */
-  $(document).ready(function () {
-    var $input = $("input.file[type=file]");
-    if ($input.length) {
-      $input.fileinput();
-    }
-  });
-});
-
-/*!
- * bootstrap-fileinput v5.1.3
- * http://plugins.krajee.com/file-input
- *
- * Font Awesome 5 icon theme configuration for bootstrap-fileinput. Requires font awesome 5 assets to be loaded.
- *
- * Author: Kartik Visweswaran
- * Copyright: 2014 - 2020, Kartik Visweswaran, Krajee.com
- *
- * Licensed under the BSD-3-Clause
- * https://github.com/kartik-v/bootstrap-fileinput/blob/master/LICENSE.md
- */
-(function ($) {
-  "use strict";
-
-  $.fn.fileinputThemes.fas = {
-    fileActionSettings: {
-      removeIcon: '<i class="fa-solid fa-trash-alt"></i>',
-      uploadIcon: '<i class="fa-solid fa-upload"></i>',
-      uploadRetryIcon: '<i class="fa-solid fa-redo-alt"></i>',
-      downloadIcon: '<i class="fa-solid fa-download"></i>',
-      zoomIcon: '<i class="fa-solid fa-search-plus"></i>',
-      dragIcon: '<i class="fa-solid fa-arrows-alt"></i>',
-      indicatorNew: '<i class="fa-solid fa-plus-circle text-warning"></i>',
-      indicatorSuccess: '<i class="fa-solid fa-check-circle text-success"></i>',
-      indicatorError:
-        '<i class="fa-solid fa-exclamation-circle text-danger"></i>',
-      indicatorLoading:
-        '<i class="fa-solid fa-hourglass text-body-secondary"></i>',
-      indicatorPaused: '<i class="fa fa-pause text-info"></i>',
-    },
-    layoutTemplates: {
-      fileIcon: '<i class="fa-solid fa-file kv-caption-icon"></i> ',
-    },
-    previewZoomButtonIcons: {
-      prev: '<i class="fa-solid fa-caret-left fa-lg"></i>',
-      next: '<i class="fa-solid fa-caret-right fa-lg"></i>',
-      toggleheader: '<i class="fa-solid fa-fw fa-arrows-alt-v"></i>',
-      fullscreen: '<i class="fa-solid fa-fw fa-arrows-alt"></i>',
-      borderless: '<i class="fa-solid fa-fw fa-external-link-alt"></i>',
-      close: '<i class="fa-solid fa-fw fa-xmark"></i>',
-    },
-    previewFileIcon: '<i class="fa-solid fa-file"></i>',
-    browseIcon: '<i class="fa-solid fa-folder-open"></i>',
-    removeIcon: '<i class="fa-solid fa-trash-alt"></i>',
-    cancelIcon: '<i class="fa-solid fa-ban"></i>',
-    pauseIcon: '<i class="fa-solid fa-pause"></i>',
-    uploadIcon: '<i class="fa-solid fa-upload"></i>',
-    msgValidationErrorIcon: '<i class="fa-solid fa-exclamation-circle"></i> ',
-  };
-})(window.jQuery);
-
 var $;
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -33758,10 +21829,11 @@ document.addEventListener("DOMContentLoaded", function () {
   for (var i = 0; i < daCustomItems.length; i++) {
     try {
       daGlobalEval(daCustomItems[i].js);
-    } catch {
-      console.log(
+    } catch (e) {
+      console.error(
         "Error with JavaScript code of CustomDataType " +
           daCustomItems[i].datatype,
+        e.stack,
       );
     }
   }
@@ -33789,6 +21861,7 @@ function daInitializeSignature(penColor, defaultImage) {
   });
   $(".dasigclear").click(function (e) {
     e.preventDefault();
+    $("#dasigcontent").empty();
     daNewCanvas();
     return false;
   });
@@ -33851,6 +21924,38 @@ function daNewCanvas(defaultImage = null) {
     cheight = 275;
   }
   $("#dasigcontent").height(cheight);
+  var defaultImageOptions = {
+    ratio: 1,
+    width: cwidth,
+    height: cheight,
+    xOffset: 0,
+    yOffset: 0,
+  };
+  if (defaultImage == null) {
+    var oldCanvas = document.querySelector("#dasigcontent canvas");
+    if (
+      oldCanvas != null &&
+      oldCanvas.width > 0 &&
+      oldCanvas.height > 0 &&
+      daSignaturePad &&
+      daSignaturePad.canvas === oldCanvas &&
+      !daSignaturePad.isEmpty()
+    ) {
+      // scale the old image to fit the new canvas, preserving its
+      // aspect ratio and centering it with padding
+      var scale = Math.min(
+        cwidth / oldCanvas.width,
+        cheight / oldCanvas.height,
+      );
+      var newWidth = oldCanvas.width * scale;
+      var newHeight = oldCanvas.height * scale;
+      defaultImage = oldCanvas.toDataURL();
+      defaultImageOptions.width = newWidth;
+      defaultImageOptions.height = newHeight;
+      defaultImageOptions.xOffset = (cwidth - newWidth) / 2;
+      defaultImageOptions.yOffset = (cheight - newHeight) / 2;
+    }
+  }
   var canvas =
     '<canvas class="form-control" id="dasigcanvas" width="' +
     cwidth +
@@ -33864,13 +21969,7 @@ function daNewCanvas(defaultImage = null) {
   }
   daSignaturePad = new SignaturePad(document.querySelector("#dasigcanvas"));
   if (defaultImage != null) {
-    daSignaturePad.fromDataURL(defaultImage, {
-      ratio: 1,
-      width: cwidth,
-      height: cheight,
-      xOffset: 0,
-      yOffset: 0,
-    });
+    daSignaturePad.fromDataURL(defaultImage, defaultImageOptions);
   }
   daSignaturePad.minWidth = 0.5 * daThicknessScalingFactor;
   daSignaturePad.maxWidth = 2.5 * daThicknessScalingFactor;
@@ -34748,6 +22847,7 @@ var daAddressAjaxTimeout = null;
 var daAddressAjaxTimeoutRunning = null;
 var daAddressAjaxTimeoutCallAfter = null;
 var daShowHideHappened = false;
+var daShowIfSetupComplete = false;
 var daCheckinInterval = null;
 var daInitialCheckinTimeout = null;
 var daReloader = null;
@@ -34788,6 +22888,7 @@ var daLiveHelpMessage;
 var daLiveHelpMessagePhone;
 var daNewChatMessage;
 var daLiveHelpAvailableMessage;
+var daAnnounceShowIfMessage;
 var daScreenBeingControlled;
 var daScreenNoLongerBeingControlled;
 var daPathRoot;
@@ -34812,11 +22913,18 @@ var daEmailAddressRequired;
 var daNeedCompleteEmail;
 var daDefaultPopoverTrigger;
 var daToggleWord;
+var daPleaseWaitWord;
 var daCheckinUrlWithInterview;
 var daReloadAfterSeconds;
 var daCustomItems;
 var daTrackingEnabled;
 
+function daAnnounceShowIfReveal() {
+  if (!daShowIfSetupComplete) {
+    return;
+  }
+  da_flash(daAnnounceShowIfMessage, "aria");
+}
 function dagoogleapicallback() {}
 function daForceFullScreen(data) {
   if (data.steps > 1 && window != top) {
@@ -35446,14 +23554,22 @@ function flash(message, priority, clear) {
     $("#daflash").empty();
   }
   if (message != null) {
-    var newElement = $(daSprintf(daNotificationMessage, priority, message));
-    $("#daflash").append(newElement);
-    if (priority == "success") {
+    if (priority == "aria") {
+      var newElement = $('<div class="visually-hidden">' + message + "</div>");
+      $("#daflash").append(newElement);
       setTimeout(function () {
-        newElement.hide(300, function () {
-          $(this).remove();
-        });
-      }, 3000);
+        newElement.remove();
+      }, 2000);
+    } else {
+      var newElement = $(daSprintf(daNotificationMessage, priority, message));
+      $("#daflash").append(newElement);
+      if (priority == "success") {
+        setTimeout(function () {
+          newElement.hide(300, function () {
+            $(this).remove();
+          });
+        }, 3000);
+      }
     }
   }
 }
@@ -35805,6 +23921,7 @@ function daInitializeSocket() {
     daSocket = io.connect("http://" + document.domain + "/wsinterview", {
       path: daPathRoot + "ws/socket.io",
       query: "i=" + daYamlFilename,
+      transports: ["websocket"],
     });
   }
   if (
@@ -35814,6 +23931,7 @@ function daInitializeSocket() {
     daSocket = io.connect("https://" + document.domain + "/wsinterview", {
       path: daPathRoot + "ws/socket.io",
       query: "i=" + daYamlFilename,
+      transports: ["websocket"],
     });
   }
   //console.log("daInitializeSocket: socket is " + daSocket);
@@ -36032,7 +24150,7 @@ function daInjectTrim(handler) {
         element.type !== "file")
     ) {
       setTimeout(function () {
-        element.value = $.trim(element.value);
+        element.value = element.value.trim();
       }, 10);
     }
     return handler.call(this, element, event);
@@ -36095,7 +24213,7 @@ function daValidationHandler(form) {
       if (
         $(this).attr("name") &&
         $(this).attr("type") != "hidden" &&
-        (($(this).hasClass("da-active-invisible") &&
+        (($(this).hasClass("da-to-labelauty") &&
           $(this).parent().is(":visible")) ||
           $(this).is(":visible"))
       ) {
@@ -36447,7 +24565,7 @@ function daValidationHandler(form) {
       setTimeout(function () {
         try {
           daProcessAjax(
-            $.parseJSON(
+            JSON.parse(
               daUnfakeHtmlResponse($("#dauploadiframe").contents().text()),
             ),
             form,
@@ -36456,7 +24574,7 @@ function daValidationHandler(form) {
         } catch (e) {
           try {
             daProcessAjax(
-              $.parseJSON($("#dauploadiframe").contents().text()),
+              JSON.parse($("#dauploadiframe").contents().text()),
               form,
               1,
             );
@@ -36597,7 +24715,7 @@ function daResumeUploadSubmission(
     iframe.bind("load", function () {
       setTimeout(function () {
         daProcessAjax(
-          $.parseJSON($("#dauploadiframe").contents().text()),
+          JSON.parse($("#dauploadiframe").contents().text()),
           form,
           1,
         );
@@ -36714,7 +24832,6 @@ function daProcessAjaxError(xhr, status, error) {
               }
             }
           }
-          delete errorScriptDiv;
         }
         $("#da-retry").on("click", function (e) {
           location.reload();
@@ -36726,7 +24843,6 @@ function daProcessAjaxError(xhr, status, error) {
       } else {
         $(daTargetDiv).html(theHtml);
       }
-      delete newDiv;
     }
     if (daJsEmbed) {
       $(daTargetDiv)[0].scrollTo(0, 1);
@@ -36772,6 +24888,13 @@ $(document).on("keydown", function (e) {
       $(document.activeElement).find("input").click();
       return false;
     }
+  }
+});
+$(document).on("click", "a.daskiplink", function (e) {
+  e.preventDefault();
+  var target = document.getElementById($(this).attr("href").substring(1));
+  if (target != null) {
+    target.focus();
   }
 });
 function daShowErrorScreen(data, error) {
@@ -37029,7 +25152,7 @@ function daReviewAction(e) {
     return false;
   }
   //action_perform_with_next($(this).data('action'), null, daNextAction);
-  var info = $.parseJSON(atou($(this).data("action")));
+  var info = JSON.parse(atou($(this).data("action")));
   da_action_perform(info["action"], info["arguments"]);
   e.preventDefault();
   return false;
@@ -37445,17 +25568,20 @@ function daStopCheckingIn() {
   }
 }
 function daShowSpinner() {
+  da_flash(daPleaseWaitWord, "aria");
   if ($("#daquestion").length > 0) {
     $(
-      '<div id="daSpinner" class="da-spinner-container da-top-for-navbar"><div class="container"><div class="row"><div class="col text-center"><span class="da-spinner"><i class="fa-solid fa-spinner fa-spin"></i></span></div></div></div></div>',
+      '<div id="daSpinner" class="da-spinner-container da-top-for-navbar" role="status"><div class="container"><div class="row"><div class="col text-center"><span class="da-spinner" aria-hidden="true"><i class="fa-solid fa-spinner fa-spin"></i></span></div></div></div></div>',
     ).appendTo(daTargetDiv);
   } else {
     var newSpan = document.createElement("span");
-    var newI = document.createElement("i");
-    $(newI).addClass("fa-solid fa-spinner fa-spin");
-    $(newI).appendTo(newSpan);
     $(newSpan).attr("id", "daSpinner");
     $(newSpan).addClass("da-sig-spinner da-top-for-navbar");
+    $(newSpan).attr("role", "status");
+    var newI = document.createElement("i");
+    $(newI).addClass("fa-solid fa-spinner fa-spin");
+    $(newI).attr("aria-hidden", "true");
+    $(newI).appendTo(newSpan);
     $(newSpan).appendTo("#dasigtoppart");
   }
   daShowingSpinner = true;
@@ -37585,7 +25711,8 @@ function daShowNotifications() {
       message.priority == "info" ||
       message.priority == "dark" ||
       message.priority == "light" ||
-      message.priority == "primary"
+      message.priority == "primary" ||
+      message.priority == "aria"
     ) {
       da_flash(message.message, message.priority);
     } else {
@@ -37626,12 +25753,6 @@ function daDisableIfNotHidden(query, value) {
           daComboBoxes[$(this).attr("id")].disable();
         } else {
           daComboBoxes[$(this).attr("id")].enable();
-        }
-      } else if ($(this).hasClass("dafile")) {
-        if (value) {
-          $(this).data("fileinput").disable();
-        } else {
-          $(this).data("fileinput").enable();
         }
       } else if ($(this).hasClass("daslider")) {
         if (value) {
@@ -37902,6 +26023,22 @@ function camelToUnderscore(camelStr) {
     .replace(/^_/, "");
 }
 
+function daFocusMainQuestion() {
+  var mainQuestion = document.getElementById("daMainQuestion");
+  if (mainQuestion) {
+    mainQuestion.focus({ preventScroll: true });
+    return;
+  }
+  var target = $(daTargetDiv)[0];
+  if (target) {
+    if (!target.hasAttribute("tabindex")) {
+      target.setAttribute("tabindex", "-1");
+    }
+    $(target).addClass("da-no-outline");
+    target.focus({ preventScroll: true });
+  }
+}
+
 function daInitialize(doScroll) {
   if (!daObserverMode) {
     daResetCheckinCode();
@@ -37926,11 +26063,6 @@ function daInitialize(doScroll) {
   //   e.preventDefault();
   //   $(this).tab('show');
   // });
-  $("input.dafile").fileinput({
-    theme: "fas",
-    language: document.documentElement.lang,
-    allowedPreviewTypes: ["image"],
-  });
   $(".datableup,.databledown").click(function (e) {
     e.preventDefault();
     $(this).blur();
@@ -37973,11 +26105,6 @@ function daInitialize(doScroll) {
     .find("input.daslider")
     .each(function () {
       $(this).slider("disable");
-    });
-  $(".dacollectextra")
-    .find("input.dafile")
-    .each(function () {
-      $(this).data("fileinput").disable();
     });
   $("#da-extra-collect").on("click", function () {
     $("<input>")
@@ -38024,14 +26151,6 @@ function daInitialize(doScroll) {
             $(this).slider("enable");
           }
         });
-      $('[data-collectnum="' + num + '"]')
-        .find("input.dafile")
-        .each(function () {
-          var showifParents = $(this).parents(".dajsshowif,.dashowif");
-          if (showifParents.length == 0 || $(showifParents[0]).is(":visible")) {
-            $(this).data("fileinput").enable();
-          }
-        });
       $(this)
         .parent()
         .find("button.dacollectremove")
@@ -38075,11 +26194,6 @@ function daInitialize(doScroll) {
       .each(function () {
         $(this).slider("disable");
       });
-    $('[data-collectnum="' + num + '"]')
-      .find("input.dafile")
-      .each(function () {
-        $(this).data("fileinput").disable();
-      });
     $(this).parent().find("button.dacollectadd").removeClass("dainvisible");
     $(this).parent().find("span.dacollectnum").addClass("dainvisible");
     $(this).addClass("dainvisible");
@@ -38111,11 +26225,6 @@ function daInitialize(doScroll) {
       .each(function () {
         $(this).slider("disable");
       });
-    $('[data-collectnum="' + num + '"]')
-      .find("input.dafile")
-      .each(function () {
-        $(this).data("fileinput").disable();
-      });
     $(this)
       .parent()
       .find("button.dacollectunremove")
@@ -38145,11 +26254,6 @@ function daInitialize(doScroll) {
       .find("input.daslider")
       .each(function () {
         $(this).slider("enable");
-      });
-    $('[data-collectnum="' + num + '"]')
-      .find("input.dafile")
-      .each(function () {
-        $(this).data("fileinput").enable();
       });
     $(this)
       .parent()
@@ -38298,12 +26402,6 @@ function daInitialize(doScroll) {
       selects[i].appendChild(document.createElement("optgroup"));
     }
   }
-  $(".da-to-labelauty").labelauty({
-    class: "labelauty da-active-invisible dafullwidth",
-  });
-  $(".da-to-labelauty-icon").labelauty({ label: false });
-  $("input[type=radio].da-to-labelauty:checked").trigger("change");
-  $("input[type=radio].da-to-labelauty-icon:checked").trigger("change");
   $("button").on("click", function () {
     daWhichButton = this;
     return true;
@@ -38494,6 +26592,20 @@ function daInitialize(doScroll) {
       region: "us",
       sessionToken: token,
     };
+    for (const [key, value] of Object.entries(daAutocomplete[thisId].opts)) {
+      if (
+        key !== "fields" &&
+        key !== "types" &&
+        key !== "includedPrimaryTypes" &&
+        key !== "sessionToken" &&
+        key !== "input"
+      ) {
+        request[key] = value;
+      }
+    }
+    request.includedPrimaryTypes = daAutocomplete[thisId].opts.types || [
+      "street_address",
+    ];
     cb.$target.on("change", async (e) => {
       if (!daAutocomplete[thisId].suggestions[cb.$target.val()]) {
         return;
@@ -38528,9 +26640,6 @@ function daInitialize(doScroll) {
           return;
       }
       request.input = elem.val();
-      request.includedPrimaryTypes = daAutocomplete[thisId].opts.types || [
-        "street_address",
-      ];
       if (request.input.length > 2 && request.input != priorQuery) {
         priorQuery = request.input;
         const { suggestions } =
@@ -38691,9 +26800,13 @@ function daInitialize(doScroll) {
       var prev = $(this).prev();
       if (prev && !prev.hasClass("active")) {
         var toggler;
+        var boxId = $(box).attr("id");
+        var ariaControls = boxId ? ' aria-controls="' + boxId + '"' : "";
         if ($(box).hasClass("danotshowing")) {
           toggler = $(
-            '<a href="#" class="toggler" role="button" aria-pressed="false">',
+            '<button type="button" class="toggler" aria-expanded="false"' +
+              ariaControls +
+              ">",
           );
           $('<i class="fa-solid fa-caret-right">').appendTo(toggler);
           $(
@@ -38701,14 +26814,16 @@ function daInitialize(doScroll) {
           ).appendTo(toggler);
         } else {
           toggler = $(
-            '<a href="#" class="toggler" role="button" aria-pressed="true">',
+            '<button type="button" class="toggler" aria-expanded="true"' +
+              ariaControls +
+              ">",
           );
           $('<i class="fa-solid fa-caret-down">').appendTo(toggler);
           $(
             '<span class="visually-hidden">' + daToggleWord + "</span>",
           ).appendTo(toggler);
         }
-        toggler.appendTo(prev);
+        toggler.insertAfter(prev);
         toggler.on("click", function (e) {
           var oThis = this;
           $(this)
@@ -38719,14 +26834,14 @@ function daInitialize(doScroll) {
                 $(this).addClass("fa-caret-right");
                 $(this).attr("data-icon", "caret-right");
                 $(box).hide();
-                $(oThis).attr("aria-pressed", "false");
+                $(oThis).attr("aria-expanded", "false");
                 $(box).toggleClass("danotshowing");
               } else if ($(this).attr("data-icon") == "caret-right") {
                 $(this).removeClass("fa-caret-right");
                 $(this).addClass("fa-caret-down");
                 $(this).attr("data-icon", "caret-down");
                 $(box).show();
-                $(oThis).attr("aria-pressed", "true");
+                $(oThis).attr("aria-expanded", "true");
                 $(box).toggleClass("danotshowing");
               }
             });
@@ -38739,19 +26854,19 @@ function daInitialize(doScroll) {
     $("body").focus();
     if (!daJsEmbed && !isAndroid) {
       setTimeout(function () {
-        var firstInput = $("#daform .da-field-container")
+        var firstInput = $("#daform")
           .not(".da-field-container-note")
           .first()
           .find("input, textarea, select")
           .filter(":visible")
           .first();
         if (firstInput.length > 0 && $(firstInput).visible()) {
-          $(firstInput).focus();
+          $(firstInput).focus().get(0).focus({ focusVisible: true });
           var inputType = $(firstInput).attr("type");
           if (
             $(firstInput).prop("tagName") != "SELECT" &&
-            inputType != "checkbox" &&
             inputType != "radio" &&
+            inputType != "checkbox" &&
             inputType != "hidden" &&
             inputType != "submit" &&
             inputType != "file" &&
@@ -38770,22 +26885,16 @@ function daInitialize(doScroll) {
             }
           }
         } else {
-          var firstButton = $("#danavbar-collapse .nav-link")
-            .filter(":visible")
-            .first();
-          if (firstButton.length > 0 && $(firstButton).visible()) {
-            setTimeout(function () {
-              $(firstButton).focus();
-              $(firstButton).blur();
-            }, 0);
-          }
+          daFocusMainQuestion();
         }
       }, 15);
+    } else {
+      daFocusMainQuestion();
     }
   }
   $("input.dauncheckspecificothers").on("change", function () {
     if ($(this).is(":checked")) {
-      var theIds = $.parseJSON(atou($(this).data("unchecklist")));
+      var theIds = JSON.parse(atou($(this).data("unchecklist")));
       var n = theIds.length;
       for (var i = 0; i < n; ++i) {
         var elem = document.getElementById(theIds[i]);
@@ -38795,7 +26904,7 @@ function daInitialize(doScroll) {
     }
   });
   $("input.dauncheckspecificothers").each(function () {
-    var theIds = $.parseJSON(atou($(this).data("unchecklist")));
+    var theIds = JSON.parse(atou($(this).data("unchecklist")));
     var n = theIds.length;
     var oThis = this;
     for (var i = 0; i < n; ++i) {
@@ -38820,7 +26929,7 @@ function daInitialize(doScroll) {
   });
   $("input.dacheckspecificothers").on("change", function () {
     if ($(this).is(":checked")) {
-      var theIds = $.parseJSON(atou($(this).data("checklist")));
+      var theIds = JSON.parse(atou($(this).data("checklist")));
       var n = theIds.length;
       for (var i = 0; i < n; ++i) {
         var elem = document.getElementById(theIds[i]);
@@ -38830,7 +26939,7 @@ function daInitialize(doScroll) {
     }
   });
   $("input.dacheckspecificothers").each(function () {
-    var theIds = $.parseJSON(atou($(this).data("checklist")));
+    var theIds = JSON.parse(atou($(this).data("checklist")));
     var n = theIds.length;
     var oThis = this;
     for (var i = 0; i < n; ++i) {
@@ -38904,7 +27013,7 @@ function daInitialize(doScroll) {
   daVarLookupRevMulti = Object();
   daVarLookupOption = Object();
   if ($("input[name='_varnames']").length) {
-    the_hash = $.parseJSON(atou($("input[name='_varnames']").val()));
+    the_hash = JSON.parse(atou($("input[name='_varnames']").val()));
     for (var key in the_hash) {
       if (the_hash.hasOwnProperty(key)) {
         daVarLookup[the_hash[key]] = key;
@@ -38924,7 +27033,7 @@ function daInitialize(doScroll) {
     var patt = new RegExp(/\[B['"][^\]]*['"]\]$/);
     var pattObj = new RegExp(/\[O['"][^\]]*['"]\]$/);
     var pattRaw = new RegExp(/\[R['"][^\]]*['"]\]$/);
-    the_hash = $.parseJSON(atou($("input[name='_checkboxes']").val()));
+    the_hash = JSON.parse(atou($("input[name='_checkboxes']").val()));
     for (var key in the_hash) {
       if (the_hash.hasOwnProperty(key)) {
         var checkboxName = atou(key);
@@ -39100,6 +27209,7 @@ function daInitialize(doScroll) {
     }
   }
   daShowIfInProcess = true;
+  daShowIfSetupComplete = false;
   var daTriggerQueries = [];
   var daInputsSeen = {};
   function daOnlyUnique(value, index, self) {
@@ -39157,6 +27267,7 @@ function daInitialize(doScroll) {
             if (showIfSign) {
               if ($(showIfDiv).data("isVisible") != "1") {
                 daShowHideHappened = true;
+                daAnnounceShowIfReveal();
               }
               if (showIfMode == 0) {
                 $(showIfDiv).show(speed);
@@ -39178,11 +27289,6 @@ function daInitialize(doScroll) {
                 .find("input.daslider")
                 .each(function () {
                   $(this).slider("enable");
-                });
-              $(showIfDiv)
-                .find("input.dafile")
-                .each(function () {
-                  $(this).data("fileinput").enable();
                 });
             } else {
               if ($(showIfDiv).data("isVisible") != "0") {
@@ -39208,11 +27314,6 @@ function daInitialize(doScroll) {
                 .find("input.daslider")
                 .each(function () {
                   $(this).slider("disable");
-                });
-              $(showIfDiv)
-                .find("input.dafile")
-                .each(function () {
-                  $(this).data("fileinput").disable();
                 });
             }
           } else {
@@ -39241,14 +27342,10 @@ function daInitialize(doScroll) {
                 .each(function () {
                   $(this).slider("disable");
                 });
-              $(showIfDiv)
-                .find("input.dafile")
-                .each(function () {
-                  $(this).data("fileinput").disable();
-                });
             } else {
               if ($(showIfDiv).data("isVisible") != "1") {
                 daShowHideHappened = true;
+                daAnnounceShowIfReveal();
               }
               if (showIfMode == 0) {
                 $(showIfDiv).show(speed);
@@ -39270,11 +27367,6 @@ function daInitialize(doScroll) {
                 .find("input.daslider")
                 .each(function () {
                   $(this).slider("enable");
-                });
-              $(showIfDiv)
-                .find("input.dafile")
-                .each(function () {
-                  $(this).data("fileinput").enable();
                 });
             }
           }
@@ -39431,6 +27523,7 @@ function daInitialize(doScroll) {
           if (showIfSign) {
             if ($(showIfDiv).data("isVisible") != "1") {
               daShowHideHappened = true;
+              daAnnounceShowIfReveal();
             }
             if (showIfMode == 0) {
               $(showIfDiv).show(speed);
@@ -39458,11 +27551,6 @@ function daInitialize(doScroll) {
                 .each(function () {
                   $(this).slider("enable");
                 });
-              $(showIfDiv)
-                .find("input.dafile")
-                .each(function () {
-                  $(this).data("fileinput").enable();
-                });
             }
           } else {
             if ($(showIfDiv).data("isVisible") != "0") {
@@ -39486,11 +27574,6 @@ function daInitialize(doScroll) {
               .find("input.daslider")
               .each(function () {
                 $(this).slider("disable");
-              });
-            $(showIfDiv)
-              .find("input.dafile")
-              .each(function () {
-                $(this).data("fileinput").disable();
               });
           }
         } else {
@@ -39517,14 +27600,10 @@ function daInitialize(doScroll) {
               .each(function () {
                 $(this).slider("disable");
               });
-            $(showIfDiv)
-              .find("input.dafile")
-              .each(function () {
-                $(this).data("fileinput").disable();
-              });
           } else {
             if ($(showIfDiv).data("isVisible") != "1") {
               daShowHideHappened = true;
+              daAnnounceShowIfReveal();
             }
             if (showIfMode == 0) {
               $(showIfDiv).show(speed);
@@ -39551,11 +27630,6 @@ function daInitialize(doScroll) {
                 .find("input.daslider")
                 .each(function () {
                   $(this).slider("enable");
-                });
-              $(showIfDiv)
-                .find("input.dafile")
-                .each(function () {
-                  $(this).data("fileinput").enable();
                 });
             }
           }
@@ -39633,6 +27707,7 @@ function daInitialize(doScroll) {
   if (daTriggerQueries.length > 0) {
     daTriggerAllShowHides();
   }
+  daShowIfSetupComplete = true;
   $(".danavlink").last().addClass("thelast");
   $(".danavlink").each(function () {
     if ($(this).hasClass("btn") && !$(this).hasClass("danotavailableyet")) {
@@ -39815,7 +27890,7 @@ function daConfigureJqueryFuncs() {
         }
       } else if (element.parent(".input-group").length) {
         error.insertAfter(element.parent());
-      } else if (element.hasClass("da-active-invisible")) {
+      } else if (element.hasClass("da-to-labelauty")) {
         var choice_with_help = $(element).parents(".dachoicewithhelp").first();
         if (choice_with_help.length > 0) {
           $(choice_with_help).parent().append(error);
@@ -40119,15 +28194,15 @@ function daReadyFunction() {
       $("#dabackbutton").submit();
     }
   };
-  $(window).bind("unload", function () {
-    if (!daObserverMode) {
-      daStopCheckingIn();
-    }
-    if (daSocket != null && daSocket.connected) {
-      //console.log('Terminating interview socket because window unloaded');
-      daSocket.emit("terminate");
-    }
-  });
+  /* $(window).bind("unload", function () {
+   *   if (!daObserverMode) {
+   *     daStopCheckingIn();
+   *   }
+   *   if (daSocket != null && daSocket.connected) {
+   *     //console.log('Terminating interview socket because window unloaded');
+   *     daSocket.emit("terminate");
+   *   }
+   * }); */
   var daDefaultAllowList = bootstrap.Tooltip.Default.allowList;
   daDefaultAllowList["*"].push("style");
   daDefaultAllowList["a"].push("style");
@@ -40161,6 +28236,7 @@ function daReadyFunction() {
       daSocket = io.connect("http://" + document.domain + "/observer", {
         path: daRootUrl + "/ws/socket.io",
         query: "i=" + daYamlFilename,
+        transports: ["websocket"],
       });
     }
     if (
@@ -40170,6 +28246,7 @@ function daReadyFunction() {
       daSocket = io.connect("https://" + document.domain + "/observer", {
         path: daRootUrl + "/ws/socket.io",
         query: "i=" + daYamlFilename,
+        transports: ["websocket"],
       });
     }
     if (typeof daSocket !== "undefined") {
@@ -40416,7 +28493,6 @@ function daShowError(error) {
       break;
   }
 }
-
 /* =============================================================
  * bootstrap-combobox.js v1.1.8
  * =============================================================
@@ -41273,7 +29349,6 @@ function daShowError(error) {
 
   $.fn.combobox.Constructor = Combobox;
 })(window.jQuery);
-
 /*!
  * Socket.IO v4.8.1
  * (c) 2014-2024 Guillermo Rauch
@@ -46182,7 +34257,6 @@ function daShowError(error) {
 
 }));
 //# sourceMappingURL=socket.io.js.map
-
 /*!
  * Signature Pad v5.1.3 | https://github.com/szimek/signature_pad
  * (c) 2025 Szymon Nowak | Released under the MIT license
@@ -46192,4 +34266,3 @@ var y=Object.defineProperty;var D=Object.getOwnPropertyDescriptor;var U=Object.g
 
 if(__exports != exports)module.exports = exports;return module.exports}));
 //# sourceMappingURL=signature_pad.umd.min.js.map
-

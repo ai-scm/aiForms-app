@@ -1,8 +1,10 @@
+# pylint: disable=global-statement, consider-using-with
 import os
 import os.path
 import subprocess
 import tempfile
 import filecmp
+import json
 import shutil
 # import sys
 import re
@@ -13,13 +15,18 @@ import urllib.request
 import convertapi
 import requests
 from pikepdf import Pdf
-import docassemble.base.filter
-import docassemble.base.functions
 from docassemble.base.config import daconfig
+from docassemble.base.error import DAError, DAException
+from docassemble.base.filter.docx import docx_filter
+from docassemble.base.filter.pandoc import pdf_filter, rtf_prefilter, rtf_filter
+from docassemble.base.functions import (
+    package_template_filename,
+    standard_template_filename,
+)
+from docassemble.base.hooks import secure_filename, applock
 from docassemble.base.logger import logmessage
 from docassemble.base.pdfa import pdf_to_pdfa
 from docassemble.base.pdftk import pdf_encrypt
-from docassemble.base.error import DAError, DAException
 
 style_find = re.compile(r'{\s*(\\s([1-9])[^\}]+)\\sbasedon[^\}]+heading ([0-9])', flags=re.DOTALL)
 
@@ -32,7 +39,6 @@ PANDOC_OLD = False
 PANDOC_ENGINE = '--pdf-engine=' + daconfig.get('pandoc engine', 'pdflatex')
 if daconfig.get('pandoc with celery', False):
     PANDOC_MODE = REMOTE
-    from docassemble.pandoc.tasks import run_pandoc  # pylint: disable=import-error,no-name-in-module
 elif PANDOC_PATH and shutil.which(PANDOC_PATH):
     PANDOC_MODE = LOCAL
 else:
@@ -42,7 +48,6 @@ LIBREOFFICE_MACRO_PATH = daconfig.get('libreoffice macro file', '/var/www/.confi
 LIBREOFFICE_INITIALIZED = False
 if daconfig.get('libreoffice with celery', False):
     LIBREOFFICE_MODE = REMOTE
-    from docassemble.libreoffice.tasks import run_libreoffice  # pylint: disable=import-error,no-name-in-module
 elif LIBREOFFICE_PATH and shutil.which(PANDOC_PATH):
     LIBREOFFICE_MODE = LOCAL
 else:
@@ -54,16 +59,34 @@ def copy_if_different(source, destination):
         shutil.copyfile(source, destination)
 
 
+def gotenberg_major_version():
+    version = daconfig['gotenberg'].get('version', 9)
+    try:
+        return int(str(version).strip().split('.', 1)[0])
+    except ValueError:
+        logmessage("gotenberg_major_version: invalid gotenberg version " + repr(version) + "; assuming 9")
+        return 9
+
+
 def gotenberg_to_pdf(from_file, to_file, pdfa, tagged, password, owner_password):
-    if pdfa:
-        data = {
-          'nativePdfFormat': 'PDF/A-1a',
-          'pdfa': 'PDF/A-1b',
-        }
+    data = {}
+    profiles = []
+    if gotenberg_major_version() < 9:
+        if pdfa:
+            data['pdfa'] = 'PDF/A-2b'
+        if tagged:
+            data['pdfua'] = 'true'
     else:
-        data = {}
-    if tagged:
-        data['pdfua'] = True
+        if tagged:
+            # Have LibreOffice export a structure tree so that the remediate
+            # stage can produce PDF/UA from it.
+            data['nativeTaggedPdf'] = 'true'
+            profiles.append('PDF/UA-1')
+        if pdfa:
+            # The "a" (accessible) conformance level requires a tagged PDF.
+            profiles.insert(0, 'PDF/A-2a' if tagged else 'PDF/A-2b')
+        if profiles:
+            data['stages'] = json.dumps([{'op': 'remediate', 'profile': profiles if len(profiles) > 1 else profiles[0]}])
     url = daconfig['gotenberg']['url']
     gotenberg_username = daconfig['gotenberg'].get('username', None)
     gotenberg_password = daconfig['gotenberg'].get('password', None)
@@ -76,6 +99,9 @@ def gotenberg_to_pdf(from_file, to_file, pdfa, tagged, password, owner_password)
         logmessage("call to " + url + " returned status code " + str(r.status_code))
         logmessage(r.text)
         raise DAException("Call to gotenberg did not succeed")
+    residual = r.headers.get('Gotenberg-Remediation-Residual', None)
+    if residual not in (None, '0'):
+        logmessage("gotenberg_to_pdf: remediation to " + ' and '.join(profiles) + " left " + str(residual) + " violation(s); fixes rolled back: " + str(r.headers.get('Gotenberg-Remediation-Rolled-Back', 'unknown')))
     with open(to_file, 'wb') as fp:
         fp.write(r.content)
     if password or owner_password:
@@ -125,7 +151,7 @@ def cloudconvert_to_pdf(in_format, from_file, to_file, pdfa, password):
             uploaded = True
     if not uploaded:
         raise DAException("cloudconvert_to_pdf: failed to upload")
-    r = requests.get("https://sync.api.cloudconvert.com/v2/jobs/%s" % (resp['data']['id'],), headers=headers, timeout=60)
+    r = requests.get(f"https://sync.api.cloudconvert.com/v2/jobs/{resp['data']['id']}", headers=headers, timeout=60)
     wait_resp = r.json()
     if 'data' not in wait_resp:
         logmessage("cloudconvert_to_pdf: wait returned " + repr(r.text))
@@ -147,12 +173,12 @@ def convertapi_to_pdf(from_file, to_file):
 
 
 def get_pandoc_version():
-    p = subprocess.Popen(
+    with subprocess.Popen(
         [PANDOC_PATH, '--version'],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE
-    )
-    version_content = p.communicate()[0].decode('utf-8')
+    ) as p:
+        version_content = p.communicate()[0].decode('utf-8')
     version_content = re.sub(r'\n.*', '', version_content)
     version_content = re.sub(r'^pandoc ', '', version_content)
     return version_content
@@ -164,8 +190,8 @@ def initialize_pandoc():
     global PANDOC_INITIALIZED
     if PANDOC_INITIALIZED:
         return
-    PANDOC_VERSION = get_pandoc_version()
-    if PANDOC_VERSION.startswith('1'):
+    pandoc_version = get_pandoc_version()
+    if pandoc_version.startswith('1'):
         PANDOC_OLD = True
         PANDOC_ENGINE = '--latex-engine=' + daconfig.get('pandoc engine', 'pdflatex')
     else:
@@ -183,8 +209,11 @@ def initialize_pandoc():
     PANDOC_INITIALIZED = True
 
 UNOCONV_PATH = daconfig.get('unoconv path', '/usr/bin/daunoconv')
+UNOCONVERT_PATH = daconfig.get('unoconvert path', '/usr/bin/unoconvert')
 UNOCONV_AVAILABLE = bool('enable unoconv' in daconfig and daconfig['enable unoconv'] is True and os.path.isfile(UNOCONV_PATH) and os.access(UNOCONV_PATH, os.X_OK))
+UNOCONVERT_AVAILABLE = bool('enable unoconv' in daconfig and daconfig['enable unoconv'] is True and os.path.isfile(UNOCONVERT_PATH) and os.access(UNOCONVERT_PATH, os.X_OK))
 UNOCONV_FILTERS = {'pdfa': ['-e', 'SelectPdfVersion=1', '-e', 'UseTaggedPDF=true'], 'tagged': ['-e', 'UseTaggedPDF=true'], 'default': []}
+UNOCONVERT_FILTERS = {'pdfa': ['--filter-options', 'SelectPdfVersion=1', '--filter-options', 'UseTaggedPDF=true'], 'tagged': ['--filter-options', 'UseTaggedPDF=true'], 'default': []}
 
 convertible_mimetypes = {"application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx", "application/vnd.oasis.opendocument.text": "odt"}
 convertible_extensions = {"docx": "docx", "odt": "odt"}
@@ -238,21 +267,21 @@ class MyPandoc:
         else:
             self.output_extension = self.output_format
         if self.output_format in ('rtf', 'rtf to docx') and self.template_file is None:
-            self.template_file = docassemble.base.functions.standard_template_filename('Legal-Template.rtf')
+            self.template_file = standard_template_filename('Legal-Template.rtf')
         if self.output_format == 'docx' and self.reference_file is None:
-            self.reference_file = docassemble.base.functions.standard_template_filename('Legal-Template.docx')
+            self.reference_file = standard_template_filename('Legal-Template.docx')
         if self.output_format in ('pdf', 'tex') and self.template_file is None:
-            self.template_file = docassemble.base.functions.standard_template_filename('Legal-Template.tex')
+            self.template_file = standard_template_filename('Legal-Template.tex')
         yaml_to_use = []
         if self.output_format in ('rtf', 'rtf to docx'):
             # logmessage("pre input content is " + str(self.input_content))
-            self.input_content = docassemble.base.filter.rtf_prefilter(self.input_content)
+            self.input_content = rtf_prefilter(self.input_content)
             # logmessage("post input content is " + str(self.input_content))
         if self.output_format == 'docx':
-            self.input_content = docassemble.base.filter.docx_filter(self.input_content, metadata=metadata_as_dict, question=question)
+            self.input_content = docx_filter(self.input_content, metadata=metadata_as_dict, question=question)
         if self.output_format in ('pdf', 'tex'):
             if len(self.initial_yaml) == 0:
-                standard_file = docassemble.base.functions.standard_template_filename('Legal-Template.yml')
+                standard_file = standard_template_filename('Legal-Template.yml')
                 if standard_file is not None:
                     self.initial_yaml.append(standard_file)
             for yaml_file in self.initial_yaml:
@@ -262,7 +291,7 @@ class MyPandoc:
                 if yaml_file is not None:
                     yaml_to_use.append(yaml_file)
             # logmessage("Before: " + repr(self.input_content))
-            self.input_content = docassemble.base.filter.pdf_filter(self.input_content, metadata=metadata_as_dict, question=question)
+            self.input_content = pdf_filter(self.input_content, metadata=metadata_as_dict, question=question)
             # logmessage("After: " + repr(self.input_content))
         if not re.search(r'[^\s]', self.input_content):
             self.input_content = "\\textbf{}\n"
@@ -278,7 +307,7 @@ class MyPandoc:
             raise DAException("Could not create latex conversion directory")
         icc_profile_in_temp = os.path.join(tempfile.gettempdir(), 'sRGB_IEC61966-2-1_black_scaled.icc')
         if not os.path.isfile(icc_profile_in_temp):
-            shutil.copyfile(docassemble.base.functions.standard_template_filename('sRGB_IEC61966-2-1_black_scaled.icc'), icc_profile_in_temp)
+            shutil.copyfile(standard_template_filename('sRGB_IEC61966-2-1_black_scaled.icc'), icc_profile_in_temp)
         if PANDOC_MODE not in (LOCAL, REMOTE):
             raise DAException('LibreOffice is not available')
         subprocess_arguments = [PANDOC_PATH, PANDOC_ENGINE]
@@ -288,14 +317,16 @@ class MyPandoc:
         if len(yaml_to_use) > 0:
             subprocess_arguments.extend(yaml_to_use)
         if self.template_file is not None:
-            subprocess_arguments.extend(['--template=%s' % self.template_file])
+            subprocess_arguments.extend([f'--template={self.template_file}'])
         if self.reference_file is not None:
             if PANDOC_OLD:
-                subprocess_arguments.extend(['--reference-docx=%s' % self.reference_file])
+                subprocess_arguments.extend([f'--reference-docx={self.reference_file}'])
             else:
-                subprocess_arguments.extend(['--reference-doc=%s' % self.reference_file])
+                subprocess_arguments.extend([f'--reference-doc={self.reference_file}'])
         if self.output_format in ('pdf', 'tex'):
             subprocess_arguments.extend(['--from=markdown+raw_tex-latex_macros'])
+            if not PANDOC_OLD:
+                subprocess_arguments.extend([f"--lua-filter={standard_template_filename('restore-punctuation.lua')}"])
         subprocess_arguments.extend(['-s', '-o', temp_outfile.name])
         subprocess_arguments.extend([temp_file.name])
         subprocess_arguments.extend(self.arguments)
@@ -304,9 +335,10 @@ class MyPandoc:
             try:
                 msg = subprocess.check_output(subprocess_arguments, cwd=tempfile.gettempdir(), stderr=subprocess.STDOUT).decode('utf-8', 'ignore')
             except subprocess.CalledProcessError as err:
-                raise DAException("Failed to assemble file: " + err.output.decode())
+                raise DAException("Failed to assemble file: " + err.output.decode()) from err
         elif PANDOC_MODE == REMOTE:
-            result = run_pandoc.delay(subprocess_arguments[2:], tempfile.gettempdir(), mode=0).get(disable_sync_subtasks=False)
+            from docassemble.pandoc.tasks import run_pandoc  # pylint: disable=import-error,no-name-in-module
+            result = run_pandoc.delay(subprocess_arguments[2:], tempfile.gettempdir(), mode=0).get(disable_sync_subtasks=False)  # pylint: disable=possibly-used-before-assignment
             if result.ok:
                 msg = result.content
             else:
@@ -322,7 +354,7 @@ class MyPandoc:
                     file_contents = the_file.read()
                 # with open('/tmp/asdf.rtf', 'w') as deb_file:
                 #     deb_file.write(file_contents)
-                file_contents = docassemble.base.filter.rtf_filter(file_contents, metadata=metadata_as_dict, styles=get_rtf_styles(self.template_file), question=question)
+                file_contents = rtf_filter(file_contents, metadata=metadata_as_dict, styles=get_rtf_styles(self.template_file), question=question)
                 with open(temp_outfile.name, "wb") as the_file:
                     the_file.write(bytearray(file_contents, encoding='utf-8'))
                 if self.output_format == 'rtf to docx':
@@ -339,7 +371,7 @@ class MyPandoc:
             if self.output_format == 'pdf' and (self.password or self.owner_password):
                 pdf_encrypt(self.output_filename, self.password, self.owner_password)
         else:
-            raise IOError("Failed creating file: %s" % temp_outfile.name)
+            raise IOError(f"Failed creating file: {temp_outfile.name}")
 
     def convert(self, question):
         latex_conversion_directory = os.path.join(tempfile.gettempdir(), 'conv')
@@ -362,23 +394,24 @@ class MyPandoc:
                     input_format = "markdown+smart"
                 if self.output_format in ('pdf', 'tex'):
                     input_format += '+raw_tex-latex_macros'
-            subprocess_arguments.extend(['-M', 'latextmpdir=' + os.path.join('.', 'conv'), '--from=%s' % input_format, '--to=%s' % self.output_format])
+            subprocess_arguments.extend(['-M', 'latextmpdir=' + os.path.join('.', 'conv'), f'--from={input_format}', f'--to={self.output_format}'])
             if self.output_format == 'html':
                 subprocess_arguments.append('--ascii')
             subprocess_arguments.extend(self.arguments)
             # logmessage("Arguments are " + str(subprocess_arguments))
             if PANDOC_MODE == LOCAL:
-                p = subprocess.Popen(
+                self.output_filename = None
+                with subprocess.Popen(
                     subprocess_arguments,
                     stdin=subprocess.PIPE,
                     stdout=subprocess.PIPE,
                     cwd=tempfile.gettempdir()
-                )
-                self.output_filename = None
-                self.output_content = p.communicate(bytearray(self.input_content, encoding='utf-8'))[0]
+                ) as p:
+                    self.output_content = p.communicate(bytearray(self.input_content, encoding='utf-8'))[0]
                 self.output_content = self.output_content.decode()
             elif PANDOC_MODE == REMOTE:
                 self.output_filename = None
+                from docassemble.pandoc.tasks import run_pandoc  # pylint: disable=import-error,no-name-in-module
                 result = run_pandoc.delay(subprocess_arguments[2:], tempfile.gettempdir(), input_content=self.input_content, mode=1).get(disable_sync_subtasks=False)
                 if result.ok:
                     self.output_content = result.content
@@ -391,7 +424,7 @@ class MyPandoc:
 def word_to_pdf(in_file, in_format, out_file, pdfa=False, password=None, owner_password=None, update_refs=False, tagged=False, filename=None, retry=True):
     if filename is None:
         filename = 'file'
-    filename = docassemble.base.functions.secure_filename(filename)
+    filename = secure_filename(filename)
     tempdir = tempfile.mkdtemp(prefix='SavedFile')
     from_file = os.path.join(tempdir, "file." + in_format)
     to_file = os.path.join(tempdir, "file.pdf")
@@ -449,6 +482,8 @@ def word_to_pdf(in_file, in_format, out_file, pdfa=False, password=None, owner_p
             else:
                 if UNOCONV_AVAILABLE:
                     subprocess_arguments = [UNOCONV_PATH, '-f', 'pdf'] + UNOCONV_FILTERS[method] + ['-e', 'PDFViewSelection=2', '-o', to_file, from_file]
+                elif UNOCONVERT_AVAILABLE:
+                    subprocess_arguments = [UNOCONVERT_PATH, '--convert-to', 'pdf'] + UNOCONVERT_FILTERS[method] + ['--filter-options', 'PDFViewSelection=2', from_file, to_file]
                 elif LIBREOFFICE_MODE in (LOCAL, REMOTE):
                     subprocess_arguments = [LIBREOFFICE_PATH, '--headless', '--invisible', 'macro:///Standard.Module1.ConvertToPdf(' + from_file + ',' + to_file + ',True,' + method + ')']
                 else:
@@ -487,6 +522,8 @@ def word_to_pdf(in_file, in_format, out_file, pdfa=False, password=None, owner_p
             if method == 'default':
                 if UNOCONV_AVAILABLE:
                     subprocess_arguments = [UNOCONV_PATH, '-f', 'pdf'] + UNOCONV_FILTERS[method] + ['-e', 'PDFViewSelection=2', '-o', to_file, from_file]
+                elif UNOCONVERT_AVAILABLE:
+                    subprocess_arguments = [UNOCONVERT_PATH, '--convert-to', 'pdf'] + UNOCONVERT_FILTERS[method] + ['--filter-options', 'PDFViewSelection=2', from_file, to_file]
                 elif LIBREOFFICE_MODE in (LOCAL, REMOTE):
                     subprocess_arguments = [LIBREOFFICE_PATH, '--headless', '--invisible', 'macro:///Standard.Module1.ConvertToPdf(' + from_file + ',' + to_file + ',False,' + method + ')']
                 else:
@@ -494,6 +531,8 @@ def word_to_pdf(in_file, in_format, out_file, pdfa=False, password=None, owner_p
             else:
                 if UNOCONV_AVAILABLE:
                     subprocess_arguments = [UNOCONV_PATH, '-f', 'pdf'] + UNOCONV_FILTERS[method] + ['-e', 'PDFViewSelection=2', '-o', to_file, from_file]
+                elif UNOCONVERT_AVAILABLE:
+                    subprocess_arguments = [UNOCONVERT_PATH, '--convert-to', 'pdf'] + UNOCONVERT_FILTERS[method] + ['--filter-options', 'PDFViewSelection=2', from_file, to_file]
                 elif LIBREOFFICE_MODE in (LOCAL, REMOTE):
                     subprocess_arguments = [LIBREOFFICE_PATH, '--headless', '--invisible', 'macro:///Standard.Module1.ConvertToPdf(' + from_file + ',' + to_file + ',False,' + method + ')']
                 else:
@@ -501,7 +540,7 @@ def word_to_pdf(in_file, in_format, out_file, pdfa=False, password=None, owner_p
         if use_libreoffice:
             start_time = time.time()
             if UNOCONV_AVAILABLE:
-                docassemble.base.functions.server.applock('obtain', 'unoconv', maxtime=6)
+                applock('obtain', 'unoconv', maxtime=6)
                 logmessage("Trying unoconv with " + repr(subprocess_arguments))
                 try:
                     completed_process = subprocess.run(subprocess_arguments, cwd=tempdir, timeout=120, check=False, capture_output=True)
@@ -510,12 +549,24 @@ def word_to_pdf(in_file, in_format, out_file, pdfa=False, password=None, owner_p
                     logmessage("word_to_pdf: unoconv took too long")
                     result = 1
                     tries = 5
-                docassemble.base.functions.server.applock('release', 'unoconv', maxtime=6)
+                applock('release', 'unoconv', maxtime=6)
                 logmessage("Finished unoconv after {:.4f} seconds.".format(time.time() - start_time))
+            elif UNOCONVERT_AVAILABLE:
+                applock('obtain', 'unoconvert', maxtime=6)
+                logmessage("Trying unoconvert with " + repr(subprocess_arguments))
+                try:
+                    completed_process = subprocess.run(subprocess_arguments, cwd=tempdir, timeout=120, check=False, capture_output=True)
+                    result = completed_process.returncode
+                except subprocess.TimeoutExpired:
+                    logmessage("word_to_pdf: unoconvert took too long")
+                    result = 1
+                    tries = 5
+                applock('release', 'unoconvert', maxtime=6)
+                logmessage("Finished unoconvert after {:.4f} seconds.".format(time.time() - start_time))
             elif LIBREOFFICE_MODE == LOCAL:
                 initialize_libreoffice()
                 logmessage("Trying libreoffice with " + repr(subprocess_arguments))
-                docassemble.base.functions.server.applock('obtain', 'libreoffice')
+                applock('obtain', 'libreoffice')
                 logmessage("Obtained libreoffice lock after {:.4f} seconds.".format(time.time() - start_time))
                 try:
                     completed_process = subprocess.run(subprocess_arguments, cwd=tempdir, timeout=120, check=False, capture_output=True)
@@ -525,9 +576,10 @@ def word_to_pdf(in_file, in_format, out_file, pdfa=False, password=None, owner_p
                     result = 1
                     tries = 5
                 logmessage("Finished libreoffice after {:.4f} seconds.".format(time.time() - start_time))
-                docassemble.base.functions.server.applock('release', 'libreoffice')
+                applock('release', 'libreoffice')
             elif LIBREOFFICE_MODE == REMOTE:
-                result = run_libreoffice.delay(subprocess_arguments[1:], tempfile.gettempdir()).get(disable_sync_subtasks=False)
+                from docassemble.libreoffice.tasks import run_libreoffice  # pylint: disable=import-error,no-name-in-module
+                result = run_libreoffice.delay(subprocess_arguments[1:], tempfile.gettempdir()).get(disable_sync_subtasks=False)  # pylint: disable=possibly-used-before-assignment
                 if result == 1234:
                     result = 1
                     tries = 5
@@ -556,6 +608,8 @@ def word_to_pdf(in_file, in_format, out_file, pdfa=False, password=None, owner_p
                 error_msg = (f": {completed_process.stderr}") if completed_process else ""
                 if UNOCONV_AVAILABLE:
                     logmessage(f"Didn't get file ({error_msg}), Retrying unoconv with " + repr(subprocess_arguments))
+                elif UNOCONVERT_AVAILABLE:
+                    logmessage(f"Didn't get file ({error_msg}), Retrying unoconvert with " + repr(subprocess_arguments))
                 else:
                     logmessage(f"Didn't get file ({error_msg}), Retrying libreoffice with " + repr(subprocess_arguments))
             elif daconfig['gotenberg']['enable']:
@@ -585,6 +639,8 @@ def rtf_to_docx(in_file, out_file):
     shutil.copyfile(in_file, from_file)
     if UNOCONV_AVAILABLE:
         subprocess_arguments = [UNOCONV_PATH, '-f', 'docx', '-o', to_file, from_file]
+    elif UNOCONVERT_AVAILABLE:
+        subprocess_arguments = [UNOCONVERT_PATH, '--convert-to', 'docx', from_file, to_file]
     elif LIBREOFFICE_MODE in (LOCAL, REMOTE):
         if LIBREOFFICE_MODE == LOCAL:
             initialize_libreoffice()
@@ -603,18 +659,28 @@ def rtf_to_docx(in_file, out_file):
                 tries = 5
             if result != 0:
                 logmessage("rtf_to_docx: call to unoconv returned non-zero response")
+        elif UNOCONVERT_AVAILABLE:
+            try:
+                result = subprocess.run(subprocess_arguments, cwd=tempdir, timeout=120, check=False).returncode
+            except subprocess.TimeoutExpired:
+                logmessage("rtf_to_docx: call to unoconvert took too long")
+                result = 1
+                tries = 5
+            if result != 0:
+                logmessage("rtf_to_docx: call to unoconvert returned non-zero response")
         elif LIBREOFFICE_MODE == LOCAL:
-            docassemble.base.functions.server.applock('obtain', 'libreoffice')
+            applock('obtain', 'libreoffice')
             try:
                 result = subprocess.run(subprocess_arguments, cwd=tempdir, timeout=120, check=False).returncode
             except subprocess.TimeoutExpired:
                 logmessage("rtf_to_docx: call to LibreOffice took too long")
                 result = 1
                 tries = 5
-            docassemble.base.functions.server.applock('release', 'libreoffice')
+            applock('release', 'libreoffice')
             if result != 0:
                 logmessage("rtf_to_docx: call to LibreOffice returned non-zero response")
         else:
+            from docassemble.libreoffice.tasks import run_libreoffice  # pylint: disable=import-error,no-name-in-module
             result = run_libreoffice.delay(subprocess_arguments[1:], tempfile.gettempdir()).get(disable_sync_subtasks=False)
             if result == 1234:
                 result = 1
@@ -626,6 +692,8 @@ def rtf_to_docx(in_file, out_file):
         if tries < 5:
             if UNOCONV_AVAILABLE:
                 logmessage("rtf_to_docx: retrying unoconv")
+            elif UNOCONVERT_AVAILABLE:
+                logmessage("rtf_to_docx: retrying unoconvert")
             else:
                 logmessage("rtf_to_docx: retrying LibreOffice")
             time.sleep(0.5 + tries*random.random())
@@ -639,7 +707,7 @@ def rtf_to_docx(in_file, out_file):
 
 
 def convert_file(in_file, out_file, input_extension, output_extension):
-    if not UNOCONV_AVAILABLE and LIBREOFFICE_MODE == LOCAL:
+    if not (UNOCONV_AVAILABLE or UNOCONVERT_AVAILABLE) and LIBREOFFICE_MODE == LOCAL:
         initialize_libreoffice()
     tempdir1 = tempfile.mkdtemp(prefix='SavedFile')
     tempdir2 = tempfile.mkdtemp(prefix='SavedFile')
@@ -648,6 +716,8 @@ def convert_file(in_file, out_file, input_extension, output_extension):
     shutil.copyfile(in_file, from_file)
     if UNOCONV_AVAILABLE:
         subprocess_arguments = [UNOCONV_PATH, '-f', output_extension, '-o', to_file, from_file]
+    elif UNOCONV_AVAILABLE:
+        subprocess_arguments = [UNOCONVERT_PATH, '--convert-to', output_extension, from_file, to_file]
     elif LIBREOFFICE_MODE in (LOCAL, REMOTE):
         subprocess_arguments = [LIBREOFFICE_PATH, '--headless', '--invisible', '--convert-to', output_extension, from_file, '--outdir', tempdir2]
     else:
@@ -664,18 +734,28 @@ def convert_file(in_file, out_file, input_extension, output_extension):
                 tries = 5
             if result != 0:
                 logmessage("convert_file: call to unoconv returned non-zero response")
+        elif UNOCONVERT_AVAILABLE:
+            try:
+                result = subprocess.run(subprocess_arguments, cwd=tempdir1, timeout=120, check=False).returncode
+            except subprocess.TimeoutExpired:
+                logmessage("convert_file: unoconvert took too long")
+                result = 1
+                tries = 5
+            if result != 0:
+                logmessage("convert_file: call to unoconvert returned non-zero response")
         elif LIBREOFFICE_MODE == LOCAL:
-            docassemble.base.functions.server.applock('obtain', 'libreoffice')
+            applock('obtain', 'libreoffice')
             try:
                 result = subprocess.run(subprocess_arguments, cwd=tempdir1, timeout=120, check=False).returncode
             except subprocess.TimeoutExpired:
                 logmessage("convert_file: libreoffice took too long")
                 result = 1
                 tries = 5
-            docassemble.base.functions.server.applock('release', 'libreoffice')
+            applock('release', 'libreoffice')
             if result != 0:
                 logmessage("convert_file: call to LibreOffice returned non-zero response")
         else:
+            from docassemble.libreoffice.tasks import run_libreoffice  # pylint: disable=import-error,no-name-in-module
             result = run_libreoffice.delay(subprocess_arguments[1:], tempfile.gettempdir()).get(disable_sync_subtasks=False)
             if result == 1234:
                 result = 1
@@ -687,6 +767,8 @@ def convert_file(in_file, out_file, input_extension, output_extension):
         if tries < 5:
             if UNOCONV_AVAILABLE:
                 logmessage("convert_file: retrying unoconv")
+            elif UNOCONVERT_AVAILABLE:
+                logmessage("convert_file: retrying unoconvert")
             else:
                 logmessage("convert_file: retrying libreoffice")
             time.sleep(0.5 + tries*random.random())
@@ -702,11 +784,11 @@ def convert_file(in_file, out_file, input_extension, output_extension):
 
 
 def can_convert_word_to_markdown():
-    return bool(UNOCONV_AVAILABLE or LIBREOFFICE_MODE != DISABLED)
+    return bool(UNOCONV_AVAILABLE or UNOCONVERT_AVAILABLE or LIBREOFFICE_MODE != DISABLED)
 
 
 def word_to_markdown(in_file, in_format):
-    if not UNOCONV_AVAILABLE and LIBREOFFICE_MODE == LOCAL:
+    if not (UNOCONV_AVAILABLE or UNOCONVERT_AVAILABLE) and LIBREOFFICE_MODE == LOCAL:
         initialize_libreoffice()
     temp_file = tempfile.NamedTemporaryFile(mode="wb", suffix=".md")
     if in_format not in ['docx', 'odt']:
@@ -716,6 +798,8 @@ def word_to_markdown(in_file, in_format):
         shutil.copyfile(in_file, from_file)
         if UNOCONV_AVAILABLE:
             subprocess_arguments = [UNOCONV_PATH, '-f', 'docx', '-o', to_file, from_file]
+        elif UNOCONVERT_AVAILABLE:
+            subprocess_arguments = [UNOCONVERT_PATH, '--output-to', 'docx', from_file, to_file]
         elif LIBREOFFICE_MODE in (LOCAL, REMOTE):
             subprocess_arguments = [LIBREOFFICE_PATH, '--headless', '--invisible', '--convert-to', 'docx', from_file, '--outdir', tempdir]
         else:
@@ -733,18 +817,30 @@ def word_to_markdown(in_file, in_format):
                     tries = 5
                 if result != 0:
                     logmessage("word_to_markdown: call to unoconv returned non-zero response")
+            elif UNOCONVERT_AVAILABLE:
+                if tries > 0:
+                    logmessage("word_to_markdown: retrying unoconvert")
+                try:
+                    result = subprocess.run(subprocess_arguments, cwd=tempdir, timeout=120, check=False).returncode
+                except subprocess.TimeoutExpired:
+                    logmessage("word_to_markdown: unoconvert took too long")
+                    result = 1
+                    tries = 5
+                if result != 0:
+                    logmessage("word_to_markdown: call to unoconvert returned non-zero response")
             elif LIBREOFFICE_MODE == LOCAL:
-                docassemble.base.functions.server.applock('obtain', 'libreoffice')
+                applock('obtain', 'libreoffice')
                 try:
                     result = subprocess.run(subprocess_arguments, cwd=tempdir, timeout=120, check=False).returncode
                 except subprocess.TimeoutExpired:
                     logmessage("word_to_markdown: libreoffice took too long")
                     result = 1
                     tries = 5
-                docassemble.base.functions.server.applock('release', 'libreoffice')
+                applock('release', 'libreoffice')
                 if result != 0:
                     logmessage("word_to_markdown: call to LibreOffice returned non-zero response")
             elif LIBREOFFICE_MODE == REMOTE:
+                from docassemble.libreoffice.tasks import run_libreoffice  # pylint: disable=import-error,no-name-in-module
                 result = run_libreoffice.delay(subprocess_arguments[1:], tempfile.gettempdir()).get(disable_sync_subtasks=False)
                 if result == 1234:
                     result = 1
@@ -758,6 +854,8 @@ def word_to_markdown(in_file, in_format):
             if tries < 5:
                 if UNOCONV_AVAILABLE:
                     logmessage("word_to_markdown: retrying unoconv")
+                elif UNOCONVERT_AVAILABLE:
+                    logmessage("word_to_markdown: retrying unoconvert")
                 else:
                     logmessage("word_to_markdown: retrying LibreOffice")
                 time.sleep(0.5 + tries*random.random())
@@ -775,13 +873,14 @@ def word_to_markdown(in_file, in_format):
     else:
         if in_format_to_use == 'markdown':
             in_format_to_use = "markdown+smart"
-    subprocess_arguments.extend(['--from=%s' % str(in_format_to_use), '--to=markdown_phpextra', str(in_file_to_use), '-o', str(temp_file.name)])
+    subprocess_arguments.extend([f'--from={in_format_to_use}', '--to=markdown_phpextra', str(in_file_to_use), '-o', str(temp_file.name)])
     if PANDOC_MODE == LOCAL:
         try:
             result = subprocess.run(subprocess_arguments, timeout=60, check=False).returncode
         except subprocess.TimeoutExpired:
             result = 1
     elif PANDOC_MODE == REMOTE:
+        from docassemble.pandoc.tasks import run_pandoc  # pylint: disable=import-error,no-name-in-module
         result = run_pandoc.delay(subprocess_arguments[2:], tempfile.gettempdir(), mode=2).get(disable_sync_subtasks=False)
     else:
         raise DAException("Pandoc not installed.")
@@ -811,7 +910,7 @@ def get_rtf_styles(filename):
 
 
 def update_references(filename):
-    if UNOCONV_AVAILABLE:
+    if UNOCONV_AVAILABLE or UNOCONVERT_AVAILABLE:
         with tempfile.NamedTemporaryFile(prefix="datemp", mode="wb", suffix=".docx", delete=False) as temp_file:
             logmessage("update_references: converting docx to docx")
             result = convert_file(filename, temp_file.name, 'docx', 'docx')
@@ -826,14 +925,15 @@ def update_references(filename):
     tries = 0
     while tries < 5:
         if LIBREOFFICE_MODE == LOCAL:
-            docassemble.base.functions.server.applock('obtain', 'libreoffice')
+            applock('obtain', 'libreoffice')
             try:
                 result = subprocess.run(subprocess_arguments, cwd=tempfile.gettempdir(), timeout=120, check=False).returncode
             except subprocess.TimeoutExpired:
                 result = 1
                 tries = 5
-            docassemble.base.functions.server.applock('release', 'libreoffice')
+            applock('release', 'libreoffice')
         else:
+            from docassemble.libreoffice.tasks import run_libreoffice  # pylint: disable=import-error,no-name-in-module
             result = run_libreoffice.delay(subprocess_arguments[1:], tempfile.gettempdir()).get(disable_sync_subtasks=False)
             if result == 1234:
                 result = 1
@@ -858,11 +958,11 @@ def initialize_libreoffice():
     if not os.path.isfile(LIBREOFFICE_MACRO_PATH):
         logmessage("No LibreOffice macro path exists")
         temp_file = tempfile.NamedTemporaryFile(prefix="datemp", mode="wb", suffix=".pdf")
-        word_file = docassemble.base.functions.package_template_filename('docassemble.demo:data/templates/template_test.docx')
+        word_file = package_template_filename('docassemble.demo:data/templates/template_test.docx')
         word_to_pdf(word_file, 'docx', temp_file.name, pdfa=False, password=None, owner_password=None, retry=False)
         del temp_file
         del word_file
-    orig_path = docassemble.base.functions.package_template_filename('docassemble.base:data/macros/Module1.xba')
+    orig_path = package_template_filename('docassemble.base:data/macros/Module1.xba')
     try:
         assert os.path.isdir(os.path.dirname(LIBREOFFICE_MACRO_PATH))
         # logmessage("Copying LibreOffice macro from " + orig_path)

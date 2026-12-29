@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.0] - 2026-12-28
+### Changed
+- **New base version:** AIForms is now based on a much newer version of its form engine, with about eleven months of improvements and accessibility changes. Test your forms before using it in production.
+- **Action links now expire:** Links created by a form to run an action (for example, links sent by email or text message) stop working after 24 hours by default. The time can be changed in the configuration with `action lifetime`.
+
+### Security
+- **Updated components with known vulnerabilities:** The system, the diagram generator, the text processing library and several components used for audio, video, images, caching and text recognition were updated.
+
 ## [1.4.1] - 2026-12-22
 ### Security
 - **Updated components with known vulnerabilities:** The system packages, the diagram generator (Mermaid) and several Python libraries, including the image library (Pillow), were updated. There is nothing new to configure.
