@@ -1,9 +1,14 @@
 # Changelog
 
-## [1.5.0] - 2026-12-28
+## [1.5.0] - 2026-12-29
 ### Changed
 - **New base version:** AIForms is now based on a much newer version of its form engine, with about eleven months of improvements and accessibility changes. Test your forms before using it in production.
+- **Python 3.14 runtime:** Deployment images that reference the old `local3.12` environment must use `local3.14` or remove an unused activation step.
 - **Action links now expire:** Links created by a form to run an action (for example, links sent by email or text message) stop working after 24 hours by default. The time can be changed in the configuration with `action lifetime`.
+
+### Fixed
+- **Package builds in CodeBuild:** Source extraction and Debian package creation now use a compatible GNU tar when the build environment does not support `openat2`.
+- **Failed image builds:** The base image pipeline no longer tries to push missing Docker tags after a failed build. Stable-version metadata is updated only after the image tags are published.
 
 ### Security
 - **Updated components with known vulnerabilities:** The system, the diagram generator, the text processing library and several components used for audio, video, images, caching and text recognition were updated.
