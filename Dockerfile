@@ -1,5 +1,14 @@
 FROM 874641912777.dkr.ecr.us-east-1.amazonaws.com/docassemble-os:latest
 USER root
+# Parches de seguridad de la base. Va antes de configurar los servicios para no pisar esa configuración.
+RUN apt-get -q -y update \
+ && DEBIAN_FRONTEND=noninteractive apt-get -q -y -o Dpkg::Options::=--force-confold upgrade
+# Mermaid usa /usr/bin/google-chrome. Inspector toma la versión de Chrome del puppeteer que acompaña a
+# mermaid-cli, así que se quita esa copia anidada y Node usa la global. Al cambiarlo, probar los diagramas.
+RUN PUPPETEER_SKIP_DOWNLOAD=true npm install -g @mermaid-js/mermaid-cli@12.2.0 puppeteer@26.3.0 \
+ && rm -rf /usr/lib/node_modules/@mermaid-js/mermaid-cli/node_modules/puppeteer \
+           /usr/lib/node_modules/@mermaid-js/mermaid-cli/node_modules/puppeteer-core \
+           /root/.cache/puppeteer
 COPY . /tmp/docassemble/
 RUN DEBIAN_FRONTEND=noninteractive TERM=xterm LC_CTYPE=C.UTF-8 LANG=C.UTF-8 \
 bash -c \
@@ -60,21 +69,21 @@ bash -c \
    certbot==5.2.2 \
    certbot-apache==5.2.2 \
    certbot-nginx==5.2.2 \
-   certifi==2025.11.12 \
+   certifi==2026.11.20 \
    cffi==2.0.0 \
    charset-normalizer==3.4.4 \
    click==8.3.1 \
    ConfigArgParse==1.7.1 \
    configobj==5.0.9 \
-   cryptography==46.0.3 \
+   cryptography==46.0.7 \
    distro==1.9.0 \
    idna==3.11 \
    joblib==1.5.3 \
    josepy==2.2.0 \
-   nltk==3.9.2 \
+   nltk==3.10.4 \
    parsedatetime==2.6 \
    pycparser==2.23 \
-   pyOpenSSL==25.3.0 \
+   pyOpenSSL==26.2.0 \
    pyparsing==3.3.1 \
    pyRFC3339==2.1.0 \
    python-augeas==1.2.0 \
@@ -83,8 +92,8 @@ bash -c \
    requests==2.32.5 \
    six==1.17.0 \
    tqdm==4.67.1 \
-   typing_extensions==4.15.0 \
-   urllib3==2.6.2 \
+   typing_extensions==4.16.0 \
+   urllib3==2.8.1 \
 && pip install \
    /tmp/docassemble/docassemble_base \
    /tmp/docassemble/docassemble_demo \
@@ -122,6 +131,7 @@ RUN bash -c \
 && cd /var/www/nltk_data/corpora \
 && unzip -o wordnet.zip \
 && unzip -o omw-1.4.zip \
+&& chmod -R go-w /var/www/nltk_data \
 && cd /tmp \
 && mkdir -p /tmp/conv \
 && pandoc --pdf-engine=lualatex -M latextmpdir=./conv -M pdfa=false /usr/share/docassemble/local3.12/lib/python3.12/site-packages/docassemble/base/data/templates/Legal-Template.yml --template=/usr/share/docassemble/local3.12/lib/python3.12/site-packages/docassemble/base/data/templates/Legal-Template.tex --from=markdown+raw_tex-latex_macros -s -o /tmp/temp.pdf /usr/share/docassemble/local3.12/lib/python3.12/site-packages/docassemble/base/data/templates/hello.md \
